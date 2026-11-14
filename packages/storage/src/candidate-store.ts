@@ -10,7 +10,9 @@
 //   candidateDueEvent が同じ遷移を返すときだけ書く（時計の判断を呼び出し側だけに任せない）。閉じる遷移は
 //   閉じた時刻と識別子の削除日（7 日 + 90 日）を同時に書く。
 // - candidate.list / candidate.get / candidate.counts: 読み取り。題・抄録は暗号化した封筒のまま返す（復号は Core）。
-// - 抄録・題・識別子の保持の掃除は candidate.sweep（B11-03 P2）。
+// - candidate.sweep: 閉じた候補の保持の掃除。解決・却下から 7 日で題・抄録（封筒）を消し、97 日で識別子の行ごと消す
+//   （段階は domain の candidateRetentionPhase）。活動中の候補は消さない。元情報（source_item）の期限では消えない
+//   （期限の掃除は元情報を由来の期限に数えない。expiry-store・ADR 0118）。
 // 時刻は呼び出し側の値を信じる（DB は時計を持たない）。結果には ID・件数・状態だけを入れ、SQL・パスを入れない。
 
 import Database from 'better-sqlite3';
@@ -18,6 +20,7 @@ import {
   CANDIDATE_EVENTS,
   CANDIDATE_STATES,
   candidateDueEvent,
+  candidateRetentionPhase,
   candidateTransition,
   checkSnoozeUntil,
   isCandidateZone,
@@ -172,7 +175,12 @@ export type CandidateOp =
       readonly limit: number;
     }
   | { readonly kind: 'candidate.get'; readonly candidate_id: string }
-  | { readonly kind: 'candidate.counts' };
+  | { readonly kind: 'candidate.counts' }
+  | {
+      readonly kind: 'candidate.sweep';
+      // 呼び出し側が判定済みの現在時刻（UTC）。時計の巻き戻りの保留は掃除の job が先に行う。
+      readonly now: string;
+    };
 
 export type CandidateOpKind = CandidateOp['kind'];
 
@@ -200,6 +208,12 @@ export interface CandidateOpValues {
   };
   'candidate.get': { readonly candidate: CandidateRow | null };
   'candidate.counts': Readonly<Record<CandidateState, number>>;
+  'candidate.sweep': {
+    // 題・抄録を消した候補の ID。
+    readonly content_deleted: readonly string[];
+    // 識別子の行ごと消した候補の ID。
+    readonly deleted: readonly string[];
+  };
 }
 
 export type CandidateOpValue = CandidateOpValues[CandidateOpKind];
@@ -221,6 +235,7 @@ export interface CandidateStoreResult {
 export const CANDIDATE_WRITE_OPS: ReadonlySet<CandidateOpKind> = new Set([
   'candidate.create',
   'candidate.transition',
+  'candidate.sweep',
 ]);
 
 const OP_KINDS: ReadonlySet<string> = new Set<CandidateOpKind>([
@@ -229,6 +244,7 @@ const OP_KINDS: ReadonlySet<string> = new Set<CandidateOpKind>([
   'candidate.list',
   'candidate.get',
   'candidate.counts',
+  'candidate.sweep',
 ]);
 
 // --- 形の検査 ---
@@ -405,6 +421,8 @@ export function candidateOpShapeReasons(op: CandidateOp): string[] {
       return isUuid(op.candidate_id) ? [] : ['candidate_id_invalid'];
     case 'candidate.counts':
       return [];
+    case 'candidate.sweep':
+      return utcMillis(op.now) === null ? ['now_invalid'] : [];
   }
 }
 
@@ -798,6 +816,69 @@ function transitionCandidate(
   };
 }
 
+// --- 保持の掃除 ---
+
+function deleteBlobs(
+  db: SqliteDatabase,
+  blobIds: readonly (string | null)[],
+): void {
+  for (const id of blobIds)
+    if (id !== null)
+      db.prepare('DELETE FROM sealed_blobs WHERE blob_id = ?').run(id);
+}
+
+// 閉じた候補の保持（設計 11 §4・03）。段階は domain の candidateRetentionPhase。
+// - identifier_only（閉じてから 7 日以上 97 日未満）: 題・抄録の封筒を消し、識別子と状態だけ残す。
+// - delete（97 日以上）: 由来の辺・封筒・行を消す。同じ識別子はここで初めて作り直せる。
+// 活動中の候補（closed_at が無い行）は読まない。
+function sweepCandidates(
+  db: SqliteDatabase,
+  nowIso: string,
+  nowMs: number,
+): CandidateOpValues['candidate.sweep'] {
+  const rows = db
+    .prepare(
+      `SELECT candidate_id, state, closed_at, title_blob_id, excerpt_blob_id
+         FROM notification_candidates WHERE closed_at IS NOT NULL ORDER BY candidate_id`,
+    )
+    .all() as {
+    candidate_id: string;
+    state: CandidateState;
+    closed_at: number;
+    title_blob_id: string | null;
+    excerpt_blob_id: string | null;
+  }[];
+  const contentDeleted: string[] = [];
+  const deleted: string[] = [];
+  for (const row of rows) {
+    const phase = candidateRetentionPhase(
+      row.state,
+      new Date(row.closed_at).toISOString(),
+      nowIso,
+    );
+    if (phase === 'delete') {
+      db.prepare(
+        'DELETE FROM notification_candidates WHERE candidate_id = ?',
+      ).run(row.candidate_id);
+      deleteBlobs(db, [row.title_blob_id, row.excerpt_blob_id]);
+      db.prepare(
+        "DELETE FROM derivations WHERE artifact_kind = 'notification_candidate' AND artifact_id = ?",
+      ).run(row.candidate_id);
+      deleted.push(row.candidate_id);
+    } else if (
+      phase === 'identifier_only' &&
+      (row.title_blob_id !== null || row.excerpt_blob_id !== null)
+    ) {
+      db.prepare(
+        'UPDATE notification_candidates SET title_blob_id = NULL, excerpt_blob_id = NULL, content_deleted_at = ? WHERE candidate_id = ?',
+      ).run(nowMs, row.candidate_id);
+      deleteBlobs(db, [row.title_blob_id, row.excerpt_blob_id]);
+      contentDeleted.push(row.candidate_id);
+    }
+  }
+  return { content_deleted: contentDeleted, deleted };
+}
+
 const rejected = (reasons: readonly string[]): CandidateOpResult => ({
   ok: false,
   outcome: 'rejected',
@@ -885,6 +966,8 @@ export function executeCandidateOp(
       (): CandidateOpValue => {
         if (op.kind === 'candidate.create')
           return createCandidate(db, op.input);
+        if (op.kind === 'candidate.sweep')
+          return sweepCandidates(db, op.now, utcMillis(op.now) as number);
         return transitionCandidate(
           db,
           (op as Extract<CandidateOp, { kind: 'candidate.transition' }>).input,

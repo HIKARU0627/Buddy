@@ -11,7 +11,10 @@
 -- - 状態の遷移は trigger でも守る（閉じた候補は戻さない。識別・種類・識別子は変えない。許す遷移は domain の
 --   candidateTransition と同じ。試験で食い違いを確かめる）。
 
-CREATE TABLE notification_candidates_next (
+-- 古い表を別の名前にして、新しい表を同じ名前で作る（表の作成は notification_candidates の 1 つだけ）。
+ALTER TABLE notification_candidates RENAME TO notification_candidates_before_0013;
+
+CREATE TABLE notification_candidates (
   candidate_id TEXT PRIMARY KEY,
   request_entity_id TEXT REFERENCES request_entities (request_entity_id),
   request_revision INTEGER,
@@ -59,7 +62,7 @@ CREATE TABLE notification_candidates_next (
   CHECK (content_deleted_at IS NULL OR (closed_at IS NOT NULL AND title_blob_id IS NULL AND excerpt_blob_id IS NULL))
 ) STRICT;
 
-INSERT INTO notification_candidates_next (
+INSERT INTO notification_candidates (
   candidate_id, request_entity_id, request_revision, source_revision, kind, notification_key,
   title_blob_id, excerpt_blob_id, state, closed_at, key_delete_at, state_changed_at,
   created_at, received_at
@@ -68,10 +71,9 @@ SELECT
   candidate_id, request_entity_id, request_revision, source_revision, kind, notification_key,
   title_blob_id, excerpt_blob_id, state, closed_at, key_delete_at, coalesce(closed_at, 0),
   coalesce(closed_at, 0), coalesce(closed_at, 0)
-FROM notification_candidates;
+FROM notification_candidates_before_0013;
 
-DROP TABLE notification_candidates;
-ALTER TABLE notification_candidates_next RENAME TO notification_candidates;
+DROP TABLE notification_candidates_before_0013;
 
 CREATE INDEX notification_candidates_title_blob ON notification_candidates (title_blob_id);
 CREATE INDEX notification_candidates_excerpt_blob ON notification_candidates (excerpt_blob_id);

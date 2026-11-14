@@ -7,6 +7,7 @@
 import {
   candidateDateToDay as dateToDay,
   candidateLocalClock as localClock,
+  parseCandidateUtc as parseUtc,
 } from './candidate-time.js';
 import { isRealLocalDateTime } from './local-time.js';
 import type { Deadline } from './extraction.js';
@@ -186,10 +187,9 @@ function classify(
   return { heading: 'later', sortKey };
 }
 
-const receivedMs = (value: string): number => {
-  const parsed = Date.parse(value);
-  return Number.isNaN(parsed) ? Number.NEGATIVE_INFINITY : parsed;
-};
+// 受信の時刻が読めない候補は、最も古いものとして並べる（隠さない）。
+const receivedMs = (value: string): number =>
+  parseUtc(value) ?? Number.NEGATIVE_INFINITY;
 
 // 今日・明日の予定の重複を最初に出す。
 const priorityOf = (item: CandidateOrderItem, heading: CandidateHeading) =>
@@ -202,8 +202,8 @@ export function orderCandidates<T extends CandidateOrderItem>(
   items: readonly T[],
   context: CandidateOrderContext,
 ): CandidateOrderResult<T> {
-  const now = Date.parse(context.now);
-  if (Number.isNaN(now)) return { ok: false, reason: 'now_invalid' };
+  const now = parseUtc(context.now);
+  if (now === null) return { ok: false, reason: 'now_invalid' };
   if (localClock(now, context.zone) === null)
     return { ok: false, reason: 'zone_invalid' };
 

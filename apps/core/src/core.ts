@@ -28,8 +28,15 @@ import type {
   StoreBindingResult,
   StoreGenerationSource,
 } from '@buddy/storage';
-import { UNAVAILABLE_TAILSCALE_STATUS } from '@buddy/platform';
-import type { TailscaleStatusSource, TlsKeyStore } from '@buddy/platform';
+import {
+  UNAVAILABLE_TAILSCALE_STATUS,
+  createUnsupportedBackupKeyStore,
+} from '@buddy/platform';
+import type {
+  BackupKeyStore,
+  TailscaleStatusSource,
+  TlsKeyStore,
+} from '@buddy/platform';
 import { HomeNetworkKey, createHomeNetworkGate } from './api-home-network.js';
 import type { HomeNetworkGate } from './api-home-network.js';
 import { ApiListenError, createApiServer } from './api-server.js';
@@ -64,6 +71,7 @@ import {
 import { ForgetLedgerError, syncForgetLedger } from './forget-ledger.js';
 import { createClockStateFile } from './clock-state.js';
 import type { NoticeSink } from './notice-sink.js';
+import { StorageModeGate } from './storage-gate.js';
 import {
   RestoreInstallError,
   recoverRestoreInstall,
@@ -85,6 +93,10 @@ import type {
   TurnPolicy,
 } from './turn-ports.js';
 import { createApiContract } from './api-contract.js';
+import { backupControl, isBackupControlRequest } from './backup-control.js';
+import type { BackupControlContext } from './backup-control.js';
+import { createBackupService, startBackupScheduler } from './backup-service.js';
+import type { BackupScheduler, BackupService } from './backup-service.js';
 import {
   BUDGET_REVISION_CHECKED_ROUTES,
   createBudgetRoutes,
@@ -284,9 +296,30 @@ export interface StartCoreOptions {
   // 予算の門（ADR 0037）。省略したものは、設定ファイルはデータディレクトリの budget-runtime.json、OS のタイムゾーンは
   // Intl の既定、provider の照合の口はなし（送出意図のある予約は usage 不明として保持）、月の確認は 1 分ごと。
   readonly budget?: CoreBudgetOptions;
+  // バックアップ（ADR 0055）。鍵の KeyStore を渡さなければ、対応しない OS と同じく鍵を扱えない（設定があっても取らない）。
+  readonly backup?: CoreBackupOptions;
   // 保存期限の掃除（ADR 0058）。省略したものは、時計の状態ファイルはデータディレクトリの clock-state.json、
   // 知らせの受け取りはなし（運搬は UI-05）。
   readonly retention?: CoreRetentionOptions;
+}
+
+export interface CoreBackupOptions {
+  readonly keyStore?: BackupKeyStore;
+  // 定期の実行（1 日 1 回、または忘却の置き換えを待つとき）。省略すれば動かさない（CLI の start が有効にする）。
+  readonly scheduler?: {
+    readonly checkIntervalMs?: number;
+    readonly retryAfterFailureMs?: number;
+  };
+  // 試験用: 封筒を書く直前に呼ぶ。
+  readonly beforeWrite?: () => void | Promise<void>;
+  // 試験用: 停止が実行中のバックアップの終わりを待つ上限（ミリ秒。既定は 5 分）。
+  readonly drainMs?: number;
+  // 試験用: 封筒の削除（一時的な失敗の再現）。
+  readonly removeFile?: (path: string) => Promise<void>;
+  // 試験用: 掃除の開始時に呼ぶ（掃除が始まる前の失敗の再現）。
+  readonly beforeSweep?: () => void | Promise<void>;
+  // 試験用: 状態ファイルを書く直前に呼ぶ（状態の保存の途中で止まる再現）。
+  readonly beforeStateWrite?: () => void | Promise<void>;
 }
 
 export interface CoreRetentionOptions {
@@ -338,12 +371,16 @@ export interface CoreHandle {
   readonly deviceConnections: DeviceConnections;
   // 予算の門（ADR 0037）。有料の provider へ送るアダプターはここを通す。設定がなければ有料の処理を受け付けない。
   readonly budget: BudgetGate;
+  // バックアップの作成と掃除（ADR 0055）。設定（backup-config.json）と鍵の包みがなければ取らない。
+  readonly backup: BackupService;
   // ペアリング（最初の端末の CLI の承認を含む。ADR 0021）。HTTPS を設定しなければ null。
   readonly pairing: PairingService | null;
   // 自宅判定（ADR 0022）。HTTPS を設定しなければ null。onDenied で WSS を閉じる（配信は B03-04）。
   readonly homeNetwork: HomeNetworkGate | null;
   // 保存期限の掃除の job（ADR 0053）。gate() が開くまで検索・クラウドへの送信・自動利用を許さない。
   readonly retention: RetentionSweeper;
+  // 保存境界の保持者（記録しない会話のゲート。ADR 0045・0059）。今の保存モード・区切りの世代・由来の照合を持つ。
+  readonly storage: StorageModeGate;
   readonly state: LifecycleState;
   status(): ControlStatus;
   // 停止を要求する。二度目以降は進行中の終了処理を返す。
@@ -586,7 +623,11 @@ export async function startCore(
   let pairing: PairingService | null = null;
   let budget: BudgetGate | null = null;
   let budgetTimer: NodeJS.Timeout | null = null;
+  let backup: BackupService | undefined;
+  let backupContext: BackupControlContext | null = null;
+  let backupScheduler: BackupScheduler | null = null;
   let retention: RetentionSweeper | null = null;
+  let storageGate: StorageModeGate | null = null;
   let voice: VoiceControl | null = null;
   let control: ControlServer;
   let shutdown: Promise<void> | null = null;
@@ -626,7 +667,17 @@ export async function startCore(
     runner?.close();
     // 予算月の定期の確認と、保存期限の掃除の定期実行を止める。
     if (budgetTimer !== null) clearInterval(budgetTimer);
+    backupScheduler?.stop();
+    // 実行中のバックアップ・掃除の終わりを待つ（新しい実行は断る）。DB を閉じて排他ロックを解放する前に待ち、旧い Core が
+    // 再起動した Core と封筒・状態ファイルを取り合わないようにする（上限を過ぎたら待たずに進む）。
+    await step(async () => {
+      await backup?.close();
+    });
     retention?.close();
+    // 入る・出るを受けなくし、合わせ直せていない世代の書き込みが残っていれば最後に試す。
+    await step(async () => {
+      await storageGate?.close();
+    });
     // WSS の購読を理由つき（1001）で閉じ、配信の元を止めてから HTTPS を閉じる。
     await step(async () => {
       await streams?.closeAll();
@@ -662,12 +713,14 @@ export async function startCore(
     // 送信・自動利用の入口は、済むまで retention.gate() が閉じていることを確かめる。
     // 順序（ADR 0058）: 台帳のファイルの同期（openStore）→ 掃除 → ゲートが開く。時計の最終確認時刻と epoch は
     // データディレクトリのファイルに置く（初めての起動＝DB を新しく作ったときだけファイルを作る）。
+    // 時計の状態ファイルは掃除の job と保存境界の保持者が同じ口（読んで書き換える処理を 1 つずつ行う）で使う（ADR 0059）。
+    const clockFile = createClockStateFile(dataDir);
     retention = new RetentionSweeper({
       port: createRetentionSweepPort(opened.store),
       epoch: coreInstanceId,
       now: () => now().getTime(),
       log,
-      clock: createClockStateFile(dataDir),
+      clock: clockFile,
       freshClockState: opened.binding.storeGenerationSource === 'created',
       monotonic: options.retention?.monotonic ?? (() => performance.now()),
       ...(options.retention?.notices === undefined
@@ -678,6 +731,22 @@ export async function startCore(
         : { sweepIntervalMs: options.retention.sweepIntervalMs }),
     });
     retention.start();
+    // 保存境界の保持者（ADR 0059）。前の起動で記録しない区切りが開いていたら、通常の区切りへ戻して知らせる。HTTPS の受付
+    // （Live の開始・入出力の状態）より前に作る。命令のうち Live を閉じるだけを音声の制御へつなぐ（ほかの保存先は次の段階）。
+    storageGate = await StorageModeGate.open({
+      clock: clockFile,
+      ...(options.retention?.notices === undefined
+        ? {}
+        : { notices: options.retention.notices }),
+      effects: {
+        run: (command) => {
+          if (command.type === 'close_voice_session')
+            voice?.closeForPrivateConversation();
+        },
+      },
+      now: () => now().getTime(),
+      log,
+    });
     const startedBudget = await startBudgetGate(
       dataDir,
       options,
@@ -687,6 +756,57 @@ export async function startCore(
     );
     budget = startedBudget.gate;
     budgetTimer = startedBudget.timer;
+    {
+      const backupKeys =
+        options.backup?.keyStore ??
+        createUnsupportedBackupKeyStore(process.platform);
+      const contract = createApiContract();
+      backup = createBackupService({
+        dataDir,
+        contract,
+        store: opened.store,
+        backupKeys,
+        now,
+        log,
+        ...(options.backup?.beforeWrite === undefined
+          ? {}
+          : { beforeWrite: options.backup.beforeWrite }),
+        ...(options.backup?.removeFile === undefined
+          ? {}
+          : { removeFile: options.backup.removeFile }),
+        ...(options.backup?.drainMs === undefined
+          ? {}
+          : { drainMs: options.backup.drainMs }),
+        ...(options.backup?.beforeSweep === undefined
+          ? {}
+          : { beforeSweep: options.backup.beforeSweep }),
+        ...(options.backup?.beforeStateWrite === undefined
+          ? {}
+          : { beforeStateWrite: options.backup.beforeStateWrite }),
+      });
+      backupContext = {
+        dataDir,
+        contract,
+        service: backup,
+        store: opened.store,
+        backupKeys,
+      };
+      // 排他ロックを取った後（動いている写しはない）に、前の異常終了で残った作業用の写しを消す。
+      await backup.recover();
+      if (options.backup?.scheduler !== undefined)
+        backupScheduler = startBackupScheduler({
+          service: backup,
+          log,
+          now,
+          setTimer: (run, ms) => {
+            const timer = setTimeout(run, ms);
+            timer.unref();
+            return timer;
+          },
+          clearTimer: (timer) => clearTimeout(timer as NodeJS.Timeout),
+          ...options.backup.scheduler,
+        });
+    }
     feed = new EventFeed({
       store: opened.store,
       now: () => now().getTime(),
@@ -706,6 +826,7 @@ export async function startCore(
         options.keyStore,
         budget,
         retention,
+        storageGate,
       );
       api = started.api;
       streams = started.streams;
@@ -746,6 +867,8 @@ export async function startCore(
         request.op === 'budget_calendar_confirm'
       )
         return budgetControl(request, lifecycle.state, budget);
+      if (isBackupControlRequest(request))
+        return backupControl(request, lifecycle.state, backupContext);
       if (request.op === 'clock_status' || request.op === 'clock_recheck')
         return clockControl(request, lifecycle.state, retention);
       const disposition = controlOpDisposition(lifecycle.state, request.op);
@@ -770,6 +893,7 @@ export async function startCore(
     );
   } catch (error) {
     if (budgetTimer !== null) clearInterval(budgetTimer);
+    backupScheduler?.stop();
     retention?.close();
     feed?.close();
     await api?.close(0).catch(() => undefined);
@@ -788,6 +912,7 @@ export async function startCore(
   const { store, binding, recovery } = opened;
   const events = feed;
   const budgetGate = budget as BudgetGate;
+  const backupService = backup as BackupService;
 
   return {
     dataDir,
@@ -806,7 +931,9 @@ export async function startCore(
     events,
     deviceConnections,
     budget: budgetGate,
+    backup: backupService,
     retention: retention as RetentionSweeper,
+    storage: storageGate as StorageModeGate,
     pairing,
     get state() {
       return lifecycle.state;
@@ -831,6 +958,7 @@ async function startHttps(
   keyStore: DataKeyProvider,
   budget: BudgetGate,
   retention: RetentionSweeper | null,
+  storage: StorageModeGate,
 ): Promise<{
   readonly api: ApiServer;
   readonly info: CoreHttpsInfo;
@@ -918,6 +1046,9 @@ async function startHttps(
     ...(voiceOptions.consent === undefined
       ? {}
       : { consent: voiceOptions.consent }),
+    // 記録しない会話の間は Live を開かない・入力を受けない（保存境界の保持者の値。ADR 0059）。
+    privateConversation: () => storage.privateConversation(),
+    storageBoundary: () => storage.origin().segment_generation,
     // Live の開始は外部への送信。起動・復帰の掃除が済むまで開かない（ADR 0058 の U108）。
     ...(retention === null
       ? {}
@@ -1090,7 +1221,8 @@ async function startHttps(
       host: voice.conversationHost(),
       turns: { interpret: turns.interpret, commitLive: turns.commitLive },
       screen: createLiveScreenSink({
-        placeLate: (turn) => stream.placeLate(turn),
+        placeLate: (turn, text) => stream.placeLate(turn, text),
+        placeNotice: (notice) => stream.placeNotice(notice),
         log,
       }),
       monoNow: voiceOptions.monoNow ?? (() => performance.now()),

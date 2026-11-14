@@ -104,6 +104,7 @@ import {
   canvasResendAfter,
   rolesForMode,
   senderFactsOf,
+  inputBarBounds,
   uiWindowMode,
   uiWindowSpec,
   windowSender,
@@ -269,6 +270,8 @@ const statusPanel = new StatusPanel({
 let stopShortcut: StopShortcutState = 'registered';
 // main が作った窓の webContents と役割の対応。送信元の検査と通知の宛先はこれだけで決める。
 const windows = new UiWindowRegistry<BrowserWindow>();
+// 入力バーを広げているか（UI-08）。main が正本で、focus で広げ、blur・非表示で縮める。
+let inputBarExpanded = false;
 let tray: Tray | null = null;
 let controller: DesktopDeviceController | null = null;
 let link: DesktopCoreLink | null = null;
@@ -413,6 +416,15 @@ function uiDisplay() {
   );
 }
 
+// 入力バーの大きさを切り替える（UI-08）。下端は固定したまま、入力するときだけ上へ広げる。
+function setInputBarExpanded(expanded: boolean): void {
+  if (uiMode !== 'canvas' || inputBarExpanded === expanded) return;
+  inputBarExpanded = expanded;
+  const window = liveWindow('input');
+  if (window === null || window.isDestroyed()) return;
+  window.setBounds(inputBarBounds(uiDisplay().workArea, expanded));
+}
+
 // 画面の追加・取り外し・大きさの変更（UI-06）。置く画面を選び直し、3 つの窓をその画面へ置き直す。
 function placeRoleWindows(): void {
   if (uiMode !== 'canvas') return;
@@ -420,6 +432,10 @@ function placeRoleWindows(): void {
   for (const role of ['canvas', 'input'] as const) {
     const window = liveWindow(role);
     if (window === null) continue;
+    if (role === 'input') {
+      window.setBounds(inputBarBounds(display.workArea, inputBarExpanded));
+      continue;
+    }
     const { x, y, width, height } = uiWindowSpec(
       role,
       process.platform,
@@ -504,6 +520,12 @@ function createWindow(role: UiWindowRole): BrowserWindow {
     // 確認のダイアログ（パネルを親にしたシート・モーダル）へフォーカスが移った blur ではしまわない（status-panel.ts）。
     window.on('blur', () => statusPanel.hide('blur'));
     window.on('hide', () => statusPanel.hide('hidden'));
+  }
+  if (role === 'input') {
+    // 入力するときだけ広げる（UI-08）。下端は固定したまま上へ伸ばし、離れると縮める。
+    window.on('focus', () => setInputBarExpanded(true));
+    window.on('blur', () => setInputBarExpanded(false));
+    window.on('hide', () => setInputBarExpanded(false));
   }
   if (role === 'canvas') {
     // 前に出したキャンバスは、Esc・ほかのアプリへの移動（前面でなくなる）で後ろへ戻る。
@@ -642,7 +664,9 @@ function registerIpc(): void {
         focused: isWindowFocused(ui),
       });
       if (CONNECTION_CHANNELS.includes(channel))
-        return link.handleIpc(channel, raw, sender, controller.state).response;
+        return link
+          .handleIpc(channel, raw, sender, controller.state)
+          .then((outcome) => outcome.response);
       // 音声の状態・最小の「続ける」・同意の取り消し（B05-06）。同意の確認は main の OS の確認ダイアログで 1 回だけ。
       if (VOICE_CHANNELS.includes(channel) && voice)
         return voice.handleIpc(channel, raw, sender);
@@ -760,16 +784,32 @@ function registerAppProtocol(): void {
 }
 
 // safeStorage の呼び出しはここだけ（credential-store は注入された SecretProtector を使う）。
+// Electron 45 で同期の safeStorage は非推奨（46 で削除）なので、後継の非同期 API だけを使う（ADR 0025 の追記）。
 function secretProtector(): SecretProtector {
   return {
     platform: process.platform,
-    isEncryptionAvailable: () => safeStorage.isEncryptionAvailable(),
+    isEncryptionAvailableAsync: () => safeStorage.isAsyncEncryptionAvailable(),
     selectedBackend: () =>
       process.platform === 'linux'
         ? safeStorage.getSelectedStorageBackend()
         : null,
-    encryptString: (plain) => safeStorage.encryptString(plain),
-    decryptString: (cipher) => safeStorage.decryptString(cipher),
+    asyncKeyTag: async () => {
+      if (process.platform !== 'linux') return null;
+      // 秘密ではない固定の文字列で、実際に選ばれた鍵の種類（暗号文の先頭の tag）を確かめる。
+      // v10 は固定鍵の Posix fallback なので protectionCheck が拒否する。
+      const probe = await safeStorage.encryptStringAsync(
+        'buddy-safe-storage-probe-v1',
+      );
+      return probe.subarray(0, 3).toString('ascii');
+    },
+    encryptStringAsync: (plain) => safeStorage.encryptStringAsync(plain),
+    decryptStringAsync: async (cipher) => {
+      const decrypted = await safeStorage.decryptStringAsync(cipher);
+      return {
+        text: decrypted.result,
+        shouldReEncrypt: decrypted.shouldReEncrypt,
+      };
+    },
   };
 }
 
@@ -1108,7 +1148,7 @@ function createVoice(
   });
 }
 
-function start(): void {
+async function start(): Promise<void> {
   const contract = createDesktopContract(loadContractSchema());
   contractRef = contract;
   const storePath = join(app.getPath('userData'), DEVICE_IO_STATE_FILE);
@@ -1177,7 +1217,8 @@ function start(): void {
   registerPowerMonitor();
   // 起動直後のロック状態は unknown。OS へ問い合わせて確かめる。
   queryLockState();
-  link.start(controller.state.lockState);
+  // 保存した認証情報の復号は非同期（後継の safeStorage）。読み終えてから窓とトレイを作る順は変えない。
+  await link.start(controller.state.lockState);
   // 全体のショートカット（global-shortcuts.ts）。全体の停止（トレイの停止と同じ処理）はどの組み立てでも、状態の層の
   // パネル・キャンバスを呼ぶは 3 つの窓の組み立てのときだけ。ほかのアプリが使っていれば登録できず、ショートカットなしで
   // 続ける（トレイ・つまみ・パネル・入力バーから同じ操作ができる）。停止を登録できなければ、トレイと画面に印を出すので、

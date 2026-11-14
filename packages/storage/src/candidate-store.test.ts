@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
 import test from 'node:test';
-import { executeCandidateOp } from './index.js';
+import { deleteForgetNode, executeCandidateOp } from './index.js';
 import type {
   CandidateCreateInput,
   CandidateOp,
@@ -1337,6 +1337,33 @@ test('the sweep only touches the candidates that are due, and a bad clock is ref
     assert.equal(
       run(db, { kind: 'candidate.sweep', now: at(T0_MS) }, true).ok,
       false,
+    );
+  });
+});
+
+test('forgetting removes a candidate whose sealed content was already swept, and one that still has it', async () => {
+  await withDb((db) => {
+    create(db, { candidate_id: C1, notification_key: KEY_A });
+    create(db, { candidate_id: C2, notification_key: KEY_B });
+    assert.equal(transition(db, C1, 'resolve', 'new', T0).ok, true);
+    // C1 は題・抄録を掃除で消した後、C2 は内容が残ったまま。どちらも忘却の削除で行・封筒・由来の辺が残らない。
+    assert.deepEqual(sweep(db, at(T0_MS + 7 * DAY)), {
+      content_deleted: [C1],
+      deleted: [],
+    });
+    for (const id of [C1, C2])
+      assert.equal(
+        deleteForgetNode(db, { kind: 'notification_candidate', id }),
+        1,
+        id,
+      );
+    assert.equal(count(db, 'SELECT count(*) FROM notification_candidates'), 0);
+    assert.equal(
+      count(
+        db,
+        "SELECT count(*) FROM sealed_blobs WHERE owner_table = 'notification_candidates'",
+      ),
+      0,
     );
   });
 });

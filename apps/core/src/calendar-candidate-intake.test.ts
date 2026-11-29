@@ -27,6 +27,7 @@ import {
   createCalendarCandidateIntake,
 } from './calendar-candidate-intake.js';
 import type { CalendarCandidateIntakeOptions } from './calendar-candidate-intake.js';
+import { copyMigrationsOnlyDatabase } from './api-test-support.js';
 
 const KEY: DataKeyMaterial = { keyId: 'k-test', key: randomBytes(32) };
 const NOW = '2030-10-09T03:00:00Z';
@@ -143,21 +144,25 @@ async function withIntake(
   sourceIds: readonly string[] = ['e1', 'e2', 'e6', 'e7'],
 ): Promise<void> {
   const dir = mkdtempSync(join(tmpdir(), 'buddy-calendar-intake-'));
-  const db = openWriteConnection(join(dir, 'buddy.sqlite'), {
-    platform: 'macos',
-  });
+  // 移行済みの雛形を写し、合成のデータは 1 つの transaction で置く（試験ごとの同期を減らす。Issue #348）。
+  const db = openWriteConnection(
+    copyMigrationsOnlyDatabase(join(dir, 'buddy.sqlite')),
+    { platform: 'macos' },
+  );
   try {
     applyMigrations(db);
-    db.exec(
-      "INSERT INTO connections VALUES ('c-1', 'google', NULL, 'keystore:c-1', 'active', 'read', '[]', '{}', 1, 1)",
-    );
-    db.prepare(
-      "INSERT INTO sync_scopes (scope_id, connection_id, scope_revision, active_generation, executor_generation) VALUES (?, 'c-1', 1, 2, 0)",
-    ).run(SCOPE);
-    for (const remote of sourceIds)
+    db.transaction(() => {
+      db.exec(
+        "INSERT INTO connections VALUES ('c-1', 'google', NULL, 'keystore:c-1', 'active', 'read', '[]', '{}', 1, 1)",
+      );
       db.prepare(
-        "INSERT INTO source_items (provider, account_id, remote_id, source_revision, scope_id, published_generation, fetched_at, body_blob_id) VALUES ('google', 'acct-1', ?, 'rev-1', ?, 2, 1000, NULL)",
-      ).run(remote, SCOPE);
+        "INSERT INTO sync_scopes (scope_id, connection_id, scope_revision, active_generation, executor_generation) VALUES (?, 'c-1', 1, 2, 0)",
+      ).run(SCOPE);
+      for (const remote of sourceIds)
+        db.prepare(
+          "INSERT INTO source_items (provider, account_id, remote_id, source_revision, scope_id, published_generation, fetched_at, body_blob_id) VALUES ('google', 'acct-1', ?, 'rev-1', ?, 2, 1000, NULL)",
+        ).run(remote, SCOPE);
+    })();
     const h: Harness = {
       db,
       calls: [],

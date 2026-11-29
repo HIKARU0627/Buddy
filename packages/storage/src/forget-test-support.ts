@@ -202,42 +202,46 @@ export function completeOperation(
 // S の発言は T_SRC だけ）、忘却の指示の発言 T_INST（会話 S_INST）と、その影モードの記録（由来の記録なし）・応答・
 // 本人の指示、関係のない記憶 M_OTHER（発言 T_OTHER から）。
 export function seedWorld(db: SqliteDatabase): void {
-  db.prepare(
-    "INSERT INTO sessions (session_id, storage_mode, display_device_id, route_revision, summary_blob_id, created_at, ended_at) VALUES (?, 'normal', 'dev-1', 0, NULL, 1000, NULL)",
-  ).run(S);
-  db.prepare(
-    "INSERT INTO sessions (session_id, storage_mode, display_device_id, route_revision, summary_blob_id, created_at, ended_at) VALUES (?, 'normal', 'dev-1', 0, NULL, 1000, NULL)",
-  ).run(S_INST);
-  insertTurn(db, T_SRC, S);
-  insertTurn(db, T_INST, S_INST);
-  insertTurn(db, T_OTHER, S_INST);
-  const summary = blob(db, 'session_summary', 'sessions', S);
-  db.prepare(
-    'UPDATE sessions SET summary_blob_id = ? WHERE session_id = ?',
-  ).run(summary, S);
-  insertMemory(db, M, DK_M, [{ source_kind: 'turn', source_id: T_SRC }]);
-  insertMemory(db, M2, DK_M2, [{ source_kind: 'memory', source_id: M }]);
-  insertMemory(db, M_OTHER, DK_OTHER, [
-    { source_kind: 'turn', source_id: T_OTHER },
-  ]);
-  const title = blob(db, 'candidate_title', 'notification_candidates', 'n-1');
-  db.prepare(
-    "INSERT INTO notification_candidates (candidate_id, request_entity_id, request_revision, source_revision, kind, notification_key, title_blob_id, excerpt_blob_id, state, closed_at, key_delete_at) VALUES ('n-1', NULL, NULL, NULL, 'mail_reply', 'nk-1', ?, NULL, 'new', NULL, NULL)",
-  ).run(title);
-  edge(db, 'notification_candidate', 'n-1', 'memory', M);
-  db.prepare(
-    "INSERT INTO input_snapshots (input_id, request_revision, workflow_id, turn_id, origin, state, seal_reason, input_evidence, policy_version, permission_revision, forgetting_generation, audio_epoch) VALUES ('in-1', 1, NULL, ?, 'typed', 'sealed', 'submitted_text', 'submitted_text', NULL, 0, 0, NULL)",
-  ).run(T_INST);
-  db.prepare(
-    "INSERT INTO intent_shadow (record_id, campaign_id, input_id, request_revision, judgments, recorded_at, expires_at) VALUES ('r-1', 'camp', 'in-1', 1, '{}', 1000, 2000)",
-  ).run();
-  db.prepare(
-    "INSERT INTO turn_responses (turn_id, response_json, created_at, delete_at) VALUES (?, '{}', 1000, 2000)",
-  ).run(T_INST);
-  const directive = blob(db, 'directive_text', 'user_directives', DIRECTIVE);
-  db.prepare(
-    "INSERT INTO user_directives (directive_id, text_blob_id, scope, session_id, turn_id, active, created_at) VALUES (?, ?, 'from_now_on', NULL, ?, 1, 1000)",
-  ).run(DIRECTIVE, directive, T_INST);
+  // 合成のデータの挿入は 1 つの transaction にまとめる（文ごとの COMMIT の同期を減らす。Issue #348、ADR 0206）。
+  // 操作の命令は自分で BEGIN IMMEDIATE を張る（runImmediate は入れ子を拒む）ので、transaction の外で順に実行する。
+  db.transaction(() => {
+    db.prepare(
+      "INSERT INTO sessions (session_id, storage_mode, display_device_id, route_revision, summary_blob_id, created_at, ended_at) VALUES (?, 'normal', 'dev-1', 0, NULL, 1000, NULL)",
+    ).run(S);
+    db.prepare(
+      "INSERT INTO sessions (session_id, storage_mode, display_device_id, route_revision, summary_blob_id, created_at, ended_at) VALUES (?, 'normal', 'dev-1', 0, NULL, 1000, NULL)",
+    ).run(S_INST);
+    insertTurn(db, T_SRC, S);
+    insertTurn(db, T_INST, S_INST);
+    insertTurn(db, T_OTHER, S_INST);
+    const summary = blob(db, 'session_summary', 'sessions', S);
+    db.prepare(
+      'UPDATE sessions SET summary_blob_id = ? WHERE session_id = ?',
+    ).run(summary, S);
+    insertMemory(db, M, DK_M, [{ source_kind: 'turn', source_id: T_SRC }]);
+    insertMemory(db, M2, DK_M2, [{ source_kind: 'memory', source_id: M }]);
+    insertMemory(db, M_OTHER, DK_OTHER, [
+      { source_kind: 'turn', source_id: T_OTHER },
+    ]);
+    const title = blob(db, 'candidate_title', 'notification_candidates', 'n-1');
+    db.prepare(
+      "INSERT INTO notification_candidates (candidate_id, request_entity_id, request_revision, source_revision, kind, notification_key, title_blob_id, excerpt_blob_id, state, closed_at, key_delete_at) VALUES ('n-1', NULL, NULL, NULL, 'mail_reply', 'nk-1', ?, NULL, 'new', NULL, NULL)",
+    ).run(title);
+    edge(db, 'notification_candidate', 'n-1', 'memory', M);
+    db.prepare(
+      "INSERT INTO input_snapshots (input_id, request_revision, workflow_id, turn_id, origin, state, seal_reason, input_evidence, policy_version, permission_revision, forgetting_generation, audio_epoch) VALUES ('in-1', 1, NULL, ?, 'typed', 'sealed', 'submitted_text', 'submitted_text', NULL, 0, 0, NULL)",
+    ).run(T_INST);
+    db.prepare(
+      "INSERT INTO intent_shadow (record_id, campaign_id, input_id, request_revision, judgments, recorded_at, expires_at) VALUES ('r-1', 'camp', 'in-1', 1, '{}', 1000, 2000)",
+    ).run();
+    db.prepare(
+      "INSERT INTO turn_responses (turn_id, response_json, created_at, delete_at) VALUES (?, '{}', 1000, 2000)",
+    ).run(T_INST);
+    const directive = blob(db, 'directive_text', 'user_directives', DIRECTIVE);
+    db.prepare(
+      "INSERT INTO user_directives (directive_id, text_blob_id, scope, session_id, turn_id, active, created_at) VALUES (?, ?, 'from_now_on', NULL, ?, 1, 1000)",
+    ).run(DIRECTIVE, directive, T_INST);
+  })();
   // 操作: 成功した操作（確定内容を消してよい）、承認済み（進行中）、送出中（送出の境界を越えた進行中）。
   completeOperation(db, OP_DONE);
   ok(db, createCommand(OP_RET));
@@ -246,12 +250,14 @@ export function seedWorld(db: SqliteDatabase): void {
   ok(db, approveCommand(OP_DISP, '1'));
   ok(db, prepareCommand(OP_DISP, '2', { attempt_id: 'att-disp' }));
   ok(db, dispatchCommand(OP_DISP, '3', 'att-disp'));
-  for (const id of [OP_DONE, OP_RET, OP_DISP])
-    edge(db, 'operation_content', id, 'memory', M);
-  // 保存してよい記憶の種類（ADR 0191）: 試験の世界では 6 種類とも許可し、版は SETTINGS_REVISION。
-  db.prepare(
-    "INSERT INTO memory_settings (setting_id, preference, goal, person, routine, lexicon, progress, settings_revision, updated_at) VALUES (1, 'on', 'on', 'on', 'on', 'on', 'on', 1, 1000)",
-  ).run();
+  db.transaction(() => {
+    for (const id of [OP_DONE, OP_RET, OP_DISP])
+      edge(db, 'operation_content', id, 'memory', M);
+    // 保存してよい記憶の種類（ADR 0191）: 試験の世界では 6 種類とも許可し、版は SETTINGS_REVISION。
+    db.prepare(
+      "INSERT INTO memory_settings (setting_id, preference, goal, person, routine, lexicon, progress, settings_revision, updated_at) VALUES (1, 'on', 'on', 'on', 'on', 'on', 'on', 1, 1000)",
+    ).run();
+  })();
 }
 
 function lookup(

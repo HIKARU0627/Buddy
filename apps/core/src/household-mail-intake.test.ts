@@ -37,6 +37,7 @@ import {
   householdHtmlToText,
   householdLocalDate,
 } from './household-mail-intake.js';
+import { copyMigrationsOnlyDatabase } from './api-test-support.js';
 
 const STORE_GENERATION = '00000000-0000-4000-8000-0000000000aa';
 const NOW = new Date('2030-10-05T03:00:00.000Z');
@@ -125,7 +126,10 @@ interface Fixture {
 
 function setup(t: test.TestContext): Fixture {
   const dir = mkdtempSync(join(tmpdir(), 'buddy-household-mail-'));
-  const db = openWriteConnection(join(dir, 'buddy.db'), { platform: 'macos' });
+  const db = openWriteConnection(
+    copyMigrationsOnlyDatabase(join(dir, 'buddy.db')),
+    { platform: 'macos' },
+  );
   applyMigrations(db);
   initStoreGeneration(db, STORE_GENERATION);
   db.prepare(

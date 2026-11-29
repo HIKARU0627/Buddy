@@ -29,7 +29,10 @@ import type {
   DbCommandOutcome,
   SqliteDatabase,
 } from '@buddy/storage';
-import { sharedApiContract } from './api-test-support.js';
+import {
+  copyMigrationsOnlyDatabase,
+  sharedApiContract,
+} from './api-test-support.js';
 import {
   candidateSafetyTargetKey,
   candidateTaskDue,
@@ -182,9 +185,12 @@ function withHarness(
   composeReply: CandidateAutoExecutionPorts['composeReply'] = null,
 ): Promise<void> {
   const dir = mkdtempSync(join(tmpdir(), 'buddy-auto-'));
-  const db = openWriteConnection(join(dir, 'buddy.sqlite'), {
-    platform: 'macos',
-  });
+  const db = openWriteConnection(
+    copyMigrationsOnlyDatabase(join(dir, 'buddy.sqlite')),
+    {
+      platform: 'macos',
+    },
+  );
   const submitted: CreateOperationCommand[] = [];
   const started: string[] = [];
   const ports: CandidateAutoExecutionPorts = {

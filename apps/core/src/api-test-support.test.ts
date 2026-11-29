@@ -1,15 +1,22 @@
-// 試験の道具 copyMigratedDatabase（移行済みの DB の雛形を写す。Issue #348）の試験。
+// 試験の道具 copyMigratedDatabase・copyMigrationsOnlyDatabase（移行済みの DB の雛形を写す。Issue #348、ADR 0206）の試験。
 // 雛形から起動した DB が、新しいファイルから DB worker を起動した DB と同じ表・版・store_generation になること、
 // 試験ごとに別のファイルになること、既にある DB を上書きしないことを確かめる。期待値の store_generation は手で書いた値。
+// マイグレーションだけの雛形は、新しいファイルに applyMigrations した DB と同じ表・版で、store_generation を持たず、
+// 写した DB への applyMigrations が何も適用しない（書込みをしない）ことを確かめる。
 
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
-import { DbWorkerClient, openWriteConnection } from '@buddy/storage';
+import {
+  DbWorkerClient,
+  applyMigrations,
+  openWriteConnection,
+} from '@buddy/storage';
 import type { SqliteDatabase } from '@buddy/storage';
 import {
   copyMigratedDatabase,
+  copyMigrationsOnlyDatabase,
   onCleanup,
   tempDir,
 } from './api-test-support.js';
@@ -104,4 +111,64 @@ test('写した DB は試験ごとに別のファイルで、片方への書込�
   });
   assert.equal(count(first), 1);
   assert.ok(existsSync(second));
+});
+
+test('マイグレーションだけの雛形は、新しいファイルに applyMigrations した DB と同じ表・版で、store_generation を持たない', async (t) => {
+  const dir = await tempDir(t, 'buddy-migrations-template-');
+  const fresh = join(dir, 'fresh', 'buddy.sqlite');
+  const copied = join(dir, 'copied', 'data', 'buddy.sqlite');
+  const freshDb = openWriteConnection(fresh, { platform: 'macos' });
+  try {
+    applyMigrations(freshDb);
+  } finally {
+    freshDb.close();
+  }
+  assert.equal(copyMigrationsOnlyDatabase(copied), copied);
+  const [freshSchema, freshMeta] = read(fresh, (db) => [
+    schemaOf(db),
+    metaOf(db),
+  ]);
+  const [copiedSchema, copiedMeta, journal, rerun] = read(copied, (db) => [
+    schemaOf(db),
+    metaOf(db),
+    db.pragma('journal_mode', { simple: true }),
+    applyMigrations(db),
+  ]);
+  assert.ok(freshSchema.length > 0);
+  assert.deepEqual(copiedSchema, freshSchema);
+  assert.deepEqual(copiedMeta, freshMeta);
+  assert.deepEqual(
+    copiedMeta.filter(
+      (row) => (row as { key: string }).key === 'store_generation',
+    ),
+    [],
+  );
+  assert.equal(journal, 'wal');
+  // 写した DB への applyMigrations は、適用済みの照合だけで何も適用しない。
+  assert.deepEqual(rerun.applied, []);
+  assert.equal(rerun.from, rerun.to);
+});
+
+test('マイグレーションだけの雛形の写しは試験ごとに別のファイルで、既にある DB はそのまま開き直す（上書きしない）', async (t) => {
+  const dir = await tempDir(t, 'buddy-migrations-isolation-');
+  const first = copyMigrationsOnlyDatabase(join(dir, 'a', 'buddy.sqlite'));
+  read(first, (db) =>
+    db
+      .prepare(
+        "INSERT INTO devices VALUES ('dev-template', '合成の端末', 'macos', 0, X'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', 1000, NULL, NULL)",
+      )
+      .run(),
+  );
+  const second = copyMigrationsOnlyDatabase(join(dir, 'b', 'buddy.sqlite'));
+  const count = (path: string) =>
+    read(
+      path,
+      (db) =>
+        db.prepare('SELECT COUNT(*) AS n FROM devices').get() as { n: number },
+    ).n;
+  assert.equal(count(first), 1);
+  assert.equal(count(second), 0);
+  // 既にあるファイル（同じ DB を開き直す試験）は写さずにそのまま返す。
+  assert.equal(copyMigrationsOnlyDatabase(first), first);
+  assert.equal(count(first), 1);
 });

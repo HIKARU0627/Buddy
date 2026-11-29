@@ -25,6 +25,7 @@ import type {
   StorageSegment,
 } from './mail-candidate-intake.js';
 import type { MailExtractionOutcome } from './mail-extraction.js';
+import { copyMigrationsOnlyDatabase } from './api-test-support.js';
 
 const KEY: DataKeyMaterial = { keyId: 'k-test', key: randomBytes(32) };
 const ACCOUNT = 'a2000000-0000-4000-8000-000000000001';
@@ -106,9 +107,12 @@ async function withPorts(
   ) => Promise<void>,
 ): Promise<void> {
   const dir = mkdtempSync(join(tmpdir(), 'buddy-mail-candidate-intake-'));
-  const db = openWriteConnection(join(dir, 'buddy.sqlite'), {
-    platform: 'macos',
-  });
+  const db = openWriteConnection(
+    copyMigrationsOnlyDatabase(join(dir, 'buddy.sqlite')),
+    {
+      platform: 'macos',
+    },
+  );
   try {
     applyMigrations(db);
     db.exec(

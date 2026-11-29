@@ -19,6 +19,7 @@ import {
 } from './index.js';
 import type { DataKeyCheck, SqliteDatabase } from './index.js';
 import {
+  copyMigrationsOnlyDatabase,
   databasePath,
   sealedIntent,
   withTempDir,
@@ -57,8 +58,11 @@ function rejection(run: () => unknown): StorageError {
   assert.fail('拒否されませんでした');
 }
 
+// 移行済みの雛形を写して開く（同じパスの開き直しは、写さずにそのまま開く。Issue #348）。
 function openMigrated(path: string): SqliteDatabase {
-  const db = openWriteConnection(path, { platform: 'macos' });
+  const db = openWriteConnection(copyMigrationsOnlyDatabase(path), {
+    platform: 'macos',
+  });
   applyMigrations(db);
   return db;
 }

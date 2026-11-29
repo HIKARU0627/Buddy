@@ -165,6 +165,13 @@ const ENTRIES: Readonly<Record<string, readonly Entry[]>> = {
         '読み取りの口（ReceiptImageReader）の Gemini の実装と profile（ADR 0178）。呼ぶのは household-receipt.ts で、掃除のゲートはそこで通す',
     },
   ],
+  'web-page-fetch.ts': [
+    {
+      kind: 'wiring',
+      reason:
+        '公開 Web 調査の取得の口（ResearchFetchPort）の実装（B12-04、ADR 0208）。呼ぶのは research-executor.ts で、掃除のゲートはそこで通す。製品の Core の起動にはまだつながない',
+    },
+  ],
   'graph-mail-attachments.ts': [
     {
       kind: 'gated',

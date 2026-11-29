@@ -79,6 +79,24 @@ export type {
   ResearchSummarizeOutcome,
   ResearchSummarizePort,
 } from './research-executor.js';
+// B12-04: 公開 Web 調査のページの取得と本文の取り出し（ADR 0208）。製品の Core の起動にはまだつながない（ADR 0141）。
+export {
+  WEB_FETCH_USER_AGENT,
+  blockedAddress,
+  createResearchFetchPort,
+  createWebPageFetcher,
+  webFetchRequestFor,
+  webFetchTargetReason,
+} from './web-page-fetch.js';
+export type {
+  ResearchFetchPortOptions,
+  ResolvedAddress,
+  WebFetchBlockReason,
+  WebPageFetchReport,
+  WebPageFetcher,
+  WebPageFetcherOptions,
+  WebPageOutcome,
+} from './web-page-fetch.js';
 // B08-06: 同期の周期起動（設計 11 §1、ADR 0137）。起動時の回復と全量照合、60 秒ポーリング＋ジッター。
 export { createSyncScheduler } from './sync-scheduler.js';
 export type {

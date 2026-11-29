@@ -6,6 +6,10 @@
 // 重ねない。1 回あたりの件数（既定 20 件）と時間（既定 20 秒）の上限で止め、残りは続きの位置から次の回に回す。後ろの回で
 // 状態が変わったときは、保存の書込みの知らせ（candidate-alerts.ts の件数の知らせ）で端末が読み直す。まとめて 1 回の判定に
 // するために、渡されたら batch で包む。
+// - 時間による遷移（保守の 1）の書込みも、渡されたら batch で包む（同じ時刻に終わった複数のスヌーズの再通知を 1 通に
+//   まとめる。ADR 0207）。
+// - スヌーズの期限の時刻に Core が回す保守（candidate-snooze-wake.ts）は、refresh({ evidence: false }) で根拠の再確認を
+//   始めない（一覧の要求ではないので、提供元を読む間隔の起点を動かさない）。
 // - 本人のタイムゾーンが決まっていない（zone() が null）ときは保守を回さず、一覧の処理にそのまま渡す（一覧が 503 で閉じる）。
 // - 時計の巻き戻りの保留は呼び出し側の clock が確かめる（candidate-maintenance.ts の約束）。確かめられなければ保守を
 //   回さない（スキップ）。
@@ -55,7 +59,7 @@ export interface CandidateListRefreshOptions {
   readonly evidenceBudgetMs?: number;
   // 時間の上限を数える時計（ミリ秒。既定 Date.now）。試験で差し替える。
   readonly monotonic?: () => number;
-  // 後ろの回の書込みを、気づきの通知の 1 回の判定にまとめる（candidate-alerts.ts の batch）。
+  // 保守の書込みと後ろの回の書込みを、それぞれ気づきの通知の 1 回の判定にまとめる（candidate-alerts.ts の batch）。
   readonly batch?: <T>(run: () => Promise<T>) => Promise<T>;
   // 後ろの回が終わったときに呼ぶ（試験用）。
   readonly onEvidenceRecheck?: (report: EvidenceRecheckReport) => void;
@@ -66,8 +70,10 @@ export const CANDIDATE_EVIDENCE_MAX_CHECKS = 20;
 export const CANDIDATE_EVIDENCE_BUDGET_MS = 20_000;
 
 export interface CandidateListRefresh {
-  // 保守を 1 回回す（進行中なら相乗りする）。例外を投げない。
-  refresh(): Promise<CandidateRefreshOutcome>;
+  // 保守を 1 回回す（進行中なら相乗りする）。例外を投げない。evidence: false は根拠の再確認を始めない（既定は始め得る）。
+  refresh(options?: {
+    readonly evidence?: boolean;
+  }): Promise<CandidateRefreshOutcome>;
   // 一覧の処理の前に refresh を挟んだ処理。保守の結果に関わらず一覧の処理の応答を返す。
   wrap(list: ApiRouteHandler): ApiRouteHandler;
   // 後ろで走っている根拠の再確認が終わるまで待つ（試験・終了用）。走っていなければすぐ返る。
@@ -131,7 +137,7 @@ export function createCandidateListRefresh(
       });
   };
 
-  const once = async (): Promise<CandidateRefreshOutcome> => {
+  const once = async (evidence: boolean): Promise<CandidateRefreshOutcome> => {
     let zone: string | null;
     try {
       zone = options.zone();
@@ -153,7 +159,9 @@ export function createCandidateListRefresh(
     const nowMs = Date.parse(now);
     let report: MaintenanceReport;
     try {
-      report = await maintain({ client: options.client, zone, now: () => now });
+      const run = () =>
+        maintain({ client: options.client, zone, now: () => now });
+      report = await (options.batch === undefined ? run() : options.batch(run));
     } catch {
       options.log('candidate_refresh_skipped:maintenance_failed');
       return { kind: 'skipped', reason: 'maintenance_failed' };
@@ -163,6 +171,7 @@ export function createCandidateListRefresh(
     // 根拠の再確認は間隔が空いた回だけ、後ろで始める（待たない）。時計が前の再確認より前に戻っていたら、間隔が空いた
     // ものとして扱わない。走っている間は始めない（間隔の起点も動かさない）。
     if (
+      evidence &&
       options.checkEvidence !== undefined &&
       evidenceRunning === null &&
       Number.isFinite(nowMs) &&
@@ -175,9 +184,11 @@ export function createCandidateListRefresh(
     return { kind: 'ran', report };
   };
 
-  const refresh = (): Promise<CandidateRefreshOutcome> => {
+  const refresh = (
+    refreshOptions: { readonly evidence?: boolean } = {},
+  ): Promise<CandidateRefreshOutcome> => {
     if (running !== null) return running;
-    const current = once().finally(() => {
+    const current = once(refreshOptions.evidence ?? true).finally(() => {
       running = null;
     });
     running = current;

@@ -402,7 +402,39 @@ test('the evidence writes of one re-check are wrapped in one alert batch, and a 
   const listed = await refresh.wrap(h.list)(request);
   assert.equal(listed.status, 200);
   await refresh.evidenceIdle();
-  assert.deepEqual(batches, ['start', 'end']);
+  // 保守（時間による遷移）の書込みで 1 回、後ろの再確認で 1 回（ADR 0207: 同じ時刻に終わったスヌーズを 1 通にまとめる）。
+  assert.deepEqual(batches, ['start', 'end', 'start', 'end']);
+  assert.deepEqual(h.events, ['maintain', 'list']);
   // 例外は未確認として扱い、状態を変えない。
   assert.deepEqual(store.transitions, []);
+});
+
+test('a refresh asked with evidence false runs the maintenance in a batch and never starts the evidence re-check', async () => {
+  const h = harness();
+  const store = fakeStore(2);
+  const batches: string[] = [];
+  const checked: string[] = [];
+  const refresh = build(h, {
+    client: store.client as never,
+    batch: async (run) => {
+      batches.push('start');
+      const out = await run();
+      batches.push('end');
+      return out;
+    },
+    checkEvidence: async (row) => {
+      checked.push(row.candidate_id);
+      return 'available';
+    },
+  });
+  const outcome = await refresh.refresh({ evidence: false });
+  assert.equal(outcome.kind, 'ran');
+  await refresh.evidenceIdle();
+  assert.deepEqual(h.events, ['maintain']);
+  assert.deepEqual(batches, ['start', 'end']);
+  assert.deepEqual(checked, []);
+  // 間隔の起点も動かないので、次の一覧の要求では再確認が始まる。
+  await refresh.wrap(h.list)(request);
+  await refresh.evidenceIdle();
+  assert.equal(checked.length, 2);
 });

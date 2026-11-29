@@ -19,9 +19,11 @@ import type {
   CandidateOp,
   CandidateOpResult,
   CandidateOpValues,
+  CandidateRow,
   CandidateWriteOp,
   SqliteDatabase,
 } from '@buddy/storage';
+import type { CandidateCheck } from './candidate-maintenance.js';
 import {
   createCandidateAlertRoutes,
   createCandidateAlerts,
@@ -84,6 +86,8 @@ async function withWorld(
   body: (world: World) => Promise<void>,
   hooks: {
     readonly afterSettingsRead?: (db: SqliteDatabase) => void;
+    // 再通知の根拠を取り直す口（ADR 0207）。省略は口が無い組み立て。
+    readonly checkEvidence?: (row: CandidateRow) => Promise<CandidateCheck>;
   } = {},
 ): Promise<void> {
   const dir = mkdtempSync(join(tmpdir(), 'buddy-candidate-alerts-'));
@@ -133,6 +137,9 @@ async function withWorld(
       now: () => NOW,
       newId: () => `00000000-0000-4000-8000-${String(++ids).padStart(12, '0')}`,
       log: (line) => logs.push(line),
+      ...(hooks.checkEvidence === undefined
+        ? {}
+        : { checkEvidence: () => hooks.checkEvidence ?? null }),
     });
     const world: World = {
       db,
@@ -635,4 +642,309 @@ test('three drafts saved through the real DB worker in one batch become one noti
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+// --- 本人の指定した再通知（スヌーズの終わり。ADR 0207） ---
+// 再通知の ID は、識別子とスヌーズの期限の材料の SHA-256（別に計算した値）を UUID の v4 の形に手で整えた値。
+
+const REMINDER_A_0102 = '8f9eef31-b860-4919-b8d2-acc069c14a5f';
+const REMINDER_A_0103 = '7fbc0c5d-4f0c-4a47-bb1a-c1e4e19c4d41';
+
+const move = (
+  candidateId: string,
+  event: string,
+  expected: string,
+  now: string,
+  snoozeUntil: string | null = null,
+): CandidateOp => ({
+  kind: 'candidate.transition',
+  input: {
+    candidate_id: candidateId,
+    event: event as never,
+    expected_state: expected as never,
+    zone: 'Asia/Tokyo',
+    snooze_until: snoozeUntil,
+    now,
+  },
+});
+
+const reminderRows = (db: SqliteDatabase) =>
+  db
+    .prepare(
+      "SELECT notification_key, reminder_id, status FROM deliveries WHERE reminder_id <> '' ORDER BY notification_key, reminder_id",
+    )
+    .all();
+
+const stateOf = (db: SqliteDatabase, candidateId: string): string =>
+  (
+    db
+      .prepare(
+        'SELECT state FROM notification_candidates WHERE candidate_id = ?',
+      )
+      .get(candidateId) as { state: string }
+  ).state;
+
+// 候補を作り（設定が切の間なら新しい候補の通知を出さない）、1 日後まで後で知らせるにする。
+async function snoozedCandidate(
+  world: World,
+  key: string,
+  until = '2031-01-02T00:00:00Z',
+): Promise<string> {
+  const id = randomUUID();
+  const created = await world.run({
+    kind: 'candidate.create',
+    input: input(key, { candidate_id: id }),
+  });
+  assert.equal(created.ok, true);
+  const snoozed = await world.run(
+    move(id, 'snooze', 'new', '2031-01-01T00:00:01Z', until),
+  );
+  assert.equal(snoozed.ok, true, JSON.stringify(snoozed));
+  // 判定は書込みの後の時機に回る。設定を変える前に終わらせる。
+  await world.alerts.idle();
+  return id;
+}
+
+test('a snooze end alerts once after the source is confirmed again; the same snooze time never alerts twice, another one does', async () => {
+  const checked: string[] = [];
+  await withWorld(
+    async (world) => {
+      const id = await snoozedCandidate(world, KEY_A);
+      await world.alerts.idle();
+      // 切の間の作成・スヌーズは何も送らない。
+      assert.deepEqual(world.sent, []);
+      turnOn(world.db);
+      const elapsed = await world.run(
+        move(id, 'snooze_elapsed', 'snoozed', '2031-01-02T00:00:00Z'),
+      );
+      assert.equal(elapsed.ok, true);
+      await world.alerts.idle();
+      assert.deepEqual(counts(world.sent), [1]);
+      assert.deepEqual(checked, [id]);
+      // 知らせは数だけ（題・候補 ID・識別子・再通知の ID を含めない）。
+      const first = (world.sent as readonly StreamNoticeMessage[])[0];
+      assert.deepEqual(Object.keys(first?.notice ?? {}).sort(), [
+        'alert_count',
+        'notice_id',
+        'occurred_at',
+        'schema',
+      ]);
+      assert.deepEqual(reminderRows(world.db), [
+        {
+          notification_key: KEY_A,
+          reminder_id: REMINDER_A_0102,
+          status: 'delivered',
+        },
+      ]);
+      // 同じスヌーズの終わりがもう一度届いても（重ねた知らせ・再起動の後の同じ期限）、根拠を読まず、出さない。
+      world.alerts.observe(
+        move(
+          id,
+          'snooze_elapsed',
+          'snoozed',
+          '2031-01-02T00:00:00Z',
+        ) as CandidateWriteOp,
+        (elapsed as { value: CandidateOpValues['candidate.transition'] }).value,
+      );
+      await world.alerts.idle();
+      assert.deepEqual(counts(world.sent), [1, 0]);
+      assert.deepEqual(checked, [id]);
+      assert.match(world.logs.join('\n'), /already_delivered 1 件/u);
+      // 別の期限で後で知らせるにすると、その期限でもう 1 回だけ出る。
+      await world.run(
+        move(
+          id,
+          'snooze',
+          'new',
+          '2031-01-02T01:00:00Z',
+          '2031-01-03T00:00:00Z',
+        ),
+      );
+      await world.run(
+        move(id, 'snooze_elapsed', 'snoozed', '2031-01-03T00:00:00Z'),
+      );
+      await world.alerts.idle();
+      assert.deepEqual(counts(world.sent), [1, 0, 1]);
+      assert.deepEqual(checked, [id, id]);
+      assert.deepEqual(reminderRows(world.db), [
+        {
+          notification_key: KEY_A,
+          reminder_id: REMINDER_A_0103,
+          status: 'delivered',
+        },
+        {
+          notification_key: KEY_A,
+          reminder_id: REMINDER_A_0102,
+          status: 'delivered',
+        },
+      ]);
+    },
+    {
+      checkEvidence: async (row) => {
+        checked.push(row.candidate_id);
+        return 'available';
+      },
+    },
+  );
+});
+
+test('a snooze end is not alerted while off, when the source is not confirmed, or without a port to read it', async () => {
+  const outcomes = new Map<string, CandidateCheck | 'throw'>();
+  const checked: string[] = [];
+  await withWorld(
+    async (world) => {
+      // 切: スヌーズが終わっても、根拠も読まず、何も送らない。
+      const off = await snoozedCandidate(world, KEY_A);
+      outcomes.set(off, 'available');
+      await world.run(
+        move(off, 'snooze_elapsed', 'snoozed', '2031-01-02T00:00:00Z'),
+      );
+      await world.alerts.idle();
+      assert.deepEqual(world.sent, []);
+      assert.deepEqual(checked, []);
+      // 入: 根拠を確かめられないものは出さない（件数の知らせだけ）。
+      const cases: readonly (CandidateCheck | 'throw')[] = [
+        'temporarily_unavailable',
+        'removed',
+        'out_of_scope',
+        'overlap_resolved',
+        'revised',
+        'throw',
+      ];
+      const ids: string[] = [];
+      for (const [index, outcome] of cases.entries()) {
+        const id = await snoozedCandidate(world, String(index + 1).repeat(64));
+        outcomes.set(id, outcome);
+        ids.push(id);
+      }
+      await world.alerts.idle();
+      turnOn(world.db);
+      for (const id of ids) {
+        await world.run(
+          move(id, 'snooze_elapsed', 'snoozed', '2031-01-02T00:00:00Z'),
+        );
+        await world.alerts.idle();
+      }
+      assert.deepEqual(checked, ids);
+      assert.deepEqual(counts(world.sent), [0, 0, 0, 0, 0, 0]);
+      assert.deepEqual(reminderRows(world.db), []);
+      assert.equal(
+        world.logs.filter((line) => line.includes('source_not_confirmed 1 件'))
+          .length,
+        6,
+      );
+      // 消えた・取得範囲外が分かっても、この経路では状態を変えない（後ろの再確認が解決する。U758）。
+      for (const id of ids) assert.equal(stateOf(world.db, id), 'new');
+    },
+    {
+      checkEvidence: async (row) => {
+        checked.push(row.candidate_id);
+        const outcome = outcomes.get(row.candidate_id) ?? 'available';
+        if (outcome === 'throw') throw new Error('provider');
+        return outcome;
+      },
+    },
+  );
+  // 根拠を取り直す口が無い組み立て（Google の接続が無い）では出さない。
+  await withWorld(async (world) => {
+    const id = await snoozedCandidate(world, KEY_B);
+    turnOn(world.db);
+    await world.run(
+      move(id, 'snooze_elapsed', 'snoozed', '2031-01-02T00:00:00Z'),
+    );
+    await world.alerts.idle();
+    assert.deepEqual(counts(world.sent), [0]);
+    assert.deepEqual(reminderRows(world.db), []);
+    assert.match(world.logs.join('\n'), /source_not_confirmed 1 件/u);
+  });
+});
+
+test('during a private conversation a snooze end reads nothing and records nothing, and is not alerted afterwards', async () => {
+  const checked: string[] = [];
+  let enterWhileReading: ((value: boolean) => void) | null = null;
+  await withWorld(
+    async (world) => {
+      const first = await snoozedCandidate(world, KEY_A);
+      const second = await snoozedCandidate(world, KEY_B);
+      turnOn(world.db);
+      world.setPrivate(true);
+      await world.run(
+        move(first, 'snooze_elapsed', 'snoozed', '2031-01-02T00:00:00Z'),
+      );
+      await world.alerts.idle();
+      assert.deepEqual(counts(world.sent), [0]);
+      assert.deepEqual(checked, []);
+      assert.match(world.logs.join('\n'), /private_conversation 1 件/u);
+      // 記録しない会話が終わっても、その間に終わったスヌーズは出し直さない。
+      world.setPrivate(false);
+      await world.run(move(first, 'open', 'new', '2031-01-02T00:00:01Z'));
+      await world.alerts.idle();
+      assert.deepEqual(counts(world.sent), [0, 0]);
+      // 根拠を読んでいる間に記録しない会話に入ったら、確かめられても出さない。
+      enterWhileReading = world.setPrivate;
+      await world.run(
+        move(second, 'snooze_elapsed', 'snoozed', '2031-01-02T00:00:00Z'),
+      );
+      await world.alerts.idle();
+      assert.deepEqual(checked, [second]);
+      assert.deepEqual(counts(world.sent), [0, 0, 0]);
+      assert.deepEqual(reminderRows(world.db), []);
+    },
+    {
+      checkEvidence: async (row) => {
+        checked.push(row.candidate_id);
+        enterWhileReading?.(true);
+        return 'available';
+      },
+    },
+  );
+});
+
+test('a candidate opened before the judgement is not alerted; many snooze ends at once are one notice up to the read limit', async () => {
+  const checked: string[] = [];
+  await withWorld(
+    async (world) => {
+      // 判定までに本人が開いた候補には出さない（根拠も読まない）。
+      const opened = await snoozedCandidate(world, KEY_A);
+      turnOn(world.db);
+      await world.alerts.batch(async () => {
+        await world.run(
+          move(opened, 'snooze_elapsed', 'snoozed', '2031-01-02T00:00:00Z'),
+        );
+        await world.run(move(opened, 'open', 'new', '2031-01-02T00:00:01Z'));
+      });
+      await world.alerts.idle();
+      assert.deepEqual(counts(world.sent), [0]);
+      assert.deepEqual(checked, []);
+      assert.match(world.logs.join('\n'), /not_new 1 件/u);
+      // 同じ時刻に終わった 21 件は 1 通にまとまり、根拠を読むのは 20 件まで（U761）。
+      const ids: string[] = [];
+      for (let index = 0; index < 21; index += 1)
+        ids.push(
+          await snoozedCandidate(
+            world,
+            `${'0'.repeat(62)}${index.toString(16).padStart(2, '0')}`,
+          ),
+        );
+      await world.alerts.idle();
+      const before = world.sent.length;
+      await world.alerts.batch(async () => {
+        for (const id of ids)
+          await world.run(
+            move(id, 'snooze_elapsed', 'snoozed', '2031-01-02T00:00:00Z'),
+          );
+      });
+      await world.alerts.idle();
+      assert.deepEqual(counts(world.sent.slice(before)), [20]);
+      assert.equal(checked.length, 20);
+      assert.equal(reminderRows(world.db).length, 20);
+      assert.match(world.logs.join('\n'), /reminder_check_limit 1 件/u);
+    },
+    {
+      checkEvidence: async (row) => {
+        checked.push(row.candidate_id);
+        return 'available';
+      },
+    },
+  );
 });

@@ -4,6 +4,8 @@ import test from 'node:test';
 import {
   candidateAlertDecision,
   candidateIntakeDecision,
+  candidateReminderId,
+  candidateReminderMaterial,
   notificationKey,
   notificationKeyMaterial,
 } from '../packages/domain/dist/index.js';
@@ -474,6 +476,57 @@ test('a provider identifier with an at sign is accepted only in its encoded form
   );
   assert.equal(
     notificationKey(parts('ical:abc123@example.com#'), sha256),
+    null,
+  );
+});
+
+// ADR 0207（U755）: 本人の指定した再通知の ID は、通知の識別子とスヌーズの期限から決定的に作る。材料は手で書き、
+// 期待する ID は材料の SHA-256（別に計算した値）を UUID の v4 の形に手で整えた値。
+test('a reminder id is fixed by the key and the snooze time, in the UUID v4 shape', () => {
+  const keyA = 'a'.repeat(64);
+  assert.equal(
+    candidateReminderMaterial(keyA, '2031-01-02T00:00:00Z'),
+    `buddy.candidate-reminder-id.v1\nnotification_key=${keyA}\nsnooze_until=2031-01-02T00:00:00Z`,
+  );
+  // SHA-256 = 8f9eef31b860291938d2acc069c14a5f…。版の桁を 4、変種の桁（3）を b にする。
+  assert.equal(
+    candidateReminderId(keyA, '2031-01-02T00:00:00Z', sha256),
+    '8f9eef31-b860-4919-b8d2-acc069c14a5f',
+  );
+  // 同じ時刻の書き方の違い（ミリ秒の 0）では変わらない。
+  assert.equal(
+    candidateReminderId(keyA, '2031-01-02T00:00:00.000Z', sha256),
+    '8f9eef31-b860-4919-b8d2-acc069c14a5f',
+  );
+  // 別の期限（再スヌーズ）・別の識別子は別の ID。
+  assert.equal(
+    candidateReminderId(keyA, '2031-01-03T00:00:00Z', sha256),
+    '7fbc0c5d-4f0c-4a47-bb1a-c1e4e19c4d41',
+  );
+  assert.equal(
+    candidateReminderId('b'.repeat(64), '2031-01-02T00:00:00Z', sha256),
+    '1111e4f9-7291-45f9-98a1-ea10ebcf5302',
+  );
+  // ミリ秒が 0 でない期限は、ミリ秒まで材料にする。
+  assert.equal(
+    candidateReminderMaterial(keyA, '2031-01-02T00:00:00.500Z'),
+    `buddy.candidate-reminder-id.v1\nnotification_key=${keyA}\nsnooze_until=2031-01-02T00:00:00.500Z`,
+  );
+  // 作れない材料・形の違うハッシュは null（推測で ID を作らない）。
+  for (const [key, until] of [
+    ['A'.repeat(64), '2031-01-02T00:00:00Z'],
+    ['a'.repeat(63), '2031-01-02T00:00:00Z'],
+    [keyA, ''],
+    [keyA, '2031-01-02T09:00:00+09:00'],
+    [keyA, '2031-02-30T00:00:00Z'],
+  ])
+    assert.equal(
+      candidateReminderId(key, until, sha256),
+      null,
+      `${key} ${until}`,
+    );
+  assert.equal(
+    candidateReminderId(keyA, '2031-01-02T00:00:00Z', () => 'f'.repeat(63)),
     null,
   );
 });

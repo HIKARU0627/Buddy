@@ -40,6 +40,7 @@ import { startCore } from './core.js';
 import type {
   CoreHandle,
   CoreHouseholdOptions,
+  CoreHttpsOptions,
   CoreTurnOptions,
   StartCoreOptions,
 } from './core.js';
@@ -103,6 +104,8 @@ export async function startEventCore(
     readonly household?: CoreHouseholdOptions;
     // Core のログの受け口（記録しない会話の目印がログに出ないことを確かめる。ADR 0190）。
     readonly log?: (message: string) => void;
+    // スヌーズの期限の時刻に回す保守のタイマー（ADR 0207）。
+    readonly candidateSnoozeWake?: CoreHttpsOptions['candidateSnoozeWake'];
   } = {},
 ): Promise<EventCore> {
   const dataDir =
@@ -139,6 +142,9 @@ export async function startEventCore(
       ...(options.household === undefined
         ? {}
         : { household: options.household }),
+      ...(options.candidateSnoozeWake === undefined
+        ? {}
+        : { candidateSnoozeWake: options.candidateSnoozeWake }),
     },
     ...(options.events === undefined ? {} : { events: options.events }),
     ...(options.now === undefined ? {} : { now: options.now }),

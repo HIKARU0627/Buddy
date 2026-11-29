@@ -55,6 +55,11 @@ import { createMemoryRoutes } from './api-memory.js';
 import { createPrivateConfirmationRoutes } from './api-private-confirmations.js';
 import { createHouseholdRoutes } from './api-household.js';
 import { createCandidateListRefresh } from './candidate-list-refresh.js';
+import { createCandidateSnoozeWake } from './candidate-snooze-wake.js';
+import type {
+  CandidateSnoozeWake,
+  CandidateSnoozeWakeOptions,
+} from './candidate-snooze-wake.js';
 import { createCalendarCandidateIntake } from './calendar-candidate-intake.js';
 import { createCandidateEvidenceSource } from './candidate-evidence.js';
 import type { CandidateEvidenceSource } from './candidate-evidence.js';
@@ -336,6 +341,11 @@ export interface CoreHttpsOptions {
   readonly voice?: CoreVoiceOptions;
   // 家計簿（ADR 0177）。省略したものは、レシートの写真の読み取りの口なし（設定は unavailable）。
   readonly household?: CoreHouseholdOptions;
+  // スヌーズの期限の時刻に回す保守（ADR 0207）のタイマーと待つ時間（試験で差し替える）。省略は setTimeout と既定の時間。
+  readonly candidateSnoozeWake?: Pick<
+    CandidateSnoozeWakeOptions,
+    'timers' | 'maxDelayMs' | 'retryMs' | 'startDelayMs'
+  >;
 }
 
 export interface CoreHouseholdOptions {
@@ -894,6 +904,11 @@ export async function startCore(
   // 購読がまだなければ送れず delivery_unknown になる）。停止では判定の終わりを待ってから受け手を外す。
   let candidateAlerts: CandidateAlerts | null = null;
   let offCandidateWrite: (() => void) | null = null;
+  // 本人の指定した再通知の根拠を取り直す口（ADR 0207）。気づきの通知の判定より後に作るので、判定の時に読む。
+  let reminderEvidence: CandidateEvidenceSource | null = null;
+  // スヌーズの期限の時刻に回す保守（ADR 0207）。HTTPS の受付を作るときに作り、停止では DB を閉じる前に止める。
+  let snoozeWake: CandidateSnoozeWake | null = null;
+  let offSnoozeWrite: (() => void) | null = null;
   // 安全停止の知らせ（U315、ADR 0198）。DB を開いた直後に今の版を読み、操作の命令・停止の解除が終わるたびに読み直して、
   // 変わっていれば開いている購読へ知らせる。停止では受け手を外し、読み取りの終わりを待つ。
   let safetyNotices: SafetyNotices | null = null;
@@ -950,6 +965,8 @@ export async function startCore(
     backupScheduler?.stop();
     // 同期の周期起動を止める（実行中の走査は止めない。走査は再開可能な形で保存され、次の起動で回復する）。
     syncRun?.scheduler?.stop();
+    // スヌーズの期限の時刻のタイマーを外す（走っている回の終わりは DB を閉じる前に待つ。ADR 0207）。
+    snoozeWake?.stop();
     // 実行中のバックアップ・掃除の終わりを待つ（新しい実行は断る）。DB を閉じて排他ロックを解放する前に待ち、旧い Core が
     // 再起動した Core と封筒・状態ファイルを取り合わないようにする（上限を過ぎたら待たずに進む）。
     await step(async () => {
@@ -989,6 +1006,13 @@ export async function startCore(
       offSafetyWrite = null;
       safetyNotices?.close();
       await safetyNotices?.idle();
+    });
+    // スヌーズの期限の時刻の保守を止め、走っている回の終わりを待つ（ADR 0207）。気づきの通知の判定より先に止める。
+    await step(async () => {
+      offSnoozeWrite?.();
+      offSnoozeWrite = null;
+      snoozeWake?.stop();
+      await snoozeWake?.idle();
     });
     // 気づきの通知の判定の終わりを待ち、候補の書込みの受け手を外す（ADR 0196）。
     await step(async () => {
@@ -1032,6 +1056,8 @@ export async function startCore(
       now,
       newId: () => randomUUID(),
       log,
+      // 本人の指定した再通知（ADR 0207）は、根拠を取り直す口があるときだけ確かめて出す。無ければ出さない（U758）。
+      checkEvidence: () => reminderEvidence?.checkEvidence ?? null,
     });
     candidateAlerts = alerts;
     offCandidateWrite = opened.store.onCandidateWrite(alerts.observe);
@@ -1320,6 +1346,7 @@ export async function startCore(
               lease: () => (retention as RetentionSweeper).lease(),
             },
           });
+    reminderEvidence = candidateEvidence;
     let syncScheduler: SyncScheduler | null = null;
     if (options.sync?.scheduler !== undefined) {
       syncScheduler = createSyncScheduler({
@@ -1598,6 +1625,12 @@ export async function startCore(
       runner = started.runner;
       voice = started.voice;
       privateHooks = started.privateConversation;
+      // スヌーズの期限の時刻の保守（ADR 0207）。スヌーズの遷移で予定を立て直す。最初の予定は起動の猶予の後（U757）。
+      snoozeWake = started.snoozeWake;
+      offSnoozeWrite = opened.store.onCandidateWrite(
+        started.snoozeWake.observe,
+      );
+      started.snoozeWake.start();
       httpsInfo = started.info;
       httpsListen = started.listen;
       homeNetwork = started.homeNetwork;
@@ -1901,6 +1934,7 @@ async function startHttps(
   readonly runner: OperationRunner;
   readonly voice: VoiceControl;
   readonly privateConversation: PrivateConversationHooks;
+  readonly snoozeWake: CandidateSnoozeWake;
 }> {
   const store = opened.store;
   let identity;
@@ -2094,12 +2128,11 @@ async function startHttps(
     zone: () => deviceTimeZone(),
     // 根拠の再確認（ADR 0201）。一覧の応答とは切り離して後ろで回し、前の再確認から 15 分空いた一覧の要求のときだけ
     // 始める。1 回 20 件・20 秒まで（U681）。書込みは気づきの通知の 1 回の判定にまとめ、件数の知らせで端末が読み直す。
+    // 時間による遷移の書込みも 1 回の判定にまとめる（同じ時刻に終わったスヌーズの再通知を 1 通に。ADR 0207）。
+    batch: <T>(run: () => Promise<T>) => candidateAlerts.batch(run),
     ...(candidateEvidence == null
       ? {}
-      : {
-          checkEvidence: candidateEvidence.checkEvidence,
-          batch: <T>(run: () => Promise<T>) => candidateAlerts.batch(run),
-        }),
+      : { checkEvidence: candidateEvidence.checkEvidence }),
     clock: async () => {
       const at = now().toISOString();
       if (retention === null) return { ok: true, now: at } as const;
@@ -2218,6 +2251,19 @@ async function startHttps(
     zone: () => deviceTimeZone(),
     now: () => now().getTime(),
     receipt: householdReceipt,
+  });
+  // スヌーズの期限の時刻に、一覧の前と同じ保守（時間による遷移と掃除）を回す（ADR 0207、U756）。根拠の再確認は始めない。
+  // 時計の保留・タイムゾーンが無いときは保守が回らず、間を空けて回し直す。開始（start）は HTTPS を待ち受けた後に呼ぶ側が行う。
+  const snoozeWake = createCandidateSnoozeWake({
+    store,
+    run: async () => {
+      const outcome = await candidateRefresh.refresh({ evidence: false });
+      if (outcome.kind === 'skipped')
+        log(`candidate_snooze_wake_skipped:${outcome.reason}`);
+    },
+    now,
+    log,
+    ...https.candidateSnoozeWake,
   });
   // 気づきの OS 通知の入・切の設定（B11-05 の P2、ADR 0196）。GET・POST /v1/candidates/alert-settings（既定は切）。判定と
   // 知らせ（candidateAlerts）は DB を開いた直後に作ってある。
@@ -2608,6 +2654,7 @@ async function startHttps(
     voice,
     streams,
     privateConversation,
+    snoozeWake,
     info: {
       host: api.host,
       port: api.port,

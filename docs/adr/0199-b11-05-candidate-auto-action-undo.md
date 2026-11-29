@@ -5,6 +5,7 @@
 - 根拠: 設計 11 §4（気づきの記録・保持）・§5A・§5B、設計 03「取り消しと安全停止」、設計 08 §1・§9、J12、ADR 0118（候補の保存・U282）・0132（気づきの画面）・0146〜0148（自動実行の表・承認の行の `candidate_id`）・0152〜0157（自動実行の一覧・取り消しの経路・補償）・0154（自動実行の画面）・0196（気づきの OS 通知）。非公開の原本（設計 01・03・11）はこの作業環境に無く、参照していない。原本の不足は推測で埋めず、決めていない点は暫定として U640〜U642 に記録した。
 - 番号: ADR は 0199、未決事項は U640〜U642 と、見直しで足した U643。
 - 追記（2026-11-28、見直し）: 見直しの指摘（中 2・軽微 5）に対応した（下の「見直しの対応」）。
+- 追記（2026-11-29）: U643 の索引をマイグレーション 0027 で足した（下の「残ること」）。
 - 対象: `packages/storage/src/candidate-store.ts`（`CandidateRow.operation_ids`）、`apps/core/src/api-candidates.ts`、`packages/contracts`（JSON Schema の `DesktopCandidateEntry.auto_actions`・`auto_actions_unlisted`、`DesktopCandidateView.auto_action_fetch`、生成型、`schema-cases.json`）、`apps/desktop`（`main/candidate-bridge.ts`・`auto-action-bridge.ts`・`core-link.ts`、`renderer/state/candidate-state.ts`・`use-candidate-state.ts`・`screens/candidates/CandidatesPanel.tsx`・`App.tsx`）、`docs/b00/contract-map.md`（U282 の結論、U640〜U642）、`tests/test-map.json`（X24）。
 
 ## 決めたこと
@@ -80,7 +81,7 @@
 ## 残ること
 
 - U640〜U643 の本人の確認（U641 は急ぐ）。
-- 次のマイグレーションで `approvals.candidate_id` の索引を足す（U643）。
+- 次のマイグレーションで `approvals.candidate_id` の索引を足す（U643）。**済み（2026-11-29）**: マイグレーション 0027（`0027_approvals_candidate_index.sql`）で部分索引 `approvals_candidate`（`approvals (candidate_id) WHERE candidate_id IS NOT NULL`）を足した（DB の版 27、表の数は 67 のまま、バックアップの表の分類・保存の方針は変わらない）。`candidate.list`・`candidate.get` が承認の行を引く命令（`json_each` の `IN`）がこの索引で引くこと（EXPLAIN QUERY PLAN）、版 26 の DB に索引だけが足され承認の行が変わらないことを `packages/storage/src/candidate-operation-link.test.ts` で確かめた（模擬。期待値は手で書いた）。U643 の暫定 (a) の「次のマイグレーションで足す」はこれで終わり、本人の確認だけが残る。
 - 自動実行の一覧の外の操作（実行中・失敗・止まった）の状態を気づきの欄で出すか（U640 の (b)）。
 - 候補を起点にした自動実行の操作の確定内容の系譜（U641）。
 - 実機（macOS・Windows）での気づきの欄の見た目と取り消しの動き。

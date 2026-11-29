@@ -61,7 +61,7 @@
     },
     {
       "path": "apps/core/src/api-routes.ts",
-      "sha256": "98a82d6345eb94139bd5aec0ccfbcef46a19013428c3b949586a17b7ae45b7fb"
+      "sha256": "374f2c28f35639f4c717d3bde254f8484fc786ce05deed936ee4f6dee7c4c485"
     },
     {
       "path": "apps/core/src/api-server.ts",
@@ -69,7 +69,7 @@
     },
     {
       "path": "apps/core/src/api-test-support.ts",
-      "sha256": "94cbb6c7485f1e8cc572fa569f58e3aa5b3440aad251605fa2a2c221e08c2c99"
+      "sha256": "6d1009bf78d51170a56b1d327bf070e6d7f38a3797809da9c8006fb8ffda2e03"
     },
     {
       "path": "apps/core/src/api-turns.ts",
@@ -121,7 +121,7 @@
     },
     {
       "path": "apps/core/src/candidate-alerts.ts",
-      "sha256": "f31ea03e449e31f4c91fc807d6d3167c0a231830918a2c65997eb4580cecac27"
+      "sha256": "3a65bf8d5d9b4e07189ebdfc32f5fcafbcc16ab25318c523b1bdf15c041e8746"
     },
     {
       "path": "apps/core/src/candidate-evidence.ts",
@@ -133,11 +133,15 @@
     },
     {
       "path": "apps/core/src/candidate-list-refresh.ts",
-      "sha256": "5d5db932101895e21732dc98f96b3592cf5e498d52e822959a7815a138a2f400"
+      "sha256": "c7c8d689aad95ec0116cb04015760f2dfaf7071657dcf6478db3aa8f02b1470a"
     },
     {
       "path": "apps/core/src/candidate-maintenance.ts",
       "sha256": "8875888266d4b6ae4a7e7a72ac96118d5e42182f6efeeb0fe5a6d57da4e218e3"
+    },
+    {
+      "path": "apps/core/src/candidate-snooze-wake.ts",
+      "sha256": "7b55ab2c7fed5960597cc525ff880c389b4d8852bbe1f385978bbd4731e383c5"
     },
     {
       "path": "apps/core/src/canvas-content.ts",
@@ -145,7 +149,7 @@
     },
     {
       "path": "apps/core/src/canvas-stream.ts",
-      "sha256": "61777e7d318372e8df8a518615bd3e7eddd695912f5f654df5f090b9d12fcb53"
+      "sha256": "ff27d19feea455b2aade1391f78a6bed1f13308743a44e4bebed57992daa6996"
     },
     {
       "path": "apps/core/src/clock-state.ts",
@@ -165,7 +169,7 @@
     },
     {
       "path": "apps/core/src/core.ts",
-      "sha256": "d8a8571dd5a4fc699cc525994f371de788a0f2d6bf0ee2557dc8f412f386e1e3"
+      "sha256": "60928f89007f404348dfc3bbff5d797fbd3bc6b298ae688e565410e095f7f17a"
     },
     {
       "path": "apps/core/src/data-dir.ts",
@@ -389,7 +393,7 @@
     },
     {
       "path": "apps/core/src/voice-rig-test-support.ts",
-      "sha256": "9a6aa38c604993e4e118d926ee35211417685df866c2fbf32d209117f52ebc58"
+      "sha256": "5fb32c791f376d7935ff9dc1d289cb5920a6331cc8ac589a3faed38708001d75"
     },
     {
       "path": "apps/core/src/voice-test-support.ts",
@@ -509,7 +513,7 @@
     },
     {
       "path": "packages/contracts/schemas/buddy.schema.json",
-      "sha256": "bd56fc9816b5ae237dd061d508d52ce9f94e9ac0120bc09d9248f54d181b4b14"
+      "sha256": "9e1903488ec98392ba459844232d2805c6c821fb8819b4ed7e66ea38d95e1296"
     },
     {
       "path": "packages/domain/package.json",
@@ -521,7 +525,7 @@
     },
     {
       "path": "packages/domain/src/api.ts",
-      "sha256": "23334430f8f4a96fbf3b8e38d9d3014b56d54e1d80ecc63f325c25a7ec3e74ea"
+      "sha256": "62cebdf44660f872610a987ec01e8740aea2d3e8c1a7592a6ab38903e40cfe79"
     },
     {
       "path": "packages/domain/src/approval.ts",
@@ -569,7 +573,7 @@
     },
     {
       "path": "packages/domain/src/candidate-notification.ts",
-      "sha256": "8d955c2b59943cf481bfa187cb82e760af03061ce8a95c739aa7f974e592c449"
+      "sha256": "c48500ac4f93acb3969eaff6fe31bd3d253eca67276473f44e5b62a873f2bb76"
     },
     {
       "path": "packages/domain/src/candidate-order.ts",
@@ -609,11 +613,11 @@
     },
     {
       "path": "packages/domain/src/conversation.ts",
-      "sha256": "9f4b45e0f35f325ef8fdcd9fe09d998c8459dd6e8324887bc63f80ec88e94444"
+      "sha256": "34be185f847fbd09b606d1454023882fb540c59cd03030f593c1816f311e0fa4"
     },
     {
       "path": "packages/domain/src/desktop.ts",
-      "sha256": "7670b3a0c4c5aab193ea28aaf8f48c34ca32e1548793f0180dda3ebad658a358"
+      "sha256": "f9a6728cf1ed91de6afd863d5706b1dddc9affd8ec5daba1889cedc0e2ffd665"
     },
     {
       "path": "packages/domain/src/dispatch-guard.ts",
@@ -785,11 +789,11 @@
     },
     {
       "path": "packages/domain/src/voice-input.ts",
-      "sha256": "15450031b90a693b707f018056dd4ebdcba2294d4dff34b661256016fe92e8e2"
+      "sha256": "70c927e11ba8dd9b1e38be7f525fc9bd674938b4f9d71c5195c70a3583411b8b"
     },
     {
       "path": "packages/domain/src/voice-interaction.ts",
-      "sha256": "a0f552730fbbf9fd28390fc6242173d75bc08320e24881575ea3df1ccf5edab5"
+      "sha256": "bc7c8d694ee22b99442fa7ba7d3e50b9b626210b840612c9a7a497011cb7b427"
     },
     {
       "path": "packages/domain/src/voice-lease.ts",
@@ -825,7 +829,7 @@
     },
     {
       "path": "packages/domain/src/voice.ts",
-      "sha256": "6a28c15f32854dccde8a325fcabf1731106d673c108db8c2ffce8545095859d1"
+      "sha256": "e7fb2fa2176a157922c402f8f30f181e95050a5d545b49f19cc078c098ae2454"
     },
     {
       "path": "packages/domain/src/web-query-screening.ts",
@@ -1061,7 +1065,7 @@
     },
     {
       "path": "packages/storage/src/candidate-store.ts",
-      "sha256": "90315d4d7a1faf8cbe3228fb851e374a2010b69f23b1504bfabc6a34689bbbe2"
+      "sha256": "5fb6f84594ec68144c5c76e0713433ea7bf758bc35546440606188ff74e88e10"
     },
     {
       "path": "packages/storage/src/connection-targets-store.ts",
@@ -1141,7 +1145,7 @@
     },
     {
       "path": "packages/storage/src/memory-store.ts",
-      "sha256": "49d3307da99d9415d7a119ecd5989bbc7a0390e10dba2ddbbeec74752848cfd2"
+      "sha256": "02f8a43363dc9688a33c77b1e831d772d0cd7b49d7b551e73316bc1dbdf318ea"
     },
     {
       "path": "packages/storage/src/migrations.ts",
@@ -1240,7 +1244,7 @@
     {
       "case_id": "X16-retention-deadline-and-resummary",
       "kind": "simulated",
-      "commit": "280aa563489107b286e1aebb10b6f7c6aa6bd62b",
+      "commit": "364a3e1b47ec878ab75796e719be2e6f0d0e6e28",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1254,7 +1258,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "turns=T_S2;summaries=",
-      "observed_at": "2026-11-29T16:43:18.624Z",
+      "observed_at": "2026-11-29T17:08:26.520Z",
       "deviation": "模擬の試験。合成のデータ鍵・台帳の鍵・バックアップの鍵（模擬の KeyStore）、一時ディレクトリの DB と DB worker、同じプロセスの Core（HTTPS は 127.0.0.1）、模擬の Live の provider を使った。忘却の公開ゲートは製品では閉じたままで、試験の組み立てで開いた関数を渡した。実機の Mac mini での実際のバックアップと鍵の復元・同期フォルダー・SSD の痕跡・実 API・実請求は未実施（B15）。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1262,7 +1266,7 @@
     {
       "case_id": "X16-clock-rollback-no-extension",
       "kind": "simulated",
-      "commit": "280aa563489107b286e1aebb10b6f7c6aa6bd62b",
+      "commit": "364a3e1b47ec878ab75796e719be2e6f0d0e6e28",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1276,7 +1280,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "turns=none",
-      "observed_at": "2026-11-29T16:43:18.624Z",
+      "observed_at": "2026-11-29T17:08:26.520Z",
       "deviation": "模擬の試験。合成のデータ鍵・台帳の鍵・バックアップの鍵（模擬の KeyStore）、一時ディレクトリの DB と DB worker、同じプロセスの Core（HTTPS は 127.0.0.1）、模擬の Live の provider を使った。忘却の公開ゲートは製品では閉じたままで、試験の組み立てで開いた関数を渡した。実機の Mac mini での実際のバックアップと鍵の復元・同期フォルダー・SSD の痕跡・実 API・実請求は未実施（B15）。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1284,7 +1288,7 @@
     {
       "case_id": "X44-memory-review-deadline",
       "kind": "simulated",
-      "commit": "280aa563489107b286e1aebb10b6f7c6aa6bd62b",
+      "commit": "364a3e1b47ec878ab75796e719be2e6f0d0e6e28",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1298,7 +1302,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "memories=M_CONTINUE:active",
-      "observed_at": "2026-11-29T16:43:18.624Z",
+      "observed_at": "2026-11-29T17:08:26.520Z",
       "deviation": "模擬の試験。合成のデータ鍵・台帳の鍵・バックアップの鍵（模擬の KeyStore）、一時ディレクトリの DB と DB worker、同じプロセスの Core（HTTPS は 127.0.0.1）、模擬の Live の provider を使った。忘却の公開ゲートは製品では閉じたままで、試験の組み立てで開いた関数を渡した。実機の Mac mini での実際のバックアップと鍵の復元・同期フォルダー・SSD の痕跡・実 API・実請求は未実施（B15）。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1306,7 +1310,7 @@
     {
       "case_id": "X15-forget-and-late-result-order",
       "kind": "simulated",
-      "commit": "280aa563489107b286e1aebb10b6f7c6aa6bd62b",
+      "commit": "364a3e1b47ec878ab75796e719be2e6f0d0e6e28",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1320,7 +1324,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "memories=L2,M_OTHER;generation=1",
-      "observed_at": "2026-11-29T16:43:18.624Z",
+      "observed_at": "2026-11-29T17:08:26.520Z",
       "deviation": "模擬の試験。合成のデータ鍵・台帳の鍵・バックアップの鍵（模擬の KeyStore）、一時ディレクトリの DB と DB worker、同じプロセスの Core（HTTPS は 127.0.0.1）、模擬の Live の provider を使った。忘却の公開ゲートは製品では閉じたままで、試験の組み立てで開いた関数を渡した。実機の Mac mini での実際のバックアップと鍵の復元・同期フォルダー・SSD の痕跡・実 API・実請求は未実施（B15）。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1328,7 +1332,7 @@
     {
       "case_id": "X16-old-backup-restore-applies-ledger",
       "kind": "simulated",
-      "commit": "280aa563489107b286e1aebb10b6f7c6aa6bd62b",
+      "commit": "364a3e1b47ec878ab75796e719be2e6f0d0e6e28",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1342,7 +1346,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "restored;memories=M_OTHER;generation=1",
-      "observed_at": "2026-11-29T16:43:18.624Z",
+      "observed_at": "2026-11-29T17:08:26.520Z",
       "deviation": "模擬の試験。合成のデータ鍵・台帳の鍵・バックアップの鍵（模擬の KeyStore）、一時ディレクトリの DB と DB worker、同じプロセスの Core（HTTPS は 127.0.0.1）、模擬の Live の provider を使った。忘却の公開ゲートは製品では閉じたままで、試験の組み立てで開いた関数を渡した。実機の Mac mini での実際のバックアップと鍵の復元・同期フォルダー・SSD の痕跡・実 API・実請求は未実施（B15）。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1350,7 +1354,7 @@
     {
       "case_id": "X17-private-conversation-not-saved",
       "kind": "simulated",
-      "commit": "280aa563489107b286e1aebb10b6f7c6aa6bd62b",
+      "commit": "364a3e1b47ec878ab75796e719be2e6f0d0e6e28",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1364,7 +1368,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "turns=2;private_turn=200;resent_after_exit=409;live=409",
-      "observed_at": "2026-11-29T16:43:18.624Z",
+      "observed_at": "2026-11-29T17:08:26.520Z",
       "deviation": "模擬の試験。合成のデータ鍵・台帳の鍵・バックアップの鍵（模擬の KeyStore）、一時ディレクトリの DB と DB worker、同じプロセスの Core（HTTPS は 127.0.0.1）、模擬の Live の provider を使った。忘却の公開ゲートは製品では閉じたままで、試験の組み立てで開いた関数を渡した。実機の Mac mini での実際のバックアップと鍵の復元・同期フォルダー・SSD の痕跡・実 API・実請求は未実施（B15）。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1372,7 +1376,7 @@
     {
       "case_id": "X59-private-conversation-no-memory-save",
       "kind": "simulated",
-      "commit": "280aa563489107b286e1aebb10b6f7c6aa6bd62b",
+      "commit": "364a3e1b47ec878ab75796e719be2e6f0d0e6e28",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1386,7 +1390,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "memories=1;private_save=200/0;resent_after_exit=409",
-      "observed_at": "2026-11-29T16:43:18.624Z",
+      "observed_at": "2026-11-29T17:08:26.520Z",
       "deviation": "模擬の試験。合成のデータ鍵・台帳の鍵・バックアップの鍵（模擬の KeyStore）、一時ディレクトリの DB と DB worker、同じプロセスの Core（HTTPS は 127.0.0.1）、模擬の Live の provider を使った。忘却の公開ゲートは製品では閉じたままで、試験の組み立てで開いた関数を渡した。実機の Mac mini での実際のバックアップと鍵の復元・同期フォルダー・SSD の痕跡・実 API・実請求は未実施（B15）。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"

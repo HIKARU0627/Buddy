@@ -1,8 +1,8 @@
 {
   "status": "specification_only",
-  "description": "会話の操作の照合表の例と、照合・効果・表の形の期待値（設計 10 §3・§5・§1A、X58、QA43、ADR 0038）。言い回しは原本の例。実際の表は版管理して B05・B10 で調整する。手で書いた期待値で、domain の実装から生成していない。短い発話の全体が言い回しに一致したときだけ操作にし、依頼を含む発話は意図判定へ回す。「読み上げを止める」「会話を終わる」「処理を取り消す」は別の操作で、同じ終了処理に束ねない。",
+  "description": "会話の操作の照合表の例と、照合・効果・表の形の期待値（設計 10 §3・§5・§1A、X58、QA43、ADR 0038）。言い回しは原本の例。実際の表は版管理して B05・B10 で調整する。手で書いた期待値で、domain の実装から生成していない。短い発話の全体が言い回しに一致したときだけ操作にし、依頼を含む発話は意図判定へ回す。「読み上げを止める」「会話を終わる」「処理を取り消す」は別の操作で、同じ終了処理に束ねない。 版 2 で区切りの指示（start_new_segment、「話を変える」。ADR 0032 の例、UI-05 の段階 2-ii、ADR 0205）を足した。区切りの指示は開いている Live（voice_live）では照合しない（matches の expected_live）。",
   "table": {
-    "version": "1",
+    "version": "2",
     "phrases": [
       {
         "phrase": "ちょっと待って",
@@ -31,6 +31,10 @@
       {
         "phrase": "文字で返して",
         "action": "reply_in_text"
+      },
+      {
+        "phrase": "話を変える",
+        "action": "start_new_segment"
       }
     ]
   },
@@ -88,6 +92,20 @@
       "refs": ["10 §6A", "X58"],
       "utterance": "文字で返して。",
       "expected": "reply_in_text"
+    },
+    {
+      "id": "change-the-topic",
+      "refs": ["ADR 0032", "ADR 0205"],
+      "utterance": "話を変える",
+      "expected": "start_new_segment",
+      "expected_live": null
+    },
+    {
+      "id": "change-the-topic-with-punctuation",
+      "refs": ["ADR 0205"],
+      "utterance": "話を変える。",
+      "expected": "start_new_segment",
+      "expected_live": null
     },
     {
       "id": "request-about-the-end-time",
@@ -154,6 +172,18 @@
       "refs": ["X58"],
       "utterance": "  。 ",
       "expected": null
+    },
+    {
+      "id": "change-the-topic-with-a-suffix",
+      "refs": ["ADR 0205"],
+      "utterance": "話を変えて",
+      "expected": null
+    },
+    {
+      "id": "change-the-topic-followed-by-a-request",
+      "refs": ["ADR 0205"],
+      "utterance": "話を変えるけど、明日の予定を教えて",
+      "expected": null
     }
   ],
   "effects": [
@@ -164,7 +194,8 @@
       "extends_silence_ms": 60000,
       "sets_output_mode_text": false,
       "starts_private_conversation": false,
-      "ends_session": false
+      "ends_session": false,
+      "starts_new_segment": false
     },
     {
       "action": "stop_playback",
@@ -173,7 +204,8 @@
       "extends_silence_ms": null,
       "sets_output_mode_text": false,
       "starts_private_conversation": false,
-      "ends_session": false
+      "ends_session": false,
+      "starts_new_segment": false
     },
     {
       "action": "end_conversation",
@@ -182,7 +214,8 @@
       "extends_silence_ms": null,
       "sets_output_mode_text": false,
       "starts_private_conversation": false,
-      "ends_session": true
+      "ends_session": true,
+      "starts_new_segment": false
     },
     {
       "action": "start_private_conversation",
@@ -191,7 +224,8 @@
       "extends_silence_ms": null,
       "sets_output_mode_text": false,
       "starts_private_conversation": true,
-      "ends_session": false
+      "ends_session": false,
+      "starts_new_segment": false
     },
     {
       "action": "reply_in_text",
@@ -200,7 +234,18 @@
       "extends_silence_ms": null,
       "sets_output_mode_text": true,
       "starts_private_conversation": false,
-      "ends_session": false
+      "ends_session": false,
+      "starts_new_segment": false
+    },
+    {
+      "action": "start_new_segment",
+      "audio_action": null,
+      "audio_reason": null,
+      "extends_silence_ms": null,
+      "sets_output_mode_text": false,
+      "starts_private_conversation": false,
+      "ends_session": false,
+      "starts_new_segment": true
     }
   ],
   "table_cases": [
@@ -516,6 +561,35 @@
         "bypass_intent_llm": true,
         "applies_to_live_connection": true
       }
+    },
+    {
+      "id": "change-the-topic-typed",
+      "refs": ["ADR 0032", "ADR 0205"],
+      "utterance": "話を変える",
+      "input_kind": "text",
+      "expected": {
+        "action": "start_new_segment",
+        "bypass_intent_llm": true,
+        "applies_to_live_connection": false
+      }
+    },
+    {
+      "id": "change-the-topic-by-local-asr",
+      "refs": ["ADR 0205"],
+      "utterance": "話を変える",
+      "input_kind": "voice_local",
+      "expected": {
+        "action": "start_new_segment",
+        "bypass_intent_llm": true,
+        "applies_to_live_connection": false
+      }
+    },
+    {
+      "id": "change-the-topic-in-a-live-conversation-goes-to-intent-detection",
+      "refs": ["ADR 0205", "U745"],
+      "utterance": "話を変える",
+      "input_kind": "voice_live",
+      "expected": null
     },
     {
       "id": "a-request-about-the-end-time-goes-to-intent-detection",

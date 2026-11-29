@@ -2,7 +2,8 @@
 //
 // - 区切り（segment）は Core だけが選ぶ。流れの最初の発言で作り（stream_started）、以後は前の発言から 30 分
 //   やりとりがないか（idle_timeout）、本人の時間帯で日付が変わった（date_changed）ときに新しい区切りを始める。
-//   記録しない会話・保存モードの変更・区切りの指示は UI-05 の後続の段階（記録しない会話は B06-07a-2 の後）。
+//   区切りの指示（user_requested。UI-05 の段階 2-ii、ADR 0205）は、文字の発言が照合表の言い回し（start_new_segment）に
+//   当たったときと、画面の「話を区切る」（POST /v1/stream/segment）で始める。記録しない区切りの間は区切らない。
 //   新しい区切りには、期限内の材料だけで作った前の区切りの要約の由来と期限だけをつなぐ（本文は持たない）。
 //   保存期限は発言ごとに生成から計算し、区切りの継続で延ばさない（設計 03）。
 // - キャンバスの正本は Core（CanvasHub）。変更の束は Schema（CanvasOpBatch）と domain の意味の検査
@@ -36,6 +37,8 @@ import type {
   CanvasUserOpRequest,
   CanvasUserOpResponse,
   StreamSegment,
+  StreamSegmentStartRequest,
+  StreamSegmentStartResponse,
   StreamTurnResponse,
   StorageModeChangeRequest,
   StorageModeNotice,
@@ -43,6 +46,7 @@ import type {
 } from '@buddy/contracts';
 import {
   CANVAS_OPS_LIMIT,
+  SESSION_CONTROL_EFFECTS,
   applyCanvasBatch,
   applyCanvasUserOp,
   automaticSegmentBoundary,
@@ -949,6 +953,10 @@ export function createStreamRoutes(options: StreamRoutesOptions): StreamRoutes {
   // 忘却の指示（`memory_forget`）を受けた区切り。次の発言で新しい区切りを始め、前の要約はつながない
   // （ADR 0032・0068。忘却の対象は期限内でも文脈・要約から外す）。
   let afterForget: { readonly from: string } | null = null;
+  // 区切りの指示（照合表の言い回し start_new_segment）を受けた区切り（UI-05 の段階 2-ii、ADR 0205）。指示の発言の後すぐに
+  // 新しい区切り（user_requested）を始め、始められなかった（会話を作れない）ときは印を残して、同じ要求の再送と次の発言で
+  // 始め直す（区切りの理由を落とさない。始められないまま古い区切りで答えない）。区切りが変わったら意味を失う（from で比べる）。
+  let userRequested: { readonly from: string } | null = null;
   // 忘却の知らせを受けた回数（ADR 0187）。区切りを作る間（会話の作成を待つ間）に忘却の知らせが来たら、新しい区切りに
   // 要約をつながない（作る前に決めた要約に、忘れた内容が入りうる。U466）。
   let forgetNotices = 0;
@@ -1155,12 +1163,124 @@ export function createStreamRoutes(options: StreamRoutesOptions): StreamRoutes {
     readonly status: number;
     readonly code: ApiErrorCode;
   } | null = null;
+  // 次の区切り（会話）を作って今の区切りにする（自動の区切り・区切りの指示・忘却の指示で共通。ADR 0068・0205）。呼ぶのは
+  // 切り替えの排他の中だけで、旧区切りで保存中の発言を待った後。前の区切りの要約は、期限内の材料だけで作った由来と期限だけを
+  // つなぐ（本文は持たない。D:nextCarriedSummary。忘却の指示・流れの最初などの「つながない理由」ではつながない）。会話を
+  // 作る間に忘却の知らせが来たら、つながない（U466）。作れない・検査に通らないときは理由を返し、今の区切りを変えない。
+  const openNext = async (
+    request: ApiHandlerRequest,
+    stream: Stream,
+    reason: StreamSegment['open_reason'],
+    at: number,
+  ): Promise<
+    | { readonly ok: true }
+    | {
+        readonly ok: false;
+        readonly failure: {
+          readonly status: number;
+          readonly code: ApiErrorCode;
+        };
+      }
+  > => {
+    const openedAt = new Date(at).toISOString();
+    const summary = nextCarriedSummary({
+      previous: stream.segment.carried_summary,
+      closing: {
+        segment_id: stream.segment.segment_id,
+        storage_mode: stream.segment.storage_mode,
+        turn_expires_at: stream.turnExpiresAt,
+      },
+      open_reason: reason,
+      now: openedAt,
+    });
+    // 契約の型は 1 件以上の配列（[string, ...string[]]）。domain は同じ形を読み取り専用の配列で返す。
+    const carried: StreamSegment['carried_summary'] =
+      summary === null
+        ? null
+        : {
+            source_segment_ids: [...summary.source_segment_ids] as [
+              string,
+              ...string[],
+            ],
+            expires_at: summary.expires_at,
+          };
+    const forgetsBefore = forgetNotices;
+    const created = await options.createSession({
+      ...request,
+      route: createSessionRoute,
+      params: {},
+      body: {
+        request_id: randomUUID(),
+        command_scope_id: stringOf(request.body, 'command_scope_id'),
+        storage_mode: stream.segment.storage_mode,
+      },
+    });
+    const body = created.body as { session_id?: unknown };
+    if (created.status !== 201 || typeof body.session_id !== 'string')
+      return {
+        ok: false,
+        failure:
+          created.status >= 400 && created.status < 600
+            ? {
+                status: created.status,
+                code: String(
+                  (created.body as { code?: unknown }).code ??
+                    'dependency_unavailable',
+                ) as ApiErrorCode,
+              }
+            : { status: 503, code: 'dependency_unavailable' },
+      };
+    const segment: StreamSegment = {
+      segment_id: body.session_id,
+      storage_mode: stream.segment.storage_mode,
+      opened_at: openedAt,
+      open_reason: reason,
+      carried_summary: forgetNotices === forgetsBefore ? carried : null,
+    };
+    if (
+      !contract.valid('StreamSegment', segment) ||
+      streamSegmentErrors(segment).length > 0
+    )
+      return {
+        ok: false,
+        failure: { status: 503, code: 'dependency_unavailable' },
+      };
+    current = {
+      sessionId: body.session_id,
+      segment,
+      // 新しい区切りの経過は、区切りを始めた時刻から測る。
+      lastTurnAt: openedAt,
+      turnExpiresAt: [],
+    };
+    // 忘却の指示で始めた区切りだけ、忘却の印を消費する（自動の区切りで消さない。レビュー P2）。区切りの指示の印は、
+    // その区切りから切り替えたら（理由が何でも）役目を終える（新しい区切りは始まった）。
+    if (reason === 'forget_requested' && afterForget !== null)
+      afterForget = null;
+    if (userRequested !== null && userRequested.from === stream.sessionId)
+      userRequested = null;
+    return { ok: true };
+  };
+  // 指示の印を見て、旧区切りの保存を待った後の理由を決める。忘却の指示 → 区切りの指示 → 自動（30 分・日付）の順。
+  // 忘却の印は、待っている間に付くことがある（保存中の忘却の発言が終わった直後）。呼び出し時の `forced` で固定せず、
+  // この時点の印を見る（PR #235 のレビュー P2）。区切りの指示の印も同じ。
+  const reasonAfterSettle = (
+    stream: Stream,
+    at: number,
+  ): StreamSegment['open_reason'] | null => {
+    if (afterForget !== null && afterForget.from === stream.sessionId)
+      return 'forget_requested';
+    if (userRequested !== null && userRequested.from === stream.sessionId)
+      return 'user_requested';
+    return boundaryOf(stream, at);
+  };
+  // acceptedKey は、待つ間にこの要求が保存を終えて受付に登録されたかを見る鍵（区切りの指示の発言の後の切り替えでは、
+  // 指示の発言はもう受け付けているので null）。
   const rotateSegment = (
     request: ApiHandlerRequest,
     from: Stream,
     requestId: string,
-    acceptedKey: string,
-    forced: 'forget_requested' | null,
+    acceptedKey: string | null,
+    forced: 'forget_requested' | 'user_requested' | null,
   ): Promise<boolean> => {
     // 保存モードの切り替えと同じ排他で直列にする（切り替えと自動の区切りが重ならない。ADR 0060）。
     if (rotating === null) {
@@ -1172,94 +1292,25 @@ export function createStreamRoutes(options: StreamRoutesOptions): StreamRoutes {
         if (started.segment.storage_mode === 'private') return false;
         // 先に別の発言が区切った（または最初の区切りを作り直した）なら、今の区切りを使う。
         if (started.sessionId !== from.sessionId) return false;
-        if (forced === null && boundaryOf(started, now()) === null)
+        if (forced === null && reasonAfterSettle(started, now()) === null)
           return false;
         // 旧区切りで保存を待っている発言が終わるまで待つ（その発言の期限を要約の材料に入れる）。
         await settledOld(started.sessionId);
         // 待つ間に、この要求が保存を終えて受付に登録されていれば、切り替えない（再送として元の区切りで解決する）。
-        if (acceptedIn(acceptedKey) !== undefined) return false;
+        if (acceptedKey !== null && acceptedIn(acceptedKey) !== undefined)
+          return false;
         const stream = current;
         if (stream === null) return false;
         if (stream.sessionId !== started.sessionId) return false;
         // 待つ間に発言が保存されていれば、経過はその発言から測り直す（区切りが要らなくなっていれば切らない）。
-        // 忘却の印は、待っている間に付くことがある（保存中の忘却の発言が終わった直後）。呼び出し時の `forced` で
-        // 固定せず、この時点の印を見る（PR #235 のレビュー P2）。
         const at = now();
-        const forgetNow =
-          afterForget !== null && afterForget.from === stream.sessionId;
-        const reason = forgetNow ? 'forget_requested' : boundaryOf(stream, at);
+        const reason = reasonAfterSettle(stream, at);
         if (reason === null) return false;
-        const openedAt = new Date(at).toISOString();
-        const summary = nextCarriedSummary({
-          previous: stream.segment.carried_summary,
-          closing: {
-            segment_id: stream.segment.segment_id,
-            storage_mode: stream.segment.storage_mode,
-            turn_expires_at: stream.turnExpiresAt,
-          },
-          open_reason: reason,
-          now: openedAt,
-        });
-        // 契約の型は 1 件以上の配列（[string, ...string[]]）。domain は同じ形を読み取り専用の配列で返す。
-        const carried: StreamSegment['carried_summary'] =
-          summary === null
-            ? null
-            : {
-                source_segment_ids: [...summary.source_segment_ids] as [
-                  string,
-                  ...string[],
-                ],
-                expires_at: summary.expires_at,
-              };
-        const forgetsBefore = forgetNotices;
-        const created = await options.createSession({
-          ...request,
-          route: createSessionRoute,
-          params: {},
-          body: {
-            request_id: randomUUID(),
-            command_scope_id: stringOf(request.body, 'command_scope_id'),
-            storage_mode: stream.segment.storage_mode,
-          },
-        });
-        const body = created.body as { session_id?: unknown };
-        if (created.status !== 201 || typeof body.session_id !== 'string') {
-          rotationFailure =
-            created.status >= 400 && created.status < 600
-              ? {
-                  status: created.status,
-                  code: String(
-                    (created.body as { code?: unknown }).code ??
-                      'dependency_unavailable',
-                  ) as ApiErrorCode,
-                }
-              : { status: 503, code: 'dependency_unavailable' };
+        const opened = await openNext(request, stream, reason, at);
+        if (!opened.ok) {
+          rotationFailure = opened.failure;
           return false;
         }
-        const segment: StreamSegment = {
-          segment_id: body.session_id,
-          storage_mode: stream.segment.storage_mode,
-          opened_at: openedAt,
-          open_reason: reason,
-          carried_summary: forgetNotices === forgetsBefore ? carried : null,
-        };
-        if (
-          !contract.valid('StreamSegment', segment) ||
-          streamSegmentErrors(segment).length > 0
-        ) {
-          rotationFailure = { status: 503, code: 'dependency_unavailable' };
-          return false;
-        }
-        current = {
-          sessionId: body.session_id,
-          segment,
-          // 新しい区切りの経過は、区切りを始めた時刻から測る。
-          lastTurnAt: openedAt,
-          turnExpiresAt: [],
-        };
-        // 忘却の指示で始めた区切りだけ、印を消費する（自動の区切りで消さない。レビュー P2）。
-        if (reason === 'forget_requested' && afterForget !== null)
-          afterForget = null;
         return true;
       }).finally(() => {
         rotating = null;
@@ -1267,6 +1318,33 @@ export function createStreamRoutes(options: StreamRoutesOptions): StreamRoutes {
     }
     return rotating;
   };
+
+  // 区切りの指示の発言の後に、新しい区切りを始める（UI-05 の段階 2-ii、ADR 0205）。自動の区切りと同じ排他で直列にし、
+  // 旧区切りで保存中の発言（同時に送られた発言）が終わるのを待ってから要約を確定する。待った後に印がまだその区切りを
+  // 指しているときだけ区切る（先に別の発言・画面の操作・保存モードの切り替えが区切っていれば、その区切りを使う）。
+  // 会話を作れなければ理由を返す（印は残し、再送と次の発言で区切り直す）。区切ったか、区切る必要がなければ null。
+  const rotateRequested = (
+    request: ApiHandlerRequest,
+  ): Promise<{ readonly status: number; readonly code: ApiErrorCode } | null> =>
+    withExclusive(async () => {
+      const started = current;
+      if (
+        started === null ||
+        started.segment.storage_mode === 'private' ||
+        userRequested === null ||
+        userRequested.from !== started.sessionId
+      )
+        return null;
+      await settledOld(started.sessionId);
+      const stream = current;
+      if (stream === null || stream.sessionId !== started.sessionId)
+        return null;
+      const at = now();
+      const reason = reasonAfterSettle(stream, at);
+      if (reason === null) return null;
+      const opened = await openNext(request, stream, reason, at);
+      return opened.ok ? null : opened.failure;
+    });
 
   // 保存した発言の生成の時刻と期限を、その発言の区切りへ足す（api-turns の onTurnRecorded から呼ぶ）。期限は保存した
   // 時点で確定した値をそのまま使い、この時点の時計から作り直さない（保存から応答までの待ちで期限を延ばさない。
@@ -1453,11 +1531,14 @@ export function createStreamRoutes(options: StreamRoutesOptions): StreamRoutes {
       // 記録しない区切りでは自動の区切りを起こさない（会話を作れない。ADR 0060）。
       if (base.segment.storage_mode === 'private') break;
       if (acceptedIn(acceptedKey) !== undefined) break;
-      // 忘却の指示を受けた区切りなら、時間・日付に関係なく新しい区切りを始める（要約はつながない）。
-      const forced: 'forget_requested' | null =
+      // 忘却の指示を受けた区切りなら、時間・日付に関係なく新しい区切りを始める（要約はつながない）。区切りの指示を受けたのに
+      // まだ区切れていない（指示の発言の後に会話を作れなかった）区切りも、この発言の前に区切る（ADR 0205）。
+      const forced: 'forget_requested' | 'user_requested' | null =
         afterForget !== null && afterForget.from === base.sessionId
           ? 'forget_requested'
-          : null;
+          : userRequested !== null && userRequested.from === base.sessionId
+            ? 'user_requested'
+            : null;
       if (forced === null && boundaryOf(base, now()) === null) break;
       const before = base.sessionId;
       const rotated = await rotateSegment(
@@ -1486,7 +1567,9 @@ export function createStreamRoutes(options: StreamRoutesOptions): StreamRoutes {
       (current ?? stream).segment.storage_mode !== 'private' &&
       (boundaryOf(current ?? stream, now()) !== null ||
         (afterForget !== null &&
-          afterForget.from === (current ?? stream).sessionId))
+          afterForget.from === (current ?? stream).sessionId) ||
+        (userRequested !== null &&
+          userRequested.from === (current ?? stream).sessionId))
     )
       return apiErrorResponse(503, 'dependency_unavailable', requestId);
     // 再送は、元の区切り（会話）で解決する。新しい区切りで送ると request_hash が変わり 409 になる（レビュー P1）。
@@ -1572,9 +1655,28 @@ export function createStreamRoutes(options: StreamRoutesOptions): StreamRoutes {
       turn.result_view?.intent === 'memory_forget'
     )
       afterForget = { from: stream.sessionId };
+    // 区切りの指示（照合表の言い回し start_new_segment。ADR 0032 の user_requested、ADR 0205）。指示の発言そのものは
+    // 旧区切りに記録し（忘却の指示と同じ）、すぐに新しい区切りを始める。応答の `segment` は始めた区切り。照合は発言の処理の
+    // 結果だけを見る（流れの側で照合表を引き直さない）。記録しない区切りの間は区切らない（応答の区切りは記録しない区切りの
+    // まま。端末はそれを見て、区切らなかったことを知らせる）。再送では印を付け直さないが、前の試みで区切れなかった（印が
+    // 残っている）なら、もう一度区切る。
+    let segment = stream.segment;
+    if (
+      turn.status === 'session_control' &&
+      turn.session_control != null &&
+      SESSION_CONTROL_EFFECTS[turn.session_control].starts_new_segment &&
+      !privateTurn &&
+      stream.segment.storage_mode !== 'private'
+    ) {
+      if (replay === undefined) userRequested = { from: stream.sessionId };
+      const failure = await rotateRequested(request);
+      if (failure !== null)
+        return apiErrorResponse(failure.status, failure.code, requestId);
+      segment = current?.segment ?? segment;
+    }
     const response: StreamTurnResponse = {
       request_id: turn.request_id,
-      segment: stream.segment,
+      segment,
       turn_id: turn.turn_id,
       input_id: turn.input_id,
       workflow_id: turn.workflow_id,
@@ -1706,8 +1808,9 @@ export function createStreamRoutes(options: StreamRoutesOptions): StreamRoutes {
         turnExpiresAt: [],
       };
       reopenPending = false;
-      // 区切りが変わったので、忘却の印は残さない（古い区切りを指したままにしない）。
+      // 区切りが変わったので、忘却・区切りの指示の印は残さない（古い区切りを指したままにしない）。
       afterForget = null;
+      userRequested = null;
       announce(segment, 'private_started');
       return { status: 200, body: { request_id: requestId, segment } };
     }
@@ -1789,8 +1892,9 @@ export function createStreamRoutes(options: StreamRoutesOptions): StreamRoutes {
       turnExpiresAt: [],
     };
     reopenPending = false;
-    // 区切りが変わったので、忘却の印は残さない（古い区切りを指したままにしない）。
+    // 区切りが変わったので、忘却・区切りの指示の印は残さない（古い区切りを指したままにしない）。
     afterForget = null;
+    userRequested = null;
     announce(segment, leftPrivate ? 'private_ended' : 'storage_mode_changed');
     return { status: 200, body: { request_id: requestId, segment } };
   };
@@ -1841,6 +1945,108 @@ export function createStreamRoutes(options: StreamRoutesOptions): StreamRoutes {
       if (modeOps.size >= ACCEPTED_PRUNE_THRESHOLD)
         for (const [old, value] of modeOps)
           if (value.expires_at <= at) modeOps.delete(old);
+      return response;
+    });
+  };
+
+  // 区切りの指示（画面の「話を区切る」。POST /v1/stream/segment。UI-05 の段階 2-ii、ADR 0205）。区切りと理由は Core が選び、
+  // 端末は会話・区切りの ID を送らない（UI-01）。自動の区切り・保存モードの切り替えと同じ排他で直列にし、旧区切りで保存中の
+  // 発言が終わるのを待ってから要約（由来と期限だけ）を確定する。
+  // - 記録しない区切りの間は 409（記録しない会話は区切りの単位で始めて終える。ADR 0032。終えると private_ended の区切り）。
+  //   記録しない区切りから出る途中で会話を作れなかった状態（reopenPending）は 503（保存モードの切り替えで直す）。
+  // - 流れにまだ区切りがなければ何も作らず segment は null（区切る前のやりとりがない。次の発言が最初の区切りを始める）。
+  // - 旧区切りが忘却の指示を受けていれば理由は forget_requested（要約をつながない）。それ以外は user_requested。
+  // - 会話を作れないときは失敗を返し、今の区切りを変えない（古い区切りを新しい区切りと偽らない）。画面の操作の失敗は
+  //   画面に出るので、印は残さない（本人がもう一度押す）。
+  const startUserSegment = async (
+    request: ApiHandlerRequest,
+    requestId: string,
+  ): Promise<{ status: number; body: object }> => {
+    if (reopenPending)
+      return apiErrorResponse(503, 'dependency_unavailable', requestId);
+    // 最初の区切りを作っている途中なら、それを待つ（作った区切りを区切る対象にする）。
+    if (current === null && creating !== null) await creating;
+    if (
+      options.storage.mode === 'private' ||
+      current?.segment.storage_mode === 'private'
+    )
+      return apiErrorResponse(409, 'conflict', requestId);
+    const started = current;
+    if (started === null) {
+      const empty: StreamSegmentStartResponse = {
+        request_id: requestId,
+        segment: null,
+      };
+      return { status: 200, body: empty };
+    }
+    await settledOld(started.sessionId);
+    const stream = current;
+    // 待つ間に区切りが変わることはない（切り替えは同じ排他の中）が、念のため今の区切りで確かめ直す。
+    if (stream === null || stream.segment.storage_mode === 'private')
+      return apiErrorResponse(409, 'conflict', requestId);
+    const at = now();
+    const reason: StreamSegment['open_reason'] =
+      afterForget !== null && afterForget.from === stream.sessionId
+        ? 'forget_requested'
+        : 'user_requested';
+    const opened = await openNext(request, stream, reason, at);
+    if (!opened.ok)
+      return apiErrorResponse(
+        opened.failure.status,
+        opened.failure.code,
+        requestId,
+      );
+    const body: StreamSegmentStartResponse = {
+      request_id: requestId,
+      segment: current?.segment ?? null,
+    };
+    return contract.valid('StreamSegmentStartResponse', body)
+      ? { status: 200, body }
+      : apiErrorResponse(503, 'dependency_unavailable', requestId);
+  };
+  // 同じ request_id の再送は同じ結果を返し（区切りを二度始めない）、内容が違えば 409（07 §3）。控えは保存モードの切り替えと
+  // 同じく接続範囲と要求 ID の組で識別し、受付レシートと同じ有効期間だけ保つ。
+  const segmentOps = new Map<
+    string,
+    {
+      readonly key: string;
+      readonly response: { status: number; body: object };
+      readonly expires_at: number;
+    }
+  >();
+  const postStreamSegment: ApiRouteHandler = (request) => {
+    if (request.device === null)
+      return Promise.resolve(apiErrorResponse(401, 'unauthenticated'));
+    const body = request.body as unknown as StreamSegmentStartRequest;
+    const requestId = body.request_id;
+    const key = JSON.stringify([
+      request.device.device_id,
+      body.command_scope_id,
+    ]);
+    const acceptedKey = acceptedKeyOf(body.command_scope_id, requestId);
+    const replayOf = () => {
+      const seen = segmentOps.get(acceptedKey);
+      if (seen === undefined || seen.expires_at <= now()) return null;
+      return seen.key === key
+        ? seen.response
+        : apiErrorResponse(409, 'conflict', requestId);
+    };
+    const first = replayOf();
+    if (first !== null) return Promise.resolve(first);
+    return withExclusive(async () => {
+      // 待つ間に同じ要求が終わっていれば、その結果を返す（区切りを二度始めない）。
+      const again = replayOf();
+      if (again !== null) return again;
+      const response = await startUserSegment(request, requestId);
+      const at = now();
+      segmentOps.set(acceptedKey, {
+        key,
+        response,
+        expires_at: at + ACCEPTED_REQUEST_TTL_MS,
+      });
+      if (segmentOps.size >= ACCEPTED_PRUNE_THRESHOLD)
+        for (const [old, value] of segmentOps)
+          if (value.expires_at <= at) segmentOps.delete(old);
       return response;
     });
   };
@@ -2021,6 +2227,7 @@ export function createStreamRoutes(options: StreamRoutesOptions): StreamRoutes {
     handlers: {
       postStreamTurn,
       postStreamStorageMode,
+      postStreamSegment,
       getStreamStorageMode,
       getCanvas,
       postCanvasUserOp,

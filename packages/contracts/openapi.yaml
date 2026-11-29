@@ -243,6 +243,49 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '503':
           $ref: '#/components/responses/Unavailable'
+  /v1/stream/segment:
+    post:
+      operationId: postStreamSegment
+      summary: 区切りの指示
+      description: 流れの新しい区切りを始める（画面の「話を区切る」。ADR 0032 の user_requested。UI-05 の段階 2-ii、ADR 0205）。端末は会話・区切りの ID・理由を送らない（UI-01。区切りと理由は Core が選ぶ）。旧区切りで保存中の発言が終わるのを待ってから、前の区切りの要約の由来と期限を nextCarriedSummary の規則の範囲でつなぐ（本文は持たない）。旧区切りが忘却の指示を受けていれば理由は forget_requested で、要約をつながない。流れにまだ区切りがなければ何も作らず segment は null（次の発言で流れの最初の区切りを始める）。記録しない区切りの間は 409（区切りの単位で始めて終える記録しない会話を、指示で分けない。記録しない会話を終えると private_ended の区切りになる）。新しい会話（区切り）を作れないときは 503 で、古い区切りのまま答えない。同じ request_id・同じ内容の再送は同じ応答を返し（区切りを二度始めない）、内容が違えば 409（07 §3）。本人の画面操作だけ（Buddy-Input-Origin が screen。音声・チャット・システムの起点では 403）。文字の発言の照合表の言い回し（start_new_segment）は POST /v1/stream/turns の中で中枢が同じ処理を行う。
+      x-buddy-core-checks:
+        - device_token
+        - home_network
+        - command_scope
+        - unlocked
+        - screen_operation
+      parameters:
+        - $ref: '#/components/parameters/InputOrigin'
+        - $ref: '#/components/parameters/LockState'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas/buddy.schema.json#/$defs/StreamSegmentStartRequest
+      responses:
+        '200':
+          description: 始めた区切り（流れにまだ区切りがなければ null）。外部変更の完了ではない。
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/buddy.schema.json#/$defs/StreamSegmentStartResponse
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '410':
+          $ref: '#/components/responses/Gone'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /v1/stream/handoff:
     get:
       operationId: getStreamHandoff

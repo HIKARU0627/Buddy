@@ -216,6 +216,12 @@ export const STORAGE_MODE_CHANNELS: readonly DesktopIpcChannel[] = [
   'desktop.storage_mode_change',
 ];
 
+// 区切りの指示「話を区切る」のチャネル（UI-05 の段階 2-ii、ADR 0205）。登録済みでロック解除済みの端末の本人の画面操作（前面）。
+// 従来の窓の会話のページと状態の層のパネルから（役割の表）。中枢の画面の端末でなくても使える（区切りは流れの経路の値）。
+export const SEGMENT_CHANNELS: readonly DesktopIpcChannel[] = [
+  'desktop.segment_start',
+];
+
 // 流れの表示先の移動のチャネル（UI-05 の段階 5、ADR 0193）。登録済みでロック解除済みの端末の本人の画面操作（前面）。
 // 状態の層のパネルから（役割の表）。キャンバス表示の組み立てでだけ受け付ける。
 export const DISPLAY_HANDOFF_CHANNELS: readonly DesktopIpcChannel[] = [
@@ -1774,6 +1780,46 @@ export class DesktopCoreLink {
         result,
         (storage_mode) => ({ storage_mode }),
       ),
+    );
+  }
+
+  // 区切りの指示「話を区切る」（UI-05 の段階 2-ii、ADR 0205）。ロック解除済みの本人の画面操作（前面）だけ。中枢の区切りを
+  // 変えるだけで外部へは送らないので、この端末の入出力の停止中も受け付ける。中枢へは画面操作として 1 回だけ送り、結果が
+  // 分からなければ送り直さない。受け付けたら従来の窓の会話を次の発言で作り直す（OperationBridge）。ロック・切断をまたいだ
+  // 結果は渡さない。記録しない区切りの間は中枢が断る（core_rejected）。
+  async handleSegmentIpc(
+    ipcChannel: string,
+    raw: unknown,
+    sender: DesktopIpcSender,
+    ioState: DesktopIoState,
+  ): Promise<ConnectionIpcOutcome> {
+    const contract = this.#options.contract;
+    if (
+      !contract.isRequest(raw) ||
+      raw.channel !== ipcChannel ||
+      raw.channel !== 'desktop.segment_start'
+    )
+      return this.#reject(
+        echoRequestId(raw),
+        echoChannel(raw, ipcChannel),
+        'invalid_request',
+      );
+    const admission = admitDesktopRequest(raw.channel, null, ioState, sender);
+    if (!admission.ok)
+      return this.#reject(raw.request_id, raw.channel, admission.reason);
+    const connection = this.#connection;
+    if (
+      connection === null ||
+      this.#registration !== 'registered' ||
+      connection.state.phase !== 'live'
+    )
+      return this.#reject(raw.request_id, raw.channel, 'not_connected');
+    const generation = this.#viewGeneration;
+    const result = await this.#operations.startSegment();
+    if (!result.ok) this.#log(`segment_start_${result.reason}`);
+    return this.#withinGeneration(
+      generation,
+      this.#operationOutcome(raw.request_id, raw.channel, result, () => ({})),
     );
   }
 

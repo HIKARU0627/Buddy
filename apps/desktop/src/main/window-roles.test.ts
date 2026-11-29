@@ -124,6 +124,8 @@ const AUTO_ACTIONS = [
   'desktop.display_handoff',
   // 記録しない会話の独立した確認の承認・断る（ADR 0197。従来の窓と状態の層。キャンバス・入力バー・島には渡さない）。
   'desktop.private_confirmation_decide',
+  // 区切りの指示「話を区切る」（UI-05 の段階 2-ii、ADR 0205。従来の窓と状態の層。キャンバス・入力バー・島には渡さない）。
+  'desktop.segment_start',
 ];
 const ALL_CHANNELS = [
   ...LEGACY_CHANNELS,

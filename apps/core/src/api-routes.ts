@@ -74,6 +74,11 @@ export const API_ROUTES: readonly ApiRoute[] = [
   }),
   // 流れの今の保存モードの読み取り（UI-05 の段階 6、ADR 0189）。端末の状態欄に出す。
   route('getStreamStorageMode', 'GET', '/v1/stream/storage-mode'),
+  // 区切りの指示（画面の「話を区切る」。UI-05 の段階 2-ii、ADR 0205）。端末は会話・区切りの ID を送らない。本人の画面操作だけ。
+  route('postStreamSegment', 'POST', '/v1/stream/segment', {
+    body: 'StreamSegmentStartRequest',
+    ...SCREEN,
+  }),
   // 流れの表示先の移動と今の表示先の読み取り（UI-05 の段階 5、ADR 0193）。端末は会話の ID を送らない。本人の画面操作だけ。
   route('postStreamHandoff', 'POST', '/v1/stream/handoff', {
     body: 'HandoffRequest',

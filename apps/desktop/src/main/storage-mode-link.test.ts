@@ -453,3 +453,79 @@ test(
     assert.equal(statusMode(c), 'normal');
   },
 );
+
+// 区切りの指示「話を区切る」（UI-05 の段階 2-ii、ADR 0205）。従来の窓から画面操作として 1 回だけ送り、受け付けたら従来の窓の
+// 会話を次の発言で作り直す。前面でない窓からは送らない。記録しない会話の間は中枢が断る。
+test(
+  'ADR 0205: the legacy window splits the talk by a screen operation and the next turn uses a new conversation',
+  { timeout: 60_000 },
+  async (t) => {
+    const r = await start(t);
+    await waitUntil(() => statusMode(r) === 'normal', 'read on connect');
+    const split = async (sender: typeof SCREEN = SCREEN) => {
+      const channel = 'desktop.segment_start';
+      const { response } = await r.link.handleSegmentIpc(
+        channel,
+        { channel, request_id: randomUUID(), payload: null },
+        sender,
+        UNLOCKED,
+      );
+      return response;
+    };
+    const sessionsCreated = () =>
+      r.sent.filter((entry) => entry.path === '/v1/sessions').length;
+    const segmentRequests = () =>
+      r.sent.filter((entry) => entry.path === '/v1/stream/segment');
+
+    assert.equal((await r.turn('こんにちは')).outcome, 'ok');
+    assert.equal(sessionsCreated(), 1);
+    // 前面でない窓からは中枢へ送らない。
+    const hidden = await split({ trustedSender: true, windowFocused: false });
+    assert.equal(hidden.outcome, 'rejected');
+    assert.equal(
+      (hidden as { reason?: string }).reason,
+      'screen_operation_required',
+    );
+    assert.equal(segmentRequests().length, 0);
+
+    const done = await split();
+    assert.equal(done.outcome, 'ok', JSON.stringify(done));
+    assert(contract.valid('DesktopIpcResponse', done));
+    assert.deepEqual(segmentRequests(), [
+      {
+        method: 'POST',
+        path: '/v1/stream/segment',
+        storageMode: null,
+        origin: 'screen',
+      },
+    ]);
+    // 次の発言は新しい会話で受ける（前のやりとりを文脈に持ち込まない）。
+    assert.equal((await r.turn('こんにちは')).outcome, 'ok');
+    assert.equal(sessionsCreated(), 2);
+
+    // 区切りの言い回しを入力したときも、従来の窓の会話を作り直す（流れの経路は呼ばない）。
+    const phrase = await r.turn('話を変える');
+    assert.equal(phrase.outcome, 'ok', JSON.stringify(phrase));
+    assert.equal(
+      (phrase as { turn?: { session_control?: string } }).turn?.session_control,
+      'start_new_segment',
+    );
+    assert.equal((await r.turn('こんにちは')).outcome, 'ok');
+    assert.equal(sessionsCreated(), 3);
+    assert.equal(segmentRequests().length, 1);
+
+    // 記録しない会話の間は中枢が断る（区切りの単位で始めて終える）。
+    assert.equal((await r.change('private')).outcome, 'ok');
+    await waitUntil(() => statusMode(r) === 'private', 'private');
+    const refused = await split();
+    assert.equal(refused.outcome, 'rejected');
+    assert.equal((refused as { reason?: string }).reason, 'core_rejected');
+    // 記録しない間に言い回しを入力すると、区切らなかった印を画面へ返す。
+    const kept = await r.turn('話を変える');
+    assert.equal(kept.outcome, 'ok', JSON.stringify(kept));
+    assert.equal(
+      (kept as { turn?: { storage_notice?: string } }).turn?.storage_notice,
+      'segment_kept_private',
+    );
+  },
+);

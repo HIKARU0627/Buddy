@@ -70,6 +70,7 @@ const REQUEST_CHANNELS: readonly string[] = [
   'desktop.storage_mode_change',
   'desktop.display_handoff',
   'desktop.private_confirmation_decide',
+  'desktop.segment_start',
 ];
 const NOTIFICATION_CHANNELS: readonly string[] = [
   'desktop.state_changed',

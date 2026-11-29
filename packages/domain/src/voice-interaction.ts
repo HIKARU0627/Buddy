@@ -17,8 +17,10 @@ import type { ConsentStatus } from './voice.js';
 // 製品の照合表。言い回しは原本の例（実際の言い回しは B05・B10 の実測で足す。足すときは版を上げる）。
 // 短い発話の全体がこの言い回しに一致したときだけ操作になり、依頼を含む発話・敬体・重ねた言い回しは一致しない。
 // 試験は手書きの fixture（session-control-phrases.json の table）と同じ値であることを確かめる。
+// 版 2: 区切りの指示（start_new_segment）の「話を変える」を足した（ADR 0032 が例に挙げた言い回し。UI-05 の段階 2-ii、
+// ADR 0205、U743）。ほかの言い回しは実測で足す。
 export const SESSION_CONTROL_TABLE: SessionControlTable = {
-  version: '1',
+  version: '2',
   phrases: [
     { phrase: 'ちょっと待って', action: 'extend_silence' },
     { phrase: '少し待って', action: 'extend_silence' },
@@ -27,6 +29,7 @@ export const SESSION_CONTROL_TABLE: SessionControlTable = {
     { phrase: '会話を終わる', action: 'end_conversation' },
     { phrase: '記録しないで', action: 'start_private_conversation' },
     { phrase: '文字で返して', action: 'reply_in_text' },
+    { phrase: '話を変える', action: 'start_new_segment' },
   ],
 };
 

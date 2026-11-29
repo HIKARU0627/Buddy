@@ -643,6 +643,9 @@ export function resolveSessionControl(
   );
   if (action === null) return null;
   const effect = SESSION_CONTROL_EFFECTS[action];
+  // 区切りの指示は流れ（文字・端末内の音声の発言）の操作で、開いている Live（①）の会話には区切りがない。Live で照合すると、
+  // 効果のない操作として発話を黙って捨てるので、照合せずに通常の意図判定へ回す（UI-05 の段階 2-ii、ADR 0205、U745）。
+  if (effect.starts_new_segment && inputKind === 'voice_live') return null;
   return {
     action,
     effect,

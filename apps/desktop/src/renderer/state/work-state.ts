@@ -13,7 +13,11 @@ import type {
 import { readHouseholdUtterance } from '@buddy/domain';
 import type { HouseholdUtteranceReading } from '@buddy/domain';
 import { request } from '../desktop-api.js';
-import { REJECT_MESSAGES, STORAGE_RECORDED_TEXT } from '../labels.js';
+import {
+  REJECT_MESSAGES,
+  SEGMENT_LABELS,
+  STORAGE_RECORDED_TEXT,
+} from '../labels.js';
 import type { StatusLine } from '../tones.js';
 import {
   householdCandidateFrom,
@@ -382,6 +386,8 @@ export interface WorkViewState {
   readonly nextId: number;
   readonly draft: string;
   readonly sending: boolean;
+  // 「話を区切る」の結果を待っている（UI-05 の段階 2-ii、ADR 0205）。
+  readonly segmenting: boolean;
   readonly turnNotice: Notice | null;
   readonly preview: PreviewState | null;
   // 承認表示の準備の要求の番号（増えるだけ）。
@@ -399,6 +405,7 @@ export const INITIAL_WORK_STATE: WorkViewState = {
   nextId: 1,
   draft: '',
   sending: false,
+  segmenting: false,
   turnNotice: null,
   preview: null,
   previewSeq: 0,
@@ -443,6 +450,14 @@ export function operationFailureText(
         return '中枢に接続していないため、発言を送れませんでした。接続が戻ってから、もう一度送ってください。';
       if (reason === 'core_rejected')
         return '中枢が発言を受け付けませんでした。少し待ってから、もう一度送ってください。';
+      break;
+    case 'desktop.segment_start':
+      if (reason === 'outcome_unknown')
+        return '区切りが中枢に届いたか確かめられませんでした。自動では送り直しません。必要なら、もう一度「話を区切る」を押してください。';
+      if (reason === 'not_connected')
+        return '中枢に接続していないため、区切れませんでした。接続が戻ってから、もう一度押してください。';
+      if (reason === 'core_rejected')
+        return '中枢が区切りを受け付けませんでした。記録しない会話の間は区切れません。それ以外なら、少し待ってから、もう一度押してください。';
       break;
     case 'desktop.operation_preview':
       if (reason === 'core_rejected' || reason === 'preview_stale')
@@ -527,12 +542,28 @@ export function applyTurnResponse(
     text: trimmed(state.draft),
     clarification: false,
   };
-  const buddy: Message = {
-    id: state.nextId + 1,
-    role: 'buddy',
-    text: turnText(turn),
-    clarification: turn.status === 'clarification',
-  };
+  // 区切りの指示の言い回し（start_new_segment。UI-05 の段階 2-ii、ADR 0205）は、答えの代わりに区切りの行を足す。
+  // 記録しない会話の間は区切らなかったことを答えにする。
+  const segmented =
+    turn.session_control === 'start_new_segment' &&
+    turn.storage_notice !== 'segment_kept_private';
+  const buddy: Message = segmented
+    ? {
+        id: state.nextId + 1,
+        role: 'boundary',
+        text: SEGMENT_LABELS.boundary,
+        clarification: false,
+        mark: 'dot',
+      }
+    : {
+        id: state.nextId + 1,
+        role: 'buddy',
+        text:
+          turn.storage_notice === 'segment_kept_private'
+            ? SEGMENT_LABELS.keptPrivate
+            : turnText(turn),
+        clarification: turn.status === 'clarification',
+      };
   return {
     ...state,
     messages: [...state.messages, user, buddy],
@@ -545,6 +576,43 @@ export function applyTurnResponse(
         ? warn(STORAGE_RECORDED_TEXT)
         : null,
     householdCandidate: householdCandidateFrom(household),
+  };
+}
+
+// 「話を区切る」を送った（UI-05 の段階 2-ii、ADR 0205）。結果を待つ間はボタンを押せなくする。
+export function markSegmenting(state: WorkViewState): WorkViewState {
+  return { ...state, segmenting: true, turnNotice: null };
+}
+
+// 「話を区切る」の応答。受け付けたら会話の履歴に区切りの行を足す。拒否は入力欄の下に出す（入力は残す）。
+export function applySegmentResponse(
+  state: WorkViewState,
+  response: DesktopIpcResponse,
+): WorkViewState {
+  if (response.outcome === 'rejected')
+    return {
+      ...state,
+      segmenting: false,
+      turnNotice: warn(
+        operationFailureText('desktop.segment_start', response.reason),
+      ),
+    };
+  if (response.channel !== 'desktop.segment_start')
+    return { ...state, segmenting: false };
+  return {
+    ...applyStorageBoundary(state, {
+      text: SEGMENT_LABELS.boundary,
+      mark: 'dot',
+    }),
+    segmenting: false,
+  };
+}
+
+export function applySegmentFailure(state: WorkViewState): WorkViewState {
+  return {
+    ...state,
+    segmenting: false,
+    turnNotice: warn(WORK_IPC_FAILURE_MESSAGE),
   };
 }
 
@@ -793,6 +861,8 @@ export interface WorkActions {
   readonly check: (ref: string) => void;
   // 家計の記録の候補をしまう（閉じた・家計簿の入力欄で開いた。ADR 0171）。
   readonly dismissHouseholdCandidate: () => void;
+  // 流れの新しい区切りを始める「話を区切る」（UI-05 の段階 2-ii、ADR 0205）。
+  readonly startSegment: () => void;
   // 保存モードが変わった区切りの行を足す（UI-05 の段階 6、ADR 0189）。
   readonly markBoundary: (boundary: {
     readonly text: string;
@@ -820,7 +890,8 @@ export function workActions(sink: WorkSink): WorkActions {
   return {
     submit: () => {
       const current = sink.state();
-      if (current.sending) return;
+      // 区切りの結果を待つ間は送らない（どちらの区切りに入るかを本人の操作の順のままにする）。
+      if (current.sending || current.segmenting) return;
       const problem = turnProblem(current);
       if (problem !== null) {
         sink.update((state) => ({
@@ -890,6 +961,16 @@ export function workActions(sink: WorkSink): WorkActions {
           ? state
           : { ...state, householdCandidate: null },
       ),
+    startSegment: () => {
+      const current = sink.state();
+      if (current.segmenting || current.sending) return;
+      sink.send(
+        request('desktop.segment_start', null),
+        applySegmentResponse,
+        applySegmentFailure,
+        markSegmenting,
+      );
+    },
     markBoundary: (boundary) =>
       sink.update((state) => applyStorageBoundary(state, boundary)),
   };

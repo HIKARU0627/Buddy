@@ -8,6 +8,7 @@ import {
   budgetMonthOf,
   computeLiability,
   computeReservation,
+  computeSearchRequestsAmount,
   matchOverageApproval,
   overageRouteReasons,
   reviewOverrun,
@@ -350,4 +351,113 @@ test('the input split bound never falls below the enumerated maximum', () => {
     assert(m >= trueMax, `round ${round}: M ${m} < ${trueMax}`);
     assert(m <= trueMax + 1n, `round ${round}: M ${m} > ${trueMax} + 1`);
   }
+});
+
+// B12-03（ADR 0210）: 検索の回数の実費。設計の試算（1,000 回 5 米ドル・170 円／米ドル・安全係数 1.2）で、M は 1 検索
+// 1.02 円（ADR 0077）、実費は安全係数を掛けない 0.85 円。金額は百万分の一の単位。期待値は手で計算した。
+test('computeSearchRequestsAmount: 検索の回数の実費（安全係数を掛けない）と拒否', () => {
+  const version = {
+    price_version: 'search.sample.v1',
+    price_key: 'search.sample',
+    currency: 'USD',
+    effective_from: '2030-01-01T00:00:00.000Z',
+    effective_to: null,
+    rates: [
+      {
+        category: 'search_requests',
+        unit_price: '5000000',
+        per_quantity: '1000',
+        minimum_quantity: '1',
+        max_quantity_per_request: '1',
+      },
+    ],
+    conversion: {
+      conversion_version: 'usd-jpy.sample.v1',
+      to_currency: 'JPY',
+      rate: '170',
+      safety_factor: '1.2',
+    },
+  };
+  const liability = computeLiability({
+    budgetCurrency: 'JPY',
+    priceKey: 'search.sample',
+    priceVersions: [version],
+    verifiedPriceVersions: ['search.sample.v1'],
+    billableFrom: '2030-10-15T00:00:00.000Z',
+    billableUntil: '2030-10-15T00:00:15.000Z',
+    quantities: { search_requests: '1' },
+  });
+  assert.equal(liability.ok, true);
+  assert.equal(liability.maxLiability, '1020000');
+  const amount = (requests, over = {}) =>
+    computeSearchRequestsAmount({
+      budgetCurrency: 'JPY',
+      priceVersion: { ...version, ...over },
+      requests,
+    });
+  assert.deepEqual(amount(1), { ok: true, amount: '850000' });
+  assert.deepEqual(amount(0), { ok: true, amount: '0' });
+  // 最低課金量 3 回なら 1 回でも 3 回分（上限も 3 回にする）。
+  assert.deepEqual(
+    amount(1, {
+      rates: [
+        {
+          ...version.rates[0],
+          minimum_quantity: '3',
+          max_quantity_per_request: '3',
+        },
+      ],
+    }),
+    { ok: true, amount: '2550000' },
+  );
+  // 端数は切り上げる（1 回 1 単位を 3 回で割る単価 × 為替 1）。
+  assert.deepEqual(
+    amount(1, {
+      rates: [
+        {
+          category: 'search_requests',
+          unit_price: '1',
+          per_quantity: '3',
+          minimum_quantity: '0',
+          max_quantity_per_request: null,
+        },
+      ],
+      conversion: { ...version.conversion, rate: '1' },
+    }),
+    { ok: true, amount: '1' },
+  );
+  assert.deepEqual(amount(2), {
+    ok: false,
+    reasonCodes: ['quantity_exceeds_max:search_requests'],
+  });
+  assert.deepEqual(amount(-1), {
+    ok: false,
+    reasonCodes: ['invalid_quantity:search_requests'],
+  });
+  assert.deepEqual(amount(1.5), {
+    ok: false,
+    reasonCodes: ['invalid_quantity:search_requests'],
+  });
+  assert.deepEqual(
+    computeSearchRequestsAmount({
+      budgetCurrency: 'XTS',
+      priceVersion: version,
+      requests: 1,
+    }),
+    { ok: false, reasonCodes: ['currency_mismatch'] },
+  );
+  assert.deepEqual(
+    amount(1, { conversion: { ...version.conversion, rate: '0' } }),
+    { ok: false, reasonCodes: ['invalid_conversion'] },
+  );
+  assert.deepEqual(
+    amount(1, {
+      rates: [{ ...version.rates[0], category: 'input_tokens' }],
+    }),
+    { ok: false, reasonCodes: ['unpriced_category:search_requests'] },
+  );
+  assert.deepEqual(
+    amount(1, { rates: [{ ...version.rates[0], per_quantity: '0' }] }),
+    { ok: false, reasonCodes: ['invalid_price:search_requests'] },
+  );
 });

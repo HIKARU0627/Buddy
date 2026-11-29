@@ -617,6 +617,55 @@ export function computeLiveSecondsAmount(request: LiveSecondsCostRequest):
   };
 }
 
+// 検索の回数（search_requests）の実費（B12-03、ADR 0210）。予約の受付で固定した版の単価 × 回数（1 回以上なら最低
+// 課金量との大きい方）× 為替を切り上げる。実費なので安全係数は掛けない（ai の usageCost の token の数え方と同じ）。
+// 通貨が違う・単価がない・単価や為替の形が不正・1 要求の上限を超える・18 桁を超えるときは拒否する（0 円にしない）。
+export function computeSearchRequestsAmount(request: {
+  readonly budgetCurrency: string;
+  readonly priceVersion: PriceVersionInput;
+  readonly requests: number;
+}): { readonly ok: true; readonly amount: string } | Failure {
+  if (!Number.isSafeInteger(request.requests) || request.requests < 0)
+    return { ok: false, reasonCodes: ['invalid_quantity:search_requests'] };
+  const version = request.priceVersion;
+  if (version.conversion.to_currency !== request.budgetCurrency)
+    return { ok: false, reasonCodes: ['currency_mismatch'] };
+  const exchange = toMicros(version.conversion.rate);
+  if (exchange === null || exchange === 0n)
+    return { ok: false, reasonCodes: ['invalid_conversion'] };
+  const rate = version.rates.find(
+    (item) => item.category === 'search_requests',
+  );
+  if (rate === undefined)
+    return { ok: false, reasonCodes: ['unpriced_category:search_requests'] };
+  const unitPrice = toInteger(rate.unit_price);
+  const perQuantity = toInteger(rate.per_quantity);
+  const minimum = toInteger(rate.minimum_quantity);
+  const maximum =
+    rate.max_quantity_per_request === null
+      ? null
+      : toInteger(rate.max_quantity_per_request);
+  if (
+    unitPrice === null ||
+    perQuantity === null ||
+    perQuantity === 0n ||
+    minimum === null ||
+    (rate.max_quantity_per_request !== null && maximum === null)
+  )
+    return { ok: false, reasonCodes: ['invalid_price:search_requests'] };
+  const requests = BigInt(request.requests);
+  if (maximum !== null && requests > maximum)
+    return {
+      ok: false,
+      reasonCodes: ['quantity_exceeds_max:search_requests'],
+    };
+  const billed = billedAmount(requests, minimum);
+  const amount = ceilDiv(billed * unitPrice * exchange, perQuantity * MICRO);
+  if (amount > BUDGET_AMOUNT_MAX)
+    return { ok: false, reasonCodes: ['amount_overflow'] };
+  return { ok: true, amount: amount.toString() };
+}
+
 // ---------------------------------------------------------------------------
 // 3. 予算月（budgetMonthOf・advanceBudgetMonth）
 

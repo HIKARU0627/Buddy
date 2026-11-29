@@ -171,6 +171,22 @@ export const DISPLAY_HANDOFF_LABELS = {
 export const STORAGE_RECORDED_TEXT =
   '記録しないモードは送る前に終わっていたため、この発言は記録されました。';
 
+// 区切りの指示（UI-05 の段階 2-ii、ADR 0205）。従来の窓の会話の欄の「話を区切る」と、区切りの行・知らせの文言。
+// 区切りの指示の言い回し（「話を変える」）を入力したときも、同じ区切りの行を出す。
+export const SEGMENT_LABELS = {
+  // 押すボタン（送るの横。primary は「送る」のまま）。
+  button: '話を区切る',
+  // 読み上げの名前（見える文字に何が起きるかを足す）。
+  buttonName: '話を区切る（ここから新しい区切りにする）',
+  // 押している間。
+  pending: '区切っています…',
+  // 会話の履歴に足す区切りの行。
+  boundary: 'ここから新しい区切りです。',
+  // 記録しない会話の間（中枢は区切らない）。ボタンの補足と、言い回しを入力したときの答え。
+  keptPrivate:
+    '記録しない会話の間は区切りません。記録しない会話を終えると、新しい区切りになります。',
+} as const;
+
 // 区切りの知らせ（島の広がる形・従来の窓の会話の区切りの行）。中枢が区切りを開き直した理由
 // （private_started・private_ended・storage_mode_changed）に当たる。
 export function storageBoundaryText(

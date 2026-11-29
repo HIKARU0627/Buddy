@@ -809,6 +809,8 @@ export interface SessionControlEffect {
   readonly sets_output_mode_text: boolean;
   readonly starts_private_conversation: boolean;
   readonly ends_session: boolean;
+  // 中枢が流れの新しい区切り（user_requested）を始める（UI-05 の段階 2-ii、ADR 0205）。音声の接続には何もしない。
+  readonly starts_new_segment: boolean;
 }
 
 // どの言い回しも別々の効果を持ち、同じ終了処理に束ねない（X58）。「処理を取り消す」（cancel_workflow）は
@@ -823,6 +825,7 @@ export const SESSION_CONTROL_EFFECTS: Readonly<
     sets_output_mode_text: false,
     starts_private_conversation: false,
     ends_session: false,
+    starts_new_segment: false,
   },
   stop_playback: {
     audio_action: 'stop_playback',
@@ -831,6 +834,7 @@ export const SESSION_CONTROL_EFFECTS: Readonly<
     sets_output_mode_text: false,
     starts_private_conversation: false,
     ends_session: false,
+    starts_new_segment: false,
   },
   end_conversation: {
     audio_action: 'close_voice_session',
@@ -839,6 +843,7 @@ export const SESSION_CONTROL_EFFECTS: Readonly<
     sets_output_mode_text: false,
     starts_private_conversation: false,
     ends_session: true,
+    starts_new_segment: false,
   },
   start_private_conversation: {
     audio_action: 'close_voice_session',
@@ -847,6 +852,7 @@ export const SESSION_CONTROL_EFFECTS: Readonly<
     sets_output_mode_text: false,
     starts_private_conversation: true,
     ends_session: false,
+    starts_new_segment: false,
   },
   reply_in_text: {
     audio_action: 'close_voice_session',
@@ -855,5 +861,17 @@ export const SESSION_CONTROL_EFFECTS: Readonly<
     sets_output_mode_text: true,
     starts_private_conversation: false,
     ends_session: false,
+    starts_new_segment: false,
+  },
+  // 区切りの指示（ADR 0032 の user_requested、ADR 0205）。音声の接続・返し方・会話の終了には効果を持たない（読み上げも
+  // 接続も止めない）。新しい区切りは中枢の流れが始める。開いている Live（①）の発話では照合しない（resolveSessionControl）。
+  start_new_segment: {
+    audio_action: null,
+    audio_reason: null,
+    extends_silence_ms: null,
+    sets_output_mode_text: false,
+    starts_private_conversation: false,
+    ends_session: false,
+    starts_new_segment: true,
   },
 };

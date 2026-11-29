@@ -99,6 +99,8 @@ export const DESKTOP_IPC_CHANNELS = [
   'desktop.display_handoff',
   // 記録しない会話の独立した確認の承認・断る（ADR 0197、U503）。状態の層のパネルと従来の窓から。
   'desktop.private_confirmation_decide',
+  // UI-05 の段階 2-ii（ADR 0205）: 流れの新しい区切りを始める「話を区切る」。従来の窓の会話のページと状態の層のパネルから。
+  'desktop.segment_start',
 ] as const;
 
 export type DesktopIpcChannel = (typeof DESKTOP_IPC_CHANNELS)[number];
@@ -293,6 +295,10 @@ export const DESKTOP_PAIRING_SCREEN_CHANNELS: readonly DesktopIpcChannel[] = [
   // からは承認しない。承認は外部変更につながるので、この端末の入出力の停止中は main が承認を送らない（断るは送る。main が
   // 決定ごとに確かめる。U603）。
   'desktop.private_confirmation_decide',
+  // 区切りの指示（UI-05 の段階 2-ii、ADR 0205）も本人の画面操作（前面）。音声・チャット・島・キャンバス・入力バーからは
+  // 送らない（文字の発言の照合表の言い回しは、中枢が発言の処理の中で行う別の入口）。中枢の区切りを変えるだけで外部へは
+  // 送らないので、この端末の入出力の停止中も受け付ける（停止の検査はしない）。
+  'desktop.segment_start',
 ];
 
 // 外部へ送る画面操作（ADR 0177）。この端末の入出力の停止中は受け付けない（停止は外部への送信を止める操作なので）。
@@ -479,6 +485,9 @@ export const DESKTOP_ROLE_CHANNELS: Readonly<
     // 記録しない会話の独立した確認の承認・断る（ADR 0197、U503）。承認・取消と同じく状態の層だけ。キャンバスの部品が確認の
     // 承認に見せかけられないよう、キャンバス・入力バー・島には渡さない（島は承認を待つ確認があることを広げて知らせるだけ）。
     'desktop.private_confirmation_decide',
+    // 区切りの指示「話を区切る」（UI-05 の段階 2-ii、ADR 0205）。状態の層のパネル（と従来の窓の会話のページ）だけ。
+    // キャンバスの部品・入力バー・島が区切りの指示に見せかけられないよう、ほかの役割には渡さない。
+    'desktop.segment_start',
   ],
   input: ['desktop.get_state', 'desktop.turn_submit', 'desktop.canvas_summon'],
   island: [

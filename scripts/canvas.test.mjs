@@ -375,6 +375,9 @@ const CANVAS_FORBIDDEN = [
   // 記録しない会話の独立した確認の承認・断る（ADR 0197）。状態の層のパネル（と従来の窓）だけ。キャンバスの部品・入力バー・
   // 島が確認の承認に見せかけられない。
   'desktop.private_confirmation_decide',
+  // 区切りの指示「話を区切る」（UI-05 の段階 2-ii、ADR 0205）。状態の層のパネル（と従来の窓）だけ。キャンバスの部品・
+  // 入力バー・島が区切りの指示に見せかけられない。
+  'desktop.segment_start',
 ];
 
 test('window roles: the canvas cannot use stop, resume, approval or quit channels', () => {
@@ -538,11 +541,12 @@ test('window roles: every request and notification channel of the schema has a r
   // B05-05 の音声の会話の操作 1 個、B11-05 の気づき 2 個、B08-02 P3・B09-05 の連携 2 個、ADR 0145 の選べる対象 1 個、B13-05 の自動実行 3 個、
   // ADR 0162〜0172・0177・0179 の家計簿 12 個、UI-10 の忘却の画面 3 個（ADR 0183）、UI-05 の段階 6 の保存モードの
   // 切り替え 1 個（ADR 0189）、保存してよい記憶の種類の設定の変更 1 個（ADR 0191）、UI-05 の段階 5 の表示先の移動 1 個（ADR 0193）、気づきの OS 通知の入・切の変更 1 個（ADR 0196）、
-  // 記録しない会話の独立した確認の承認・断る 1 個（ADR 0197）、気づきの根拠を見る 1 個（ADR 0201）を含む）。
-  // 禁止の一覧 59 ＋ 全員の get_state ＋ 入力バーの turn_submit・canvas_summon ＋
+  // 記録しない会話の独立した確認の承認・断る 1 個（ADR 0197）、気づきの根拠を見る 1 個（ADR 0201）、
+  // UI-05 の段階 2-ii の区切りの指示 1 個（ADR 0205）を含む）。
+  // 禁止の一覧 60 ＋ 全員の get_state ＋ 入力バーの turn_submit・canvas_summon ＋
   // キャンバスの canvas_user_op・canvas_content。
-  assert.equal(channels.size, 64);
-  assert.equal(CANVAS_FORBIDDEN.length + 5, 64);
+  assert.equal(channels.size, 65);
+  assert.equal(CANVAS_FORBIDDEN.length + 5, 65);
 });
 
 // PR #102 のレビュー（ADR 0032）: 見出しのマークアップ・URL、既存の text の更新、記録しない区切りの一時の記述、

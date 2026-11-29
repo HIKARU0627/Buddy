@@ -1031,9 +1031,10 @@ test('session control: the table is checked for meaning, and only a whole-uttera
       phrases.table,
       'voice_live',
     );
+    // 区切りの指示は開いている Live では照合しない（ADR 0205、U745）。
     assert.equal(
       result === null ? null : result.action,
-      entry.expected,
+      'expected_live' in entry ? entry.expected_live : entry.expected,
       entry.id,
     );
   }

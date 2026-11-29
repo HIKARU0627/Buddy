@@ -219,6 +219,8 @@ function ConnectedApp({ api }: { readonly api: BuddyDesktopApi }) {
                   operations={connection.operations}
                   link={connection.link === 'connected' ? 'connected' : 'other'}
                   stopped={stopped}
+                  // 「話を区切る」（UI-05 の段階 2-ii、ADR 0205）。記録しない会話の間は押せない（中枢も断る）。
+                  segment={storageMode === 'private' ? 'private' : 'available'}
                   // 会話の一言からの家計の記録の候補を、家計簿の欄の手入力の欄に入れて開く（ADR 0171）。開けたら候補をしまう
                   // （同じ候補から二度開かない）。記録は本人が欄で「足す」を押したときだけ作る。
                   storage={

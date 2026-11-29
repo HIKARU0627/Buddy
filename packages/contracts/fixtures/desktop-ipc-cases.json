@@ -1569,6 +1569,50 @@
         "expected": { "ok": true }
       },
       {
+        "id": "segment-start-by-screen",
+        "refs": ["ADR 0205", "UI-05"],
+        "channel": "desktop.segment_start",
+        "expected_io_epoch": null,
+        "expected": { "ok": true }
+      },
+      {
+        "id": "segment-start-from-hidden-window",
+        "refs": ["ADR 0205", "UI-05"],
+        "channel": "desktop.segment_start",
+        "expected_io_epoch": null,
+        "sender": { "windowFocused": false },
+        "expected": { "ok": false, "reason": "screen_operation_required" }
+      },
+      {
+        "id": "segment-start-while-locked",
+        "channel": "desktop.segment_start",
+        "expected_io_epoch": null,
+        "state": { "lockState": "locked" },
+        "expected": { "ok": false, "reason": "device_locked" }
+      },
+      {
+        "id": "segment-start-while-lock-unknown",
+        "channel": "desktop.segment_start",
+        "expected_io_epoch": null,
+        "state": { "lockState": "unknown" },
+        "expected": { "ok": false, "reason": "device_locked" }
+      },
+      {
+        "id": "segment-start-untrusted",
+        "channel": "desktop.segment_start",
+        "expected_io_epoch": null,
+        "sender": { "trustedSender": false },
+        "expected": { "ok": false, "reason": "untrusted_sender" }
+      },
+      {
+        "id": "segment-start-by-screen-while-stopped",
+        "refs": ["ADR 0205"],
+        "channel": "desktop.segment_start",
+        "expected_io_epoch": null,
+        "state": { "stopScope": "local" },
+        "expected": { "ok": true }
+      },
+      {
         "id": "private-confirmation-decide-by-screen",
         "refs": ["ADR 0197", "U503"],
         "channel": "desktop.private_confirmation_decide",

@@ -957,26 +957,33 @@ function applyWrite(db: SqliteDatabase, op: MemoryOp): MemoryOpValue {
 // 記憶の一覧（UI-10、ADR 0183）。削除の期限は掃除（memory.delete_due）と同じ補正（保存した削除日と見直し日＋30 日の小さい方）
 // で判定し、期限ちょうど（now >= 期限）は出さない。保存中の記憶は削除日を持たない（0001 の CHECK）ので、見直し日を過ぎていても
 // 見直し待ちへ移るまでは保存中として出す。
+// 行は新しい順に 1 行ずつ読み、出す行が limit + 1 件になったら読むのをやめる（ADR 0183 の残り。U430 の暫定 (a) の範囲で、
+// 頁分けは作らない）。期限の判定は cappedDeleteAt（掃除と同じ JS の補正）なので SQL の LIMIT にはしない。limit + 1 件目は
+// 打ち切りの知らせ（truncated）のためだけに読み、返さない。暗号文と由来の件数は、行を読み終えてから出す行だけ読む。
 function listMemories(
   db: SqliteDatabase,
   op: Extract<MemoryOp, { kind: 'memory.list' }>,
 ): MemoryOpValues['memory.list'] {
-  const rows = db
+  type Row = MemoryRow & {
+    origin: MemoryListRow['origin'];
+    kind: MemoryListRow['kind'];
+  };
+  const shown: Row[] = [];
+  for (const row of db
     .prepare(
       "SELECT memory_id, origin, kind, status, created_at, review_at, delete_at, text_blob_id, target_key_blob_id FROM memories WHERE status <> 'deleted' ORDER BY created_at DESC, memory_id",
     )
-    .all() as (MemoryRow & {
-    origin: MemoryListRow['origin'];
-    kind: MemoryListRow['kind'];
-  })[];
+    .iterate() as IterableIterator<Row>) {
+    if (row.status !== 'active' && op.now >= cappedDeleteAt(row)) continue;
+    shown.push(row);
+    // 途中で抜けると、better-sqlite3 は文の読み取りを終える（iterator の return）。
+    if (shown.length > op.limit) break;
+  }
   const blob = db.prepare(
     "SELECT blob_id, format_version, key_id, nonce, ciphertext, tag FROM sealed_blobs WHERE blob_id = ? AND purpose = 'memory_text' AND owner_table = 'memories' AND owner_id = ?",
   );
   const sources = db.prepare(
     'SELECT source_kind, count(*) AS n FROM memory_sources WHERE memory_id = ? GROUP BY source_kind',
-  );
-  const shown = rows.filter(
-    (row) => row.status === 'active' || op.now < cappedDeleteAt(row),
   );
   const listed: MemoryListRow[] = [];
   for (const row of shown.slice(0, op.limit)) {

@@ -49,6 +49,17 @@ import type { StatusLine } from '../../tones.js';
 const NB = ' ';
 const GATE_NOTE_ID = 'memory-forget-gate-note';
 
+// 一覧と計画の並べ方。窓（画面）の幅が md（48rem）以上なら 2 列で計画は一覧の右、未満なら 1 列で計画は一覧の下に出る
+// （ADR 0183。ADR 0204 のページ構成でも、記憶のページの中の並べ方は同じ境目で決まる）。選んだ行の文言は、同じ境目で
+// 「右に」と「下に」を出し分ける（ADR 0185 の残り）。出さない方は display: none で、読み上げにも出ない。
+const TWO_COLUMNS_CLASS = 'md:grid-cols-2';
+const ONLY_IN_ONE_COLUMN_CLASS = 'md:hidden';
+const ONLY_IN_TWO_COLUMNS_CLASS = 'max-md:hidden';
+const SELECTED_TEXT = {
+  oneColumn: '下に、この記憶を忘れる計画を出しています',
+  twoColumns: '右に、この記憶を忘れる計画を出しています',
+} as const;
+
 const FETCH_LINES: Readonly<Record<string, StatusLine>> = {
   loaded: { tone: 'success', mark: 'dot', text: '取得できています' },
   stale: {
@@ -138,14 +149,24 @@ function MemoryRow({
         {source === null ? null : <span>{source}</span>}
       </div>
       {selected ? (
-        <StatusText
-          className="text-xs"
-          line={{
-            tone: 'neutral',
-            mark: 'square',
-            text: '右に、この記憶を忘れる計画を出しています',
-          }}
-        />
+        <>
+          <StatusText
+            className={`text-xs ${ONLY_IN_ONE_COLUMN_CLASS}`}
+            line={{
+              tone: 'neutral',
+              mark: 'square',
+              text: SELECTED_TEXT.oneColumn,
+            }}
+          />
+          <StatusText
+            className={`text-xs ${ONLY_IN_TWO_COLUMNS_CLASS}`}
+            line={{
+              tone: 'neutral',
+              mark: 'square',
+              text: SELECTED_TEXT.twoColumns,
+            }}
+          />
+        </>
       ) : null}
       {inPlan && !selected ? (
         <StatusText
@@ -511,7 +532,7 @@ export function MemoryPanel({
       {headNotice === null ? null : (
         <InlineNotice tone={headNotice.tone} text={headNotice.text} />
       )}
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className={`grid gap-6 ${TWO_COLUMNS_CLASS}`}>
         <section
           aria-labelledby="memory-list-heading"
           className="flex min-w-0 flex-col gap-2"

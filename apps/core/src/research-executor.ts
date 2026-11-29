@@ -30,7 +30,11 @@ import {
   webResearchFinalState,
   webSearchAdmissionErrors,
 } from '@buddy/domain';
-import type { WebResearchAttemptsLike, WebResearchState } from '@buddy/domain';
+import type {
+  WebQueryScreeningLike,
+  WebResearchAttemptsLike,
+  WebResearchState,
+} from '@buddy/domain';
 import type {
   DbWorkerClient,
   ResearchJobRecord,
@@ -64,6 +68,11 @@ export interface ResearchSearchPort {
   search(input: {
     readonly query_id: string;
     readonly query: string;
+    // この検索の番号（1〜3。同じ依頼の何回目の検索か）。実アダプターは query_id と組にして予算の要求の ID を決め、
+    // 同じ番号の再呼出しで二重に予約・送信しない（ADR 0210）。
+    readonly search_index: number;
+    // 受付の検索語の検査の記録。実アダプターは送る前に domain の webSearchAdmissionErrors で確かめ直す（ADR 0127・0210）。
+    readonly screening: WebQueryScreeningLike;
   }): Promise<ResearchSearchOutcome>;
 }
 
@@ -406,6 +415,15 @@ export function createResearchExecutor(
       const outcome = await options.search.search({
         query_id: job.query_id,
         query: job.query,
+        search_index: attempts.searches.length + 1,
+        screening: {
+          query_id: job.screening.query_id,
+          screened_query: job.screening.screened_query,
+          input_sources: job.screening.input_sources,
+          rules_version: job.screening.rules_version,
+          outcome: job.screening.outcome,
+          rejected_reasons: job.screening.rejected_reasons,
+        },
       });
       if (outcome.kind === 'denied') {
         if (!attempts.search_denials.includes(outcome.reason)) {

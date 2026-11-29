@@ -69,8 +69,28 @@ function seedWorkflow(h: Harness, workflowId: string): void {
 class FakeSearch {
   outcomes: ResearchSearchOutcome[] = [];
   calls = 0;
-  async search(): Promise<ResearchSearchOutcome> {
+  // 口に渡った検索の番号と、検査の記録の検索語（ADR 0210: 実アダプターが二重の予約を避け、送る前に確かめ直す材料）。
+  readonly inputs: {
+    readonly query_id: string;
+    readonly search_index: number;
+    readonly screened_query: string | null;
+    readonly screening_query_id: string;
+  }[] = [];
+  async search(input: {
+    readonly query_id: string;
+    readonly search_index: number;
+    readonly screening: {
+      readonly query_id: string;
+      readonly screened_query: string | null;
+    };
+  }): Promise<ResearchSearchOutcome> {
     this.calls += 1;
+    this.inputs.push({
+      query_id: input.query_id,
+      search_index: input.search_index,
+      screened_query: input.screening.screened_query,
+      screening_query_id: input.screening.query_id,
+    });
     return this.outcomes.shift() ?? { kind: 'zero_hits' };
   }
 }
@@ -231,6 +251,12 @@ test('完了までの実行: 検索→取得→要約→完了の知らせと、
   assert.notEqual(record?.notified_at, null);
   // 要約の口には本文が渡る。
   assert.equal(r.summarize.inputs[0]?.pages[0]?.text, text1);
+  // 検索の口には 1 回目の番号と、受付の検査の記録が渡る（ADR 0210）。
+  assert.equal(r.search.inputs.length, 1);
+  assert.equal(r.search.inputs[0]?.search_index, 1);
+  assert.equal(r.search.inputs[0]?.query_id, record?.query_id);
+  assert.equal(r.search.inputs[0]?.screening_query_id, record?.query_id);
+  assert.equal(r.search.inputs[0]?.screened_query, QUERY);
 });
 
 test('受付の検査: 私的情報を含む検索語は受け付けず、何も保存しない', async (t) => {
@@ -500,6 +526,11 @@ test('再開: 保存済みの試行から続きを実行し、ヒットを取り
   const record = await get(h, 'wf-r11');
   assert.equal(record?.status.state, 'completed');
   assert.equal(record?.attempts.searches.length, 2);
+  // 再開の検索は 2 回目の番号で送る（1 回目の予算の要求と別の ID になる。ADR 0210）。
+  assert.deepEqual(
+    r.search.inputs.map((input) => input.search_index),
+    [2],
+  );
   assert.equal(record?.attempts.pages.length, 2);
   assert.equal(record?.sources.length, 2);
   // 要約の口には、本文の残っていない 1 件目は保存済みの抜粋が渡る。

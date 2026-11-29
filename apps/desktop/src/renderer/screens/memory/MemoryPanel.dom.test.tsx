@@ -467,3 +467,60 @@ test('a plan without disappearing directives says so', async () => {
   );
   await screen.close();
 });
+
+// 選んだ行の文言（ADR 0185 の残り）。一覧と計画は md（48rem）以上で 2 列（計画は右）、未満で 1 列（計画は下）。文言は同じ
+// 境目のクラスで出し分ける。happy-dom は Tailwind の CSS を読まないので、ここではクラスと並びを確かめ、クラスが同じ境目で
+// display: none になることはビルドした CSS で確かめる（apps/desktop/src/main/renderer-build.test.ts）。
+test('the selected row says the plan is below in one column and on the right in two columns', async () => {
+  const f = fake((request) => okWith(request, view({ plan: PLAN })));
+  const screen = await render(f.api);
+  const selected = [
+    ...screen.container.querySelectorAll('li[aria-current="true"]'),
+  ];
+  assert.equal(selected.length, 1);
+  assert.match(selected[0]?.textContent ?? '', /^返信は短めが好み/u);
+  const lines = [
+    ...(selected[0]?.querySelectorAll('span.inline-flex') ?? []),
+  ].filter((line) => /計画を出しています/u.test(line.textContent));
+  assert.deepEqual(
+    lines.map((line) => [
+      line.textContent,
+      line.classList.contains('md:hidden'),
+      line.classList.contains('max-md:hidden'),
+    ]),
+    [
+      ['■下に、この記憶を忘れる計画を出しています', true, false],
+      ['■右に、この記憶を忘れる計画を出しています', false, true],
+    ],
+  );
+  // 並べ方: 一覧と計画は 1 つの格子に一覧・計画の順で入り、md 以上だけ 2 列になる（1 列では計画が一覧の下）。
+  const list = screen.container.querySelector(
+    'section[aria-labelledby="memory-list-heading"]',
+  );
+  const plan = screen.container.querySelector(
+    'section[aria-labelledby="memory-plan-heading"]',
+  );
+  assert(list !== null && plan !== null);
+  const grid = list.parentElement;
+  assert(grid !== null && grid === plan.parentElement);
+  assert.deepEqual([...grid.children], [list, plan]);
+  assert(grid.classList.contains('grid'));
+  assert.deepEqual(
+    [...grid.classList].filter((name) => name.includes('grid-cols')),
+    ['md:grid-cols-2'],
+  );
+  // 選んでいない行には出さない。
+  for (const row of screen.container.querySelectorAll(
+    'li[data-memory-status]:not([aria-current])',
+  ))
+    assert.doesNotMatch(row.textContent, /計画を出しています/u);
+  await screen.close();
+});
+
+test('without a plan no row says where the plan is', async () => {
+  const f = fake((request) => okWith(request, view()));
+  const screen = await render(f.api);
+  assert.equal(screen.container.querySelector('li[aria-current="true"]'), null);
+  assert.doesNotMatch(screen.container.textContent, /計画を出しています/u);
+  await screen.close();
+});

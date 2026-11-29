@@ -25,6 +25,7 @@ import type {
 } from './candidate-intake.js';
 import { runCandidateMaintenance } from './candidate-maintenance.js';
 import type { CandidateCheck } from './candidate-maintenance.js';
+import { copyMigrationsOnlyDatabase } from './api-test-support.js';
 
 const ZONE = 'Asia/Tokyo';
 const NOW = '2030-10-09T03:00:00Z';
@@ -81,9 +82,12 @@ interface World {
 
 async function withWorld(body: (world: World) => Promise<void>): Promise<void> {
   const dir = mkdtempSync(join(tmpdir(), 'buddy-candidate-maintenance-'));
-  const db = openWriteConnection(join(dir, 'buddy.sqlite'), {
-    platform: 'macos',
-  });
+  const db = openWriteConnection(
+    copyMigrationsOnlyDatabase(join(dir, 'buddy.sqlite')),
+    {
+      platform: 'macos',
+    },
+  );
   try {
     applyMigrations(db);
     db.exec(

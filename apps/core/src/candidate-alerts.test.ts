@@ -30,6 +30,7 @@ import type { CandidateAlerts } from './candidate-alerts.js';
 import { persistCandidateDrafts } from './candidate-intake.js';
 import type { CandidateDraft } from './candidate-intake.js';
 import type { StreamNoticeMessage } from './notice-relay.js';
+import { copyMigrationsOnlyDatabase } from './api-test-support.js';
 
 const NOW = new Date('2031-01-01T00:00:00Z');
 const KEY_A = 'a'.repeat(64);
@@ -87,9 +88,12 @@ async function withWorld(
   } = {},
 ): Promise<void> {
   const dir = mkdtempSync(join(tmpdir(), 'buddy-candidate-alerts-'));
-  const db = openWriteConnection(join(dir, 'buddy.sqlite'), {
-    platform: 'macos',
-  });
+  const db = openWriteConnection(
+    copyMigrationsOnlyDatabase(join(dir, 'buddy.sqlite')),
+    {
+      platform: 'macos',
+    },
+  );
   try {
     applyMigrations(db);
     // 候補の由来（予定の元情報の行。合成）。
@@ -378,9 +382,12 @@ test('a setting changed between the decision and the intent stops the alert (the
 
 test('the setting route reads off at revision 0, changes with the revision, and refuses a stale or malformed change', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'buddy-candidate-alert-routes-'));
-  const db = openWriteConnection(join(dir, 'buddy.sqlite'), {
-    platform: 'macos',
-  });
+  const db = openWriteConnection(
+    copyMigrationsOnlyDatabase(join(dir, 'buddy.sqlite')),
+    {
+      platform: 'macos',
+    },
+  );
   try {
     applyMigrations(db);
     let changed = 0;

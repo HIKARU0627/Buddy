@@ -37,7 +37,10 @@ import type {
 } from '@buddy/storage';
 import { createForgetRoutes } from './api-forget.js';
 import type { ApiRouteHandler } from './api-server.js';
-import { sharedApiContract } from './api-test-support.js';
+import {
+  copyMigrationsOnlyDatabase,
+  sharedApiContract,
+} from './api-test-support.js';
 import { createCommand } from './event-test-support.js';
 import {
   FORGET_MAX_PENDING_PLANS,
@@ -242,7 +245,10 @@ function world(
   } = {},
 ): World {
   const dir = mkdtempSync(join(tmpdir(), 'buddy-forget-service-'));
-  const db = openWriteConnection(join(dir, 'buddy.db'), { platform: 'macos' });
+  const db = openWriteConnection(
+    copyMigrationsOnlyDatabase(join(dir, 'buddy.db')),
+    { platform: 'macos' },
+  );
   applyMigrations(db);
   initStoreGeneration(db, STORE_GENERATION);
   seed(db);

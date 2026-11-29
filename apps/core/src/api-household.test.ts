@@ -24,7 +24,10 @@ import type {
   DbWorkerClient,
   HouseholdOp,
 } from '@buddy/storage';
-import { sharedApiContract } from './api-test-support.js';
+import {
+  copyMigrationsOnlyDatabase,
+  sharedApiContract,
+} from './api-test-support.js';
 import { createHouseholdRoutes } from './api-household.js';
 import { recordHouseholdBill } from './household-bills.js';
 import type { HouseholdRoutesOptions } from './api-household.js';
@@ -54,7 +57,10 @@ function withDb(t: test.TestContext): {
   readonly ports: HouseholdPorts;
 } {
   const dir = mkdtempSync(join(tmpdir(), 'buddy-household-api-'));
-  const db = openWriteConnection(join(dir, 'buddy.db'), { platform: 'macos' });
+  const db = openWriteConnection(
+    copyMigrationsOnlyDatabase(join(dir, 'buddy.db')),
+    { platform: 'macos' },
+  );
   applyMigrations(db);
   initStoreGeneration(db, STORE_GENERATION);
   t.after(() => {

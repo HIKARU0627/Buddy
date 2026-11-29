@@ -125,6 +125,38 @@ function seededTemplatePath(): string {
   return path;
 }
 
+// 全マイグレーションだけを適用した DB の雛形（store_generation も合成のデータも置かない。プロセスで 1 つ）。
+// 書込み接続を開いて applyMigrations する試験向け。試験は写した DB に今までどおり applyMigrations を呼ぶ
+// （適用済みの照合だけで、書込みも同期もしない）。マイグレーション自体を確かめる試験は使わない（Issue #348、ADR 0206）。
+let migratedTemplate: string | null = null;
+
+// path にまだファイルが無ければ雛形を写し、path を返す。既にあれば（同じ DB を開き直す試験）そのまま使う。
+export function copyMigrationsOnlyDatabase(path: string): string {
+  if (existsSync(path)) return path;
+  if (migratedTemplate === null) {
+    const dir = mkdtempSync(join(tmpdir(), 'buddy-store-migrated-'));
+    process.once('exit', () => rmSync(dir, { recursive: true, force: true }));
+    const template = join(dir, 'buddy.sqlite');
+    const db = openWriteConnection(template, { platform: 'macos' });
+    try {
+      applyMigrations(db);
+      const [checkpoint] = db.pragma('wal_checkpoint(TRUNCATE)') as {
+        busy: number;
+      }[];
+      if (checkpoint?.busy !== 0)
+        throw new Error(
+          '試験の DB の雛形の WAL を本体へ書き戻せませんでした。',
+        );
+    } finally {
+      db.close();
+    }
+    migratedTemplate = template;
+  }
+  mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+  copyFileSync(migratedTemplate, path);
+  return path;
+}
+
 // 書込み接続を開き、全マイグレーションを適用して合成のデータを置く（新しいパスは雛形を写す）。
 export function openSeededDatabase(path: string): SqliteDatabase {
   const fresh = !existsSync(path);

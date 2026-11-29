@@ -34,6 +34,7 @@ import { createCandidateRoutes } from './api-candidates.js';
 import { createCandidateEvidenceSource } from './candidate-evidence.js';
 import type { EvidenceTarget } from './candidate-evidence.js';
 import { runCandidateMaintenance } from './candidate-maintenance.js';
+import { copyMigrationsOnlyDatabase } from './api-test-support.js';
 
 const KEY: DataKeyMaterial = { keyId: 'k-test', key: randomBytes(32) };
 const NOW = '2030-10-09T03:00:00Z';
@@ -212,9 +213,12 @@ async function withWorld(
   mailText = true,
 ): Promise<void> {
   const dir = mkdtempSync(join(tmpdir(), 'buddy-candidate-evidence-'));
-  const db = openWriteConnection(join(dir, 'buddy.sqlite'), {
-    platform: 'macos',
-  });
+  const db = openWriteConnection(
+    copyMigrationsOnlyDatabase(join(dir, 'buddy.sqlite')),
+    {
+      platform: 'macos',
+    },
+  );
   try {
     applyMigrations(db);
     db.exec(

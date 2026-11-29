@@ -34,6 +34,7 @@ import type {
   CandidatePersistPorts,
 } from './candidate-intake.js';
 import type { JsonObject } from './strict-json.js';
+import { copyMigrationsOnlyDatabase } from './api-test-support.js';
 
 const ZONE = 'Asia/Tokyo';
 const NOW = '2030-10-09T03:00:00Z';
@@ -96,9 +97,12 @@ interface World {
 
 async function withWorld(body: (world: World) => Promise<void>): Promise<void> {
   const dir = mkdtempSync(join(tmpdir(), 'buddy-api-candidates-'));
-  const db = openWriteConnection(join(dir, 'buddy.sqlite'), {
-    platform: 'macos',
-  });
+  const db = openWriteConnection(
+    copyMigrationsOnlyDatabase(join(dir, 'buddy.sqlite')),
+    {
+      platform: 'macos',
+    },
+  );
   try {
     applyMigrations(db);
     db.exec(

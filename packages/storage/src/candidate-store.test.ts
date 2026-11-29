@@ -777,7 +777,7 @@ test('snooze keeps a future wake time, and the wake time is checked again when i
       ['event_not_due'],
     );
     assert.equal(rowOf(db, C1)['state'], 'snoozed');
-    // ちょうどで new に戻り、再通知の時刻は消える。
+    // ちょうどで new に戻り、再通知の時刻は消える。結果には、消す前の期限（再通知の ID の材料。ADR 0207）を返す。
     assert.deepEqual(
       transition(db, C1, 'snooze_elapsed', 'snoozed', '2031-01-02T00:00:00Z')
         .value,
@@ -786,9 +786,58 @@ test('snooze keeps a future wake time, and the wake time is checked again when i
         from: 'snoozed',
         to: 'new',
         state_changed_at: T0_MS + 86_400_000,
+        elapsed_snooze_until: Date.parse('2031-01-02T00:00:00Z'),
       },
     );
     assert.equal(rowOf(db, C1)['snooze_until'], null);
+  });
+});
+
+test('only a snooze end carries the elapsed wake time; a snooze or an open carries none', async () => {
+  await withDb((db) => {
+    create(db, { deadline: { kind: 'none' } });
+    assert.equal(
+      transition(db, C1, 'snooze', 'new', T0, '2031-01-03T00:00:00Z').ok,
+      true,
+    );
+    // 期限の前に本人が開いて、もう一度スヌーズする（別の期限）。期限ちょうどで戻すと、新しい期限を返す。
+    // 本人の操作のスヌーズ・開くには付けない。
+    const opened = transition(
+      db,
+      C1,
+      'open',
+      'snoozed',
+      '2031-01-01T01:00:00Z',
+    );
+    assert.equal(opened.ok, true);
+    assert.equal(
+      Object.hasOwn(opened.value as object, 'elapsed_snooze_until'),
+      false,
+    );
+    const snoozed = transition(
+      db,
+      C1,
+      'snooze',
+      'seen',
+      '2031-01-01T02:00:00Z',
+      '2031-01-04T00:00:00Z',
+    );
+    assert.equal(snoozed.ok, true);
+    assert.equal(
+      Object.hasOwn(snoozed.value as object, 'elapsed_snooze_until'),
+      false,
+    );
+    assert.deepEqual(
+      transition(db, C1, 'snooze_elapsed', 'snoozed', '2031-01-04T00:00:00Z')
+        .value,
+      {
+        candidate_id: C1,
+        from: 'snoozed',
+        to: 'new',
+        state_changed_at: Date.parse('2031-01-04T00:00:00Z'),
+        elapsed_snooze_until: Date.parse('2031-01-04T00:00:00Z'),
+      },
+    );
   });
 });
 

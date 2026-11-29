@@ -16,24 +16,45 @@
 //   書込みごとに次の時機で判定する。まとまりの間の明示のない書込みも、まとまりの終わりの判定に入る。
 // - 状態の遷移だけ（件数が変わった）のときは、OS 通知の数 0 の知らせを送る（端末がトレイの new の件数を読み直す）。
 // - 記録しない会話の間は OS 通知を出さない（送出意図も書かない。件数の知らせだけ送る。U588）。
-// - 本人の指定した再通知（スヌーズの終わり）の OS 通知はまだ出さない（根拠を取り直す経路が無く、candidateAlertDecision が
-//   source_not_confirmed で止める。再通知の ID の作り方も未定。U587）。件数の知らせだけ送る。
+// - 本人の指定した再通知（スヌーズの終わり。ADR 0207、U587・U755〜U764）: 遷移（candidate.transition の snooze_elapsed）が
+//   書けた後、保存層が同じ transaction で読んだ遷移の前のスヌーズの期限（elapsed_snooze_until）と通知の識別子から、再通知の
+//   ID を決定的に作る（domain の candidateReminderId。同じ期限では何度でも同じ ID。U755）。設定が入で、記録しない会話の
+//   間でなく、候補が今も new で、配信の記録に同じ ID が無いときだけ、根拠を許可範囲から取り直し（candidate-evidence.ts の
+//   checkEvidence）、確かめられた（valid）ときだけ送出意図を書く（trigger は user_reminder）。新しい候補と同じ 1 通の知らせに
+//   数える（文は変えない。U760）。確かめられない・取り直す口が無い・期限が読めないときは出さず、後から出し直さない
+//   （件数の知らせだけ。U758）。1 回の判定で取り直すのは CANDIDATE_REMINDER_CHECK_MAX 件まで（U761）。端末のロック中の
+//   扱いは新しい候補と同じ（端末が出さず、解除の後も出し直さない。U589・U762）。
 // - ログは件数と理由のコードだけ（題・ID・識別子を出さない）。失敗は候補の保存の失敗にしない。
 
 import type { CandidateAlertSettings, CandidateNotice } from '@buddy/contracts';
-import { candidateAlertDecision } from '@buddy/domain';
+import { createHash } from 'node:crypto';
+import {
+  candidateAlertDecision,
+  candidateReminderId,
+  evidenceDecision,
+} from '@buddy/domain';
+import type { EvidenceDecision } from '@buddy/domain';
 import type {
   CandidateAlertSettingsValue,
   CandidateOpValues,
+  CandidateRow,
   CandidateWriteListener,
   DbWorkerClient,
 } from '@buddy/storage';
+import type { CandidateCheck } from './candidate-maintenance.js';
 import { apiErrorResponse } from './api-server.js';
 import type { ApiRouteHandler } from './api-server.js';
 import type { StreamNoticeMessage } from './notice-relay.js';
 
 // 1 通の知らせで数える OS 通知の上限（契約の CandidateNotice.alert_count の最大）。超えた分は送出意図を書かない。
 export const CANDIDATE_ALERT_MAX = 1000;
+
+// 1 回の判定で根拠を取り直す再通知の上限（提供元を読む数。ADR 0201 の後ろの再確認の 1 回と同じ 20 件。U761）。超えた分は
+// 出さない（一覧には new で戻っている）。
+export const CANDIDATE_REMINDER_CHECK_MAX = 20;
+
+const SHA256 = (material: string): string =>
+  createHash('sha256').update(material, 'utf8').digest('hex');
 
 // 設定の版の形（保存層の candidate-store.ts と同じ 16 桁まで。超えれば 422）。
 const REVISION = /^(0|[1-9][0-9]{0,15})$/u;
@@ -120,6 +141,10 @@ export interface CandidateAlertsOptions {
   readonly log: (message: string) => void;
   // 判定をまとめて回す時機（既定は setImmediate。同じ取り込みの中の書込みを 1 回にまとめる）。試験は差し替える。
   readonly schedule?: (run: () => void) => void;
+  // 本人の指定した再通知の根拠を許可範囲から取り直す（candidate-evidence.ts の checkEvidence。ADR 0207）。省略・null を
+  // 返すときは取り直せないので、再通知の OS 通知を出さない（U758）。
+  readonly checkEvidence?: () =>
+    ((candidate: CandidateRow) => Promise<CandidateCheck>) | null;
 }
 
 export interface CandidateAlerts {
@@ -139,6 +164,12 @@ interface Created {
   readonly initial_import: boolean;
 }
 
+// スヌーズの終わりで new に戻した候補と、遷移の前のスヌーズの期限（欠けていれば null）。
+interface Reminder {
+  readonly candidate_id: string;
+  readonly snooze_until: number | null;
+}
+
 export function createCandidateAlerts(
   options: CandidateAlertsOptions,
 ): CandidateAlerts {
@@ -148,6 +179,7 @@ export function createCandidateAlerts(
       setImmediate(run);
     });
   let created: Created[] = [];
+  let reminders: Reminder[] = [];
   let changed = false;
   let forced = false;
   let scheduled = false;
@@ -161,13 +193,15 @@ export function createCandidateAlerts(
     schedule(() => {
       scheduled = false;
       const batch = created;
+      const due = reminders;
       const anyChange = changed;
       const force = forced;
       created = [];
+      reminders = [];
       changed = false;
       forced = false;
       chain = chain
-        .then(() => flush(batch, anyChange, force))
+        .then(() => flush(batch, due, anyChange, force))
         .catch(() => {
           options.log(
             '気づきの通知の判定に失敗しました（候補の保存には影響しません）。',
@@ -184,6 +218,13 @@ export function createCandidateAlerts(
         notification_key: op.input.notification_key,
         initial_import: op.input.initial_import,
       });
+    } else if (op.input.event === 'snooze_elapsed') {
+      const moved = value as CandidateOpValues['candidate.transition'];
+      if (moved.to === 'new')
+        reminders.push({
+          candidate_id: moved.candidate_id,
+          snooze_until: moved.elapsed_snooze_until ?? null,
+        });
     }
     changed = true;
     kick();
@@ -191,6 +232,7 @@ export function createCandidateAlerts(
 
   const flush = async (
     batch: readonly Created[],
+    due: readonly Reminder[],
     anyChange: boolean,
     force: boolean,
   ): Promise<void> => {
@@ -261,6 +303,31 @@ export function createCandidateAlerts(
               : (intent.reasons[0] ?? 'intent_rejected'),
           );
       }
+    // 本人の指定した再通知（ADR 0207）。記録しない会話の間は根拠も読まず、送出意図も書かない（U762）。
+    if (due.length > 0 && options.privateConversation())
+      skipped.set(
+        'private_conversation',
+        (skipped.get('private_conversation') ?? 0) + due.length,
+      );
+    else {
+      let checks = 0;
+      for (const item of due) {
+        if (delivered.length >= CANDIDATE_ALERT_MAX) {
+          skip('alert_limit');
+          continue;
+        }
+        const outcome = await reminderIntent(
+          item,
+          settings,
+          () => checks < CANDIDATE_REMINDER_CHECK_MAX,
+          () => {
+            checks += 1;
+          },
+        );
+        if (outcome.ok) delivered.push(outcome.delivery_id);
+        else skip(outcome.reason);
+      }
+    }
     if (delivered.length === 0 && !anyChange && !force) return;
     const handed = send(delivered.length);
     for (const deliveryId of delivered) {
@@ -279,6 +346,97 @@ export function createCandidateAlerts(
           .map(([reason, count]) => `・${reason} ${String(count)} 件`)
           .join('')}。`,
       );
+  };
+
+  // 1 件の再通知を判定し、出すなら送出意図を書く。出さないときは理由のコード。
+  const reminderIntent = async (
+    item: Reminder,
+    settings: CandidateAlertSettingsValue,
+    mayCheck: () => boolean,
+    counted: () => void,
+  ): Promise<
+    | { readonly ok: true; readonly delivery_id: string }
+    | { readonly ok: false; readonly reason: string }
+  > => {
+    const read = await options.store.candidate({
+      kind: 'candidate.get',
+      candidate_id: item.candidate_id,
+    });
+    if (!read.ok) return { ok: false, reason: 'candidate_unreadable' };
+    const row = (read.value as CandidateOpValues['candidate.get']).candidate;
+    if (row === null) return { ok: false, reason: 'candidate_gone' };
+    // 判定までに本人が開いた・また後で知らせるにした・閉じた候補には出さない（U763）。
+    if (row.state !== 'new') return { ok: false, reason: 'not_new' };
+    // 期限が読めない（保存層は snoozed の行に期限を必ず持たせるので、来ないはず）ときは再通知の ID を作れない（出さない）。
+    const reminderId =
+      item.snooze_until === null
+        ? null
+        : candidateReminderId(
+            row.notification_key,
+            new Date(item.snooze_until).toISOString(),
+            SHA256,
+          );
+    if (reminderId === null)
+      return { ok: false, reason: 'reminder_id_unavailable' };
+    const records = await options.store.candidate({
+      kind: 'candidate.alert_records',
+      notification_key: row.notification_key,
+    });
+    if (!records.ok) return { ok: false, reason: 'records_unavailable' };
+    const decide = (evidence: EvidenceDecision['evidence']) =>
+      candidateAlertDecision({
+        notification_key: row.notification_key,
+        state: row.state,
+        initial_import: row.initial_import,
+        evidence,
+        trigger: 'user_reminder',
+        reminder_id: reminderId,
+        existing: records.value.records,
+      });
+    // 根拠に依らない理由（同じ ID の記録がある・閉じた）で出さないものは、提供元を読まずに止める。
+    const before = decide('valid');
+    if (!before.deliver)
+      return { ok: false, reason: before.reason ?? 'not_delivered' };
+    const check = options.checkEvidence?.() ?? null;
+    if (check === null) return { ok: false, reason: 'source_not_confirmed' };
+    if (!mayCheck()) return { ok: false, reason: 'reminder_check_limit' };
+    counted();
+    let observed: CandidateCheck;
+    try {
+      observed = await check(row);
+    } catch {
+      observed = 'temporarily_unavailable';
+    }
+    // 重複の解消は根拠が無くなったもの（gone）として扱う。状態の遷移は後ろの再確認に任せる（U758）。
+    const evidence =
+      observed === 'overlap_resolved'
+        ? 'gone'
+        : evidenceDecision(row.state, observed).evidence;
+    // 読んでいる間に記録しない会話に入ったら出さない（取り直しの口も未確認を返すが、ここでも確かめる）。
+    if (options.privateConversation())
+      return { ok: false, reason: 'private_conversation' };
+    const decision = decide(evidence);
+    if (!decision.deliver)
+      return { ok: false, reason: decision.reason ?? 'not_delivered' };
+    const deliveryId = options.newId();
+    const intent = await options.store.candidate({
+      kind: 'candidate.alert_intent',
+      input: {
+        delivery_id: deliveryId,
+        notification_key: row.notification_key,
+        reminder_id: reminderId,
+        settings_revision: settings.settings_revision,
+        intent_at: options.now().toISOString(),
+      },
+    });
+    if (intent.ok) return { ok: true, delivery_id: deliveryId };
+    return {
+      ok: false,
+      reason:
+        intent.outcome === 'unknown'
+          ? 'intent_unknown'
+          : (intent.reasons[0] ?? 'intent_rejected'),
+    };
   };
 
   const send = (alertCount: number): number => {

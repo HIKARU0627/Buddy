@@ -5,11 +5,16 @@
 
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { join } from 'node:path';
 import test from 'node:test';
 import {
+  applyMigrations,
   deleteForgetNode,
   executeCandidateOp,
   executeCommand,
+  initStoreGeneration,
+  loadMigrations,
+  openWriteConnection,
 } from './index.js';
 import type {
   CandidateOp,
@@ -23,7 +28,9 @@ import {
   createCommand,
   databasePath,
   openSeededDatabase,
+  SEED,
   sealedIntent,
+  STORE_GENERATION,
   storeContext,
   withTempDir,
 } from './operation-test-support.js';
@@ -310,5 +317,123 @@ test('operations approved at the same time are ordered by operation ID', async (
     durable(exec(db, autoCreate('op-y', CAND, { remote: true }), T0));
     assert.deepEqual(got(db, CAND), ['op-y', 'op-z']);
     assert.deepEqual(listed(db)[CAND], ['op-y', 'op-z']);
+  });
+});
+
+// マイグレーション 0027（U643、ADR 0199 の残り）: 一覧・読み取りが承認の行を候補 ID で引く命令は、approvals の部分索引
+// （candidate_id IS NOT NULL）を使う。命令の文は保存層が実際に prepare したものを横取りして、その文の EXPLAIN QUERY PLAN
+// を読む（試験側で同じ文を書き写さない）。期待する計画の行は手で書いた値（SQLite 3.54 の表記）。
+test('the list and get reads of the linked operations search approvals through the partial index on candidate_id (0027)', async () => {
+  await withStore((db) => {
+    // 索引が引く行と引かない行の両方を置く（自動承認 2 件と、candidate_id が NULL の画面の承認 1 件）。
+    durable(exec(db, autoCreate('op-b', CAND), T0));
+    durable(exec(db, autoCreate('op-c', CAND_2, { account_id: 'acct-2' })));
+    durable(exec(db, createCommand('op-screen', LOCAL)));
+    const prepared: string[] = [];
+    const original = db.prepare.bind(db);
+    const target = db as unknown as {
+      prepare: (sql: string) => unknown;
+    };
+    target.prepare = (sql: string) => {
+      prepared.push(sql);
+      return original(sql);
+    };
+    let listedNow: Record<string, readonly string[]>;
+    let gotNow: readonly string[] | null;
+    try {
+      listedNow = listed(db);
+      gotNow = got(db, CAND_2);
+    } finally {
+      delete (db as unknown as { prepare?: unknown }).prepare;
+    }
+    // 索引を足しても読む値は変わらない。
+    assert.deepEqual(listedNow, {
+      [CAND]: ['op-b'],
+      [CAND_2]: ['op-c'],
+      [CAND_OVERLAP]: [],
+    });
+    assert.deepEqual(gotNow, ['op-c']);
+    const reads = prepared.filter((sql) => /\bFROM approvals\b/u.test(sql));
+    // 一覧で 1 回、読み取りで 1 回。
+    assert.equal(reads.length, 2);
+    for (const sql of reads) {
+      const plan = db
+        .prepare(`EXPLAIN QUERY PLAN ${sql}`)
+        .all(JSON.stringify([CAND, CAND_2])) as { detail: string }[];
+      const onApprovals = plan
+        .map((row) => row.detail)
+        .filter((detail) => /\bapprovals\b/u.test(detail));
+      assert.deepEqual(onApprovals, [
+        'SEARCH approvals USING INDEX approvals_candidate (candidate_id=?)',
+      ]);
+    }
+  });
+});
+
+// マイグレーション 0027（U643）: 版 26 の DB に索引だけを足し、承認の行は変えない。索引は candidate_id が NULL でない
+// 行だけの部分索引。期待する定義の文と索引の列は手で書いた値。
+test('0027 adds only the partial index on approvals.candidate_id to a version 26 DB and keeps every approval row', async () => {
+  await withTempDir((dir) => {
+    const all = loadMigrations();
+    const db = openWriteConnection(join(dir, 'buddy.sqlite'), {
+      platform: 'macos',
+    });
+    try {
+      assert.equal(applyMigrations(db, all.slice(0, 26)).to, 26);
+      initStoreGeneration(db, STORE_GENERATION);
+      db.transaction(() => {
+        for (const sql of SEED) db.exec(sql);
+      })();
+      seed(db);
+      durable(exec(db, autoCreate('op-b', CAND), T0));
+      durable(exec(db, createCommand('op-screen', LOCAL)));
+      const approvals = (): unknown =>
+        db.prepare('SELECT * FROM approvals ORDER BY approval_id').all();
+      const before = approvals();
+      const index = (): unknown =>
+        db
+          .prepare(
+            "SELECT type, name, tbl_name, sql FROM sqlite_schema WHERE name = 'approvals_candidate'",
+          )
+          .all();
+      assert.deepEqual(index(), []);
+      assert.deepEqual(applyMigrations(db, all), {
+        from: 26,
+        to: 27,
+        applied: [27],
+      });
+      assert.deepEqual(approvals(), before);
+      assert.deepEqual(index(), [
+        {
+          type: 'index',
+          name: 'approvals_candidate',
+          tbl_name: 'approvals',
+          sql: 'CREATE INDEX approvals_candidate ON approvals (candidate_id) WHERE candidate_id IS NOT NULL',
+        },
+      ]);
+      assert.deepEqual(
+        db
+          .prepare(
+            "SELECT name, \"unique\", partial FROM pragma_index_list('approvals') WHERE name = 'approvals_candidate'",
+          )
+          .all(),
+        [{ name: 'approvals_candidate', unique: 0, partial: 1 }],
+      );
+      assert.deepEqual(
+        db
+          .prepare(
+            "SELECT name FROM pragma_index_info('approvals_candidate') ORDER BY seqno",
+          )
+          .pluck()
+          .all(),
+        ['candidate_id'],
+      );
+      // 移した後も、結び付きは同じに読める。
+      assert.deepEqual(got(db, CAND), ['op-b']);
+      assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
+      assert.equal(db.pragma('integrity_check', { simple: true }), 'ok');
+    } finally {
+      db.close();
+    }
   });
 });

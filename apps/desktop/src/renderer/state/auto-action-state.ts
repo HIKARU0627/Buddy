@@ -233,14 +233,14 @@ export function autoActionFailureText(
     case 'outcome_unknown':
       return '結果を確かめられませんでした。自動では送り直しません。「読み直す」で今の状態を確かめてください。';
     case 'core_rejected':
-      return '中枢が受け付けませんでした。一覧を読み直してから、もう一度操作してください。';
+      return '本体が受け付けませんでした。一覧を読み直してから、もう一度操作してください。';
     case 'entry_not_found':
       return '一覧が古くなっています。「読み直す」を押してから、もう一度操作してください。';
     // 同じ操作の取り消しを、別の欄から送っている途中（ADR 0199）。
     case 'confirmation_pending':
       return 'この操作の取り消しは送っている途中です。結果が出るまで待ってください。';
     case 'not_connected':
-      return '中枢に接続していないため、自動実行の一覧を読めません。接続してから「読み直す」を押してください。';
+      return '本体に接続していないため、自動実行の一覧を読めません。接続してから「読み直す」を押してください。';
     default:
       return REJECT_MESSAGES[reason];
   }

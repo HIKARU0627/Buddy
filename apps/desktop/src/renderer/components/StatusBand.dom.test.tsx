@@ -118,7 +118,7 @@ test('the way to the list moves focus to the heading on the same screen and stop
     assert.equal(document.activeElement?.id, 'attention-heading');
     assert.equal(view.stops(), 0);
     // 停止は 1 回で効く（確認を挟まない）。
-    await act(async () => buttonNamed(view.host, '■ 入出力を停止').click());
+    await act(async () => buttonNamed(view.host, '■ 停止').click());
     assert.equal(view.stops(), 1);
   } finally {
     view.cleanup();

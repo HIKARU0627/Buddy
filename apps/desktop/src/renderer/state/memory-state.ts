@@ -56,13 +56,13 @@ export const MEMORY_LABELS = {
     'この記憶の元の発言から作った、本人の指示です。忘れると、これらの指示も消えます。',
   directiveUnreadable: '本文を読めない指示',
   directiveUnreadableBody:
-    '中枢がこの指示の本文を開けませんでした。忘れると、この指示も一緒に消えます。',
+    '本体がこの指示の本文を開けませんでした。忘れると、この指示も一緒に消えます。',
   noKept: '残る物はありません。',
   truncated: '記憶が多いため、新しい順に 1000 件だけを出しています。',
   closed:
-    '忘却はまだ使えません。中枢で忘却の受付が開くまで、記憶を見ることだけができます。',
+    '忘却はまだ使えません。本体で忘却の受付が開くまで、記憶を見ることだけができます。',
   unavailable:
-    '中枢が今は忘却を受け付けていません。何も消していません。時間をおいて「読み直す」を押してください。',
+    '本体が今は忘却を受け付けていません。何も消していません。時間をおいて「読み直す」を押してください。',
   forgotten: '記憶を忘れました。',
   unknownTitle: '消えたかもしれません',
   unknownBody:
@@ -76,10 +76,10 @@ export const MEMORY_SETTINGS_LABELS = {
   lead: 'ここで選んだ種類だけを、記憶として保存します。「〇〇を覚えて」と頼んだときも、選んでいない種類は保存しません。',
   none: '今は何も選んでいないので、記憶は保存しません。',
   some: (n: number) => `今は${NB}${n}${NB}種類を保存します。`,
-  keep: '選ぶのをやめても、保存済みの記憶は消えません。忘れるときは、下の「記憶と忘却」の欄を使います。',
+  keep: '選ぶのをやめても、保存済みの記憶は消えません。忘れるときは、記憶のページの「記憶と忘却」の欄を使います。',
   changing: '変えています…',
   unread:
-    '保存してよい記憶の種類を、まだ中枢から読めていません。「記憶と忘却」の欄の「読み直す」を押してください。',
+    '保存してよい記憶の種類を、まだ本体から読めていません。記憶のページの「記憶と忘却」の欄で読み直してください。',
   listLabel: '保存してよい記憶の種類',
 } as const;
 
@@ -158,7 +158,7 @@ export const KEPT_STATE_LABELS: Readonly<Record<KeptState, string>> = {
   approved: '承認済み',
   preparing: '準備中',
   dispatching: '送出中',
-  reconciling: '照合中',
+  reconciling: '結果を確かめています',
   unknown_held: '結果不明で保留中',
   not_executed: '実行されなかった',
   unknown: '状態を確かめられない',
@@ -329,9 +329,9 @@ function settingsFailureText(reason: RejectReason): string {
     case 'confirmation_pending':
       return '前の変更を送っています。終わってから、もう一度選んでください。';
     case 'core_rejected':
-      return '中枢が受け付けませんでした。設定は変わっていません。';
+      return '本体が受け付けませんでした。設定は変わっていません。';
     case 'not_connected':
-      return '中枢に接続していないため、設定を変えられません。';
+      return '本体に接続していないため、設定を変えられません。';
     default:
       return REJECT_MESSAGES[reason];
   }
@@ -357,9 +357,9 @@ export function memoryFailureText(kind: Kind, reason: RejectReason): string {
     case 'entry_not_found':
       return '一覧が古くなっています。「読み直す」を押してから、もう一度操作してください。';
     case 'core_rejected':
-      return '中枢が受け付けませんでした。何も消していません。一覧を読み直してから、もう一度操作してください。';
+      return '本体が受け付けませんでした。何も消していません。一覧を読み直してから、もう一度操作してください。';
     case 'not_connected':
-      return '中枢に接続していないため、記憶の一覧を読めません。接続してから「読み直す」を押してください。';
+      return '本体に接続していないため、記憶の一覧を読めません。接続してから「読み直す」を押してください。';
     default:
       return REJECT_MESSAGES[reason];
   }

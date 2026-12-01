@@ -24,9 +24,9 @@ import type {
   DesktopConnectionEntry,
 } from '@buddy/contracts';
 import { FETCH_SCOPE_LIMITS } from '@buddy/domain';
+import { FetchAction, FetchWarning } from '../../components/FetchStatus.js';
 import { InlineNotice } from '../../components/InlineNotice.js';
 import { Section } from '../../components/Section.js';
-import { StatusText } from '../../components/StatusText.js';
 import {
   ACCESS_LABELS,
   ATTACHMENT_KIND_LABELS,
@@ -40,7 +40,9 @@ import {
   GRAPH_DELEGATION_LABELS,
   GRAPH_REJECTION_LABELS,
   PROVIDER_LABELS,
+  bytesFromMb,
   draftChanged,
+  scopeSummary,
   draftFromTargets,
   draftToTargets,
   targetChoices,
@@ -51,24 +53,15 @@ import type {
   TargetChoice,
   TargetsDraft,
 } from '../../state/connections-state.js';
-import type { StatusLine } from '../../tones.js';
 
-const FETCH_LINES: Readonly<Record<string, StatusLine>> = {
-  loaded: {
-    tone: 'success',
-    mark: 'dot',
-    text: CONNECTION_FETCH_LABELS.loaded,
-  },
-  stale: {
-    tone: 'warning',
-    mark: 'warning',
-    text: CONNECTION_FETCH_LABELS.stale,
-  },
-  unavailable: {
-    tone: 'neutral',
-    mark: 'circle',
-    text: CONNECTION_FETCH_LABELS.unavailable,
-  },
+// 添付の大きさの上限（MB）が 1 バイト以上・上限以下か。
+const mbIn = (value: string): boolean => {
+  const bytes = bytesFromMb(value);
+  return (
+    bytes !== null &&
+    bytes >= 1 &&
+    bytes <= FETCH_SCOPE_LIMITS.attachmentMaxBytes
+  );
 };
 
 const intIn = (value: string, min: number, max: number): boolean =>
@@ -248,11 +241,24 @@ function ConnectionCard({
           <p className="text-sm text-muted">{CONNECTION_LABELS.noScopes}</p>
         ) : (
           <ul className="flex flex-col gap-0.5">
-            {entry.granted_scopes.map((scope) => (
-              <li key={scope} className="break-all text-xs text-muted">
-                {scope}
-              </li>
-            ))}
+            {entry.granted_scopes.map((scope) => {
+              // 日本語の要約を出し、権限の名前はポインターを載せたときの title に残す（ADR 0213）。
+              const summary = scopeSummary(scope);
+              return summary === null ? (
+                <li key={scope} className="break-all text-xs text-muted">
+                  {scope}
+                </li>
+              ) : (
+                <li
+                  key={scope}
+                  title={scope}
+                  data-scope={scope}
+                  className="text-sm"
+                >
+                  {summary}
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>
@@ -402,18 +408,10 @@ function ConnectionCard({
           />
           <NumberField
             label={CONNECTION_LABELS.attachmentMax}
-            value={draft.attachmentMaxBytes}
-            invalid={
-              !intIn(
-                draft.attachmentMaxBytes,
-                1,
-                FETCH_SCOPE_LIMITS.attachmentMaxBytes,
-              )
-            }
+            value={draft.attachmentMaxMb}
+            invalid={!mbIn(draft.attachmentMaxMb)}
             disabled={disabled}
-            onChange={(value) =>
-              setDraft({ ...draft, attachmentMaxBytes: value })
-            }
+            onChange={(value) => setDraft({ ...draft, attachmentMaxMb: value })}
           />
         </div>
         {held ? (
@@ -463,21 +461,19 @@ export function ConnectionsPanel({
       id="connections-heading"
       title={CONNECTION_LABELS.section}
       action={
-        <Button
-          size="sm"
-          variant="ghost"
-          isDisabled={state.reading}
-          onPress={actions.refresh}
-        >
-          {state.reading
-            ? CONNECTION_LABELS.reading
-            : CONNECTION_LABELS.refresh}
-        </Button>
+        <FetchAction
+          fetch={fetch}
+          elapsed={null}
+          reading={state.reading}
+          onRefresh={actions.refresh}
+        />
       }
     >
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-        <StatusText line={FETCH_LINES[fetch] as StatusLine} />
-      </p>
+      <FetchWarning
+        fetch={fetch}
+        stale={CONNECTION_FETCH_LABELS.stale}
+        unavailable={CONNECTION_FETCH_LABELS.unavailable}
+      />
       {headNotice === null ? null : (
         <InlineNotice tone={headNotice.tone} text={headNotice.text} />
       )}

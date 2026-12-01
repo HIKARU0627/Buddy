@@ -4,6 +4,8 @@
 // 島は 2 つの形を持つ。
 // - 小さい形（いつも出す）: 入出力の記号と文言（ライブ領域）、中枢との接続、停止のボタン（止まっていないときだけ。1 回で効く。
 //   ADR 0014・U396）。未受信・ロック中・ロック状態不明では、内容を隠した旨と停止だけにする。
+//   普段と違う状態（安全停止・予算の保留・記録しない会話・声の停止・他の端末に表示中・受け取っていない）は、小さい形に
+//   札で必ず出す（unusualMarks。ADR 0213 の決定 1）。普段どおりの値は出さない。確かめた時刻はツールチップ（hubDetail）。
 // - 広がる形（本人の決定 4）: 確認が必要な操作が増えたときと、操作の結果が届いたときだけ。下の優先の順で 1 つだけ出す。
 //
 // 広がる形の優先の順（上ほど先）:
@@ -27,7 +29,8 @@ import type {
   StorageMode,
 } from '@buddy/contracts';
 import type { StatusLine } from '../tones.js';
-import { hubLine, ioLine } from './status-lines.js';
+import { hubDetail, hubLine, ioLine, unusualMarks } from './status-lines.js';
+import type { UnusualMark } from './status-lines.js';
 import { storageBoundary } from './storage-mode-state.js';
 import type { Notice } from './work-state.js';
 import { groupOperations, operationStatus, rowTitle } from './work-state.js';
@@ -40,8 +43,9 @@ const NB = ' ';
 
 export const ISLAND_LABELS = {
   region: '状態の島',
-  ioLabel: '入出力:',
-  hubLabel: '中枢:',
+  ioLabel: '声と入力',
+  hubLabel: '本体',
+  marks: '普段と違う状態',
   openAttention: '確認が必要な操作を見る',
   checking: '状態を確かめています。',
   locked: '画面がロックされているため、内容を隠しています。',
@@ -102,6 +106,11 @@ export type IslandView =
       readonly kind: 'shown';
       readonly io: StatusLine;
       readonly hub: StatusLine;
+      // 接続の行に添える時刻（ツールチップ。島の文言には入れない。ADR 0213）。
+      readonly hubDetail: string | null;
+      // 普段と違う状態の札（安全停止・予算の保留・記録しない会話・声の停止・他の端末に表示中・確かめている。ADR 0213）。
+      // 普段どおりなら空。
+      readonly marks: readonly UnusualMark[];
       // 停止のボタンを出すか（止まっていないときだけ。ADR 0024 UI レビュー 2 回目 1）。
       readonly stop: boolean;
       readonly expanded: IslandExpanded | null;
@@ -173,7 +182,9 @@ export function islandView(input: {
   return {
     kind: 'shown',
     io: ioLine(status),
-    hub: hubLine(status, input.connection, now),
+    hub: hubLine(status, input.connection),
+    hubDetail: hubDetail(status, input.connection, now),
+    marks: unusualMarks(status),
     stop: status.stop_scope === 'none',
     expanded,
   };

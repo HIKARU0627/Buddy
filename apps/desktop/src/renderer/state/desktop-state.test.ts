@@ -106,7 +106,7 @@ test('an accepted response clears the message and shows the returned status', ()
     status: shown('local'),
     message: {
       channel: 'desktop.io_resume',
-      text: 'この端末の入出力は止まっていません。',
+      text: 'この端末の声と入力は止まっていません。',
     },
   };
   const resumed = applyResponse(before, {

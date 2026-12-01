@@ -129,7 +129,7 @@ test('while input is stopped the button is not offered and the reason is said; t
     assert.equal(view.button(), null);
     assert.match(
       view.host.textContent ?? '',
-      /この端末の入出力を止めている間は、表示先を移せません。/u,
+      /この端末の声と入力を止めている間は、表示先を移せません。/u,
     );
     assert.match(
       view.host.textContent ?? '',

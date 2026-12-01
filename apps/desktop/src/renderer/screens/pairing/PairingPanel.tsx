@@ -40,40 +40,40 @@ import type {
 } from '../../state/connection-state.js';
 
 export const PAIRING_LABELS = {
-  title: 'この端末を中枢に登録する',
-  host: '中枢の宛先',
+  title: 'この端末を本体に登録する',
+  host: '本体の宛先',
   hostHelp:
     'Tailscale のアドレス（100.x.x.x）か、〜.ts.net の名前です。https:// やパスは付けず、宛先だけを入れます。',
   hostPlaceholder: '例: 100.64.0.1',
   hostInvalid: '宛先を入れてください（例: 100.64.0.1）。',
   port: 'ポート',
   portInvalid: '1〜65535 の数字にしてください。',
-  begin: '中枢の証明書を受け取る',
-  fetching: '中枢の証明書を受け取っています',
+  begin: '本体の証明書を受け取る',
+  fetching: '本体の証明書を受け取っています',
   compare:
-    '中枢の画面の「新しい端末を登録する」に出ている指紋と、1\u00a0行ずつ見比べてください（中枢の画面で「ペアリングを始める」を押すと、指紋が表示されます）。',
+    '本体の画面の「新しい端末を登録する」に出ている指紋と、1\u00a0行ずつ見比べてください（本体の画面で「ペアリングを始める」を押すと、指紋が表示されます）。',
   beforeStart:
-    '先に中枢の画面の「端末の登録」で「ペアリングを始める（コードを出す）」を押してください。宛先・指紋・コードはそこに出ます。',
+    '先に本体の画面の「端末の登録」で「ペアリングを始める（コードを出す）」を押してください。宛先・指紋・コードはそこに出ます。',
   masked:
-    '最後の 4\u00a0桁はこの画面では伏せています。中枢の画面から読んで入力してください。',
+    '最後の 4\u00a0桁はこの画面では伏せています。本体の画面から読んで入力してください。',
   cliNote:
     'buddy-core first-device start の出力にも、同じ 4\u00a0桁区切り・4\u00a0行の指紋が出ます。',
-  tail: '中枢の画面の指紋の最後の 4\u00a0桁',
+  tail: '本体の画面の指紋の最後の 4\u00a0桁',
   tailInvalid: '指紋の最後の 4\u00a0桁（0〜9・a〜f）を入れてください。',
   tailNote:
-    '中枢の画面の指紋の最後の組です。一致しないときは申請を送りません。',
+    '本体の画面の指紋の最後の組です。一致しないときは申請を送りません。',
   confirm: '最後の 4\u00a0桁を確かめて次へ',
   mismatch: '一致しない（やめる）',
   code: 'ワンタイムコード',
   codeHelp:
-    '中枢の画面に出ている 8\u00a0桁の数字です。5\u00a0分で切れ、入力は 5\u00a0回までです。',
+    '本体の画面に出ている 8\u00a0桁の数字です。5\u00a0分で切れ、入力は 5\u00a0回までです。',
   codeInvalid: '8\u00a0桁の数字を入れてください。',
   deviceName: 'この端末の名前',
   deviceNameInvalid: '1〜40\u00a0文字で入れてください。',
   submit: '申請する',
   cancel: 'やめる',
   claiming: '申請しています',
-  waiting: '中枢での承認を待っています',
+  waiting: '本体での承認を待っています',
   withdraw: '申請をやめる',
 } as const;
 
@@ -404,7 +404,7 @@ export function WaitingStep({
     <div className="flex flex-col gap-4">
       <Progress text={`${PAIRING_LABELS.waiting}…`} />
       <p className="max-w-prose text-sm leading-6">
-        中枢の画面で「{deviceName ?? 'この端末'}
+        本体の画面で「{deviceName ?? 'この端末'}
         」の申請を承認してください。
       </p>
       {pairing.claim_check === null ? null : (
@@ -414,7 +414,7 @@ export function WaitingStep({
             {splitInFour(pairing.claim_check)}
           </p>
           <p className="max-w-prose text-xs leading-5 text-muted">
-            中枢の画面の「承認待ちの申請」に、同じ確認コードの申請があることを確かめてから承認してください。
+            本体の画面の「承認待ちの申請」に、同じ確認コードの申請があることを確かめてから承認してください。
           </p>
         </div>
       )}

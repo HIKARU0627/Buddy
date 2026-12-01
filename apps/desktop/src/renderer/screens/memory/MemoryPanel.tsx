@@ -15,6 +15,7 @@ import type {
   DesktopForgetPlanView,
   DesktopMemoryEntry,
 } from '@buddy/contracts';
+import { FetchAction, FetchWarning } from '../../components/FetchStatus.js';
 import { InlineNotice } from '../../components/InlineNotice.js';
 import { Section } from '../../components/Section.js';
 import { StatusMark, StatusText } from '../../components/StatusText.js';
@@ -44,7 +45,6 @@ import type {
   MemoryViewState,
 } from '../../state/memory-state.js';
 import { elapsedText } from '../../state/auto-action-state.js';
-import type { StatusLine } from '../../tones.js';
 
 const NB = ' ';
 const GATE_NOTE_ID = 'memory-forget-gate-note';
@@ -60,19 +60,11 @@ const SELECTED_TEXT = {
   twoColumns: '右に、この記憶を忘れる計画を出しています',
 } as const;
 
-const FETCH_LINES: Readonly<Record<string, StatusLine>> = {
-  loaded: { tone: 'success', mark: 'dot', text: '取得できています' },
-  stale: {
-    tone: 'warning',
-    mark: 'warning',
-    text: '最新の取得に失敗しました。前回の内容を表示しています',
-  },
-  unavailable: {
-    tone: 'neutral',
-    mark: 'circle',
-    text: 'まだ取得できていません',
-  },
-};
+// 取得の状態の警告の行の文言（ADR 0213 の FetchWarning）。
+const FETCH_WARNING = {
+  stale: '最新の取得に失敗しました。前回の内容を表示しています',
+  unavailable: 'まだ取得できていません',
+} as const;
 
 function noticeAt(state: MemoryViewState, place: string) {
   return state.notice !== null && state.notice.place === place
@@ -491,11 +483,14 @@ export function MemoryPanel({
   state,
   actions,
   now,
+  settingsChips,
 }: {
   readonly state: MemoryViewState;
   readonly actions: MemoryActions;
   // 画面の時計（最終取得の経過・計画の期限の基準）。
   readonly now: number;
+  // 保存してよい記憶の種類の今の値の札と「設定で変える」（ADR 0213。設定は設定のページに移した）。
+  readonly settingsChips?: ReactNode;
 }) {
   const view = state.view;
   const fetch = view?.fetch ?? 'unavailable';
@@ -510,22 +505,21 @@ export function MemoryPanel({
       id="memory-heading"
       title={MEMORY_LABELS.section}
       action={
-        <Button
-          size="sm"
-          variant="ghost"
-          isDisabled={state.reading}
-          onPress={actions.refresh}
-        >
-          {state.reading ? MEMORY_LABELS.reading : MEMORY_LABELS.refresh}
-        </Button>
+        <FetchAction
+          fetch={fetch}
+          elapsed={fetchedText}
+          reading={state.reading}
+          onRefresh={actions.refresh}
+        />
       }
     >
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-        <StatusText line={FETCH_LINES[fetch] as StatusLine} />
-        {fetchedText === null ? null : (
-          <span className="tabular-nums">{`${MEMORY_LABELS.lastFetched} ${fetchedText}`}</span>
-        )}
-      </p>
+      <FetchWarning
+        fetch={fetch}
+        stale={FETCH_WARNING.stale}
+        unavailable={FETCH_WARNING.unavailable}
+        elapsed={fetchedText}
+      />
+      {settingsChips ?? null}
       {view === null || view.fetch === 'unavailable' ? null : (
         <GateNote availability={availability} />
       )}

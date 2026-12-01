@@ -122,7 +122,27 @@ test('a google connection shows provider, scopes and the saved targets by id', (
   assert.match(html, /Google/u);
   assert.match(html, /連携中/u);
   assert.match(html, /参照だけ/u);
-  assert.match(html, /gmail\.readonly/u);
+  // 権限は日本語の要約で出し、名前はポインターを載せたときの title に残す（ADR 0213）。
+  assert.match(html, /メールを見る/u);
+  assert.match(html, /予定を見る|カレンダーを見る/u);
+  assert.doesNotMatch(html, /gmail\.readonly/u);
+  assert.match(
+    panel({ view: view([googleEntry()]) }),
+    /title="https:\/\/www\.googleapis\.com\/auth\/gmail\.readonly"/u,
+  );
+  // 表にない権限は名前のまま出す（推測で言い換えない）。
+  assert.match(
+    text(
+      panel({
+        view: view([
+          googleEntry({
+            granted_scopes: ['https://example.invalid/unknown.scope'],
+          }),
+        ]),
+      }),
+    ),
+    /https:\/\/example\.invalid\/unknown\.scope/u,
+  );
   assert.match(html, /取得する対象と範囲/u);
   assert.match(html, /カレンダー/u);
   assert.match(html, /primary/u);

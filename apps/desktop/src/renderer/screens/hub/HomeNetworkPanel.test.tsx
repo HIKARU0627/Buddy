@@ -31,7 +31,7 @@ import {
   HomeNetworkPanel,
   RegistrationSection,
 } from './HomeNetworkPanel.js';
-import { HubTabs } from './HubPanels.js';
+import { HubSettings } from './HubPanels.js';
 
 const REF = '00000000-0000-4000-8000-000000000e61';
 const OBSERVATION: DesktopHomeObservation = {
@@ -137,7 +137,7 @@ test(
     // 時刻は端末の地域時間（今日でなければ月日を付ける）。
     assert.match(
       markup,
-      /(?:10\/\d )?\d\d:\d\d:\d\d に読み取りました。ルーターの MAC\u00a0アドレスは最後の\u00a02\u00a0組だけ、Wi-Fi 名は先頭の\u00a01\u00a0文字と文字数だけを表示しています。/u,
+      /(?:10\/\d )?\d\d:\d\d:\d\d に読み取りました。ルーターの識別番号は最後の\u00a02\u00a0組だけ、Wi-Fi 名は先頭の\u00a01\u00a0文字と文字数だけを表示しています。/u,
     );
     const tag = buttonTag(markup, HOME_LABELS.register);
     assert(tag !== null, markup);
@@ -187,7 +187,7 @@ test(
     assert.doesNotMatch(off, /data-selected="true"/u);
     assert.match(
       off,
-      /切っても、ルーターの MAC\u00a0アドレス・サブネット・Tailscale の直接経路は確かめます。/u,
+      /切っても、ルーターの識別番号・ネットワークの範囲・Tailscale の直接経路は確かめます。/u,
     );
     pressables(
       CurrentNetworkSection({
@@ -220,7 +220,7 @@ test(
     assert.match(markup, /<dt[^>]*>登録<\/dt>/u);
     // 登録の時刻は「今」の前の日（地域時間で 10/3〜10/4）なので月日を付ける。
     assert.match(markup, /10\/[34] \d\d:\d\d:\d\d/u);
-    assert.match(markup, /照合用の値（元の値に戻せない形）だけ/u);
+    assert.match(markup, /見比べるための値（元の値に戻せない形）だけ/u);
     assert.match(markup, /ありません（有線の接続、または読み取れません）/u);
     assert.match(markup, /Wi-Fi 名なしで登録します。/u);
     // Wi-Fi 名が読み取れないときは、確かめるかの選択肢を出さない。
@@ -246,7 +246,7 @@ test(
           now={NOW}
         />,
       ),
-      /確かめない（ルーターの MAC\u00a0アドレス・サブネット・Tailscale の直接経路で判定します）/u,
+      /確かめない（ルーターの識別番号・ネットワークの範囲・Tailscale の直接経路で判定します）/u,
     );
   },
 );
@@ -274,7 +274,7 @@ test(
     assert.match(markup, /読み取れません（位置情報の許可がありません）/u);
     assert.match(
       markup,
-      /ルーターの MAC\u00a0アドレスを読み取れないため、登録できません。/u,
+      /ルーターの識別番号を読み取れないため、登録できません。/u,
     );
     assert.equal(buttonTag(markup, HOME_LABELS.register), null);
     assert.equal(buttonTag(markup, HOME_LABELS.reregister), null);
@@ -551,7 +551,7 @@ test(
           reason: 'core_rejected',
         }).message,
       ),
-      /中枢が登録を受け付けませんでした/u,
+      /本体が登録を受け付けませんでした/u,
     );
     // 結果が分からないときは参照を捨てていないので、ボタンは残す（自動では送り直さない）。
     assert.equal(
@@ -606,7 +606,7 @@ test(
     });
     const { actions } = capture();
     const withHome = html(
-      <HubTabs
+      <HubSettings
         state={{ ...INITIAL_HUB_STATE, claims: [] }}
         actions={hub}
         now={NOW}
@@ -629,7 +629,7 @@ test(
     );
     assert.match(withHome, /このマシンが今つながっているネットワーク/u);
     const without = html(
-      <HubTabs
+      <HubSettings
         state={{ ...INITIAL_HUB_STATE, claims: [] }}
         actions={hub}
         now={NOW}
@@ -704,7 +704,7 @@ test(
     );
     assert.match(
       neither,
-      /ルーターの MAC\u00a0アドレスとサブネットを読み取れないため、登録できません。/u,
+      /ルーターの識別番号とネットワークの範囲を読み取れないため、登録できません。/u,
     );
     // M3: 位置情報の許可で伏せられたときは、許可の場所と、そのまま登録したときの結果を本文の重さで書く。
     const redacted = html(
@@ -927,7 +927,7 @@ test(
     );
     assert.match(
       paused,
-      /中枢との接続を待っています。接続が戻ると、読み取り直しと自宅の登録ができます。/u,
+      /本体との接続を待っています。接続が戻ると、読み取り直しと自宅の登録ができます。/u,
     );
     assert.match(paused, /··:··:··:··:53:01/u);
     assert.match(String(buttonTag(paused, HOME_LABELS.reread)), /disabled/u);
@@ -935,7 +935,7 @@ test(
     // 待つ間の文は読み上げの領域にしない（中枢の画面の Tabs の上の 1 行が受け持つ）。
     assert.doesNotMatch(
       paused,
-      /role="status"[^>]*>(?:<[^>]+>|○)*中枢との接続を待っています/u,
+      /role="status"[^>]*>(?:<[^>]+>|○)*本体との接続を待っています/u,
     );
     assert.equal(sent.length, 0);
     // 入出力が止まっている間は、登録のボタンを primary にしない（停止の帯の再開が primary）。
@@ -951,9 +951,9 @@ test(
       String(buttonTag(stopped, HOME_LABELS.register)),
       /button--secondary/u,
     );
-    // 自宅のネットワークのタブも、ほかのタブと同じ幅の約束（狭い幅で字と余白を小さくし、折り返さない）。
+    // 自宅のネットワークは、設定のページの「端末と接続」で開け閉めする行の 1 つ（ADR 0213。横のタブをやめた）。
     const tabs = html(
-      <HubTabs
+      <HubSettings
         state={{ ...INITIAL_HUB_STATE, claims: [] }}
         actions={hubActions({
           request: () => undefined,
@@ -966,7 +966,8 @@ test(
     );
     assert.match(
       tabs,
-      /class="[^"]*whitespace-nowrap px-1\.5 text-xs sm:px-4 sm:text-sm[^"]*"[^>]*>自宅のネットワーク/u,
+      /data-hub-row="home".*aria-expanded="false"[^>]*><span[^>]*>自宅のネットワーク<\/span>/su,
     );
+    assert.doesNotMatch(tabs, /role="tab"/u);
   },
 );

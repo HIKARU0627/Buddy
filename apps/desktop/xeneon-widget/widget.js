@@ -127,21 +127,21 @@
       return {
         kind: 'notice',
         tone: 'neutral',
-        text: 'この端末の入出力を止めているため、中身を出していません。再開は Buddy の窓で行います。',
+        text: 'この端末の声と入力を止めているため、中身を出していません。再開は Buddy の窓で行います。',
         open: true,
       };
     if (summary.state === 'unpaired')
       return {
         kind: 'notice',
         tone: 'warning',
-        text: 'この PC の Buddy はまだ中枢に登録されていません。Buddy の窓で登録してください。',
+        text: 'この PC の Buddy はまだ本体に登録されていません。Buddy の窓で登録してください。',
         open: true,
       };
     if (summary.state === 'offline')
       return {
         kind: 'notice',
         tone: 'warning',
-        text: '中枢に接続していないため、読めません。',
+        text: '本体に接続していないため、読めません。',
         open: true,
       };
     if (summary.state !== 'ready') return viewOf(null, 'invalid');

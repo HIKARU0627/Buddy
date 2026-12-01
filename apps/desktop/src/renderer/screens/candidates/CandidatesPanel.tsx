@@ -1,5 +1,5 @@
 // 気づきの欄（B11-05、ADR 0132。設計 01 気づき、設計 11 §4）。標準の端末画面（従来の窓）の本体に置く。
-// 頭に最終取得時刻（本人のタイムゾーン）・取得状態・新着の件数。見出し（今日・明日・今週・それ以降・期限不明）ごとに行を
+// 見出しに新着の件数、右に取得からの経過と読み直すボタン（古い・読めていないときだけ本文の頭に警告の行。ADR 0213）。見出し（今日・明日・今週・それ以降・期限不明）ごとに行を
 // 並べ、初回取り込みの過去の期限は折りたたむ。行は題・期限（日付だけなら「日付のみの期限」）・種類・状態と注記
 // （メールは「対応済みかは未確認」、一部未読、自動実行の操作）。操作は「開く」「今回は扱わない」「再通知」（明日・来週・
 // 日時を指定）。未取得・取得の失敗を「気づきはありません」と言わない。理由のコード・API の名前は出さない。
@@ -7,7 +7,8 @@
 // ときは「未確認」とだけ出し、推測で埋めない。引用は行を開いている間だけで、保存しない。「相談する」は後の段階（ADR 0132）。
 // 自動実行の操作が結び付いた行には「この気づきから自動で行った操作」の欄（ADR 0199）: 種類・実行からの経過・取り消しの
 // 状態と「取り消す」（自動実行の欄と同じ経路）。取り消せない行は押せないボタンと理由を出す。一覧に無い操作は件数だけ。
-// 頭の下に「新しい気づきを OS の通知で知らせる」の選択（ADR 0196。既定は切）。設定を読めていない間は選択を置かない。
+// 「新しい気づきを OS の通知で知らせる」の選択（ADR 0196。既定は切）は設定のページへ移した（CandidateAlertSetting。
+// ADR 0213）。この欄には今の値の札と「設定で変える」だけを置く。設定を読めていない間は選択を置かない。
 import {
   Button,
   Checkbox,
@@ -23,10 +24,14 @@ import type {
   DesktopAutoActionEntry,
   DesktopCandidateEntry,
 } from '@buddy/contracts';
+import type { ReactNode } from 'react';
+import { FetchAction, FetchWarning } from '../../components/FetchStatus.js';
 import { InlineNotice } from '../../components/InlineNotice.js';
+import { MoreText } from '../../components/MoreText.js';
 import { Section } from '../../components/Section.js';
 import { StatusText } from '../../components/StatusText.js';
 import {
+  ALERT_PLACE,
   CANDIDATE_LABELS,
   EVIDENCE_LABELS,
   FETCH_LABELS,
@@ -54,22 +59,11 @@ import type {
   CandidateSection,
   CandidateViewState,
 } from '../../state/candidate-state.js';
-import type { StatusLine } from '../../tones.js';
 import { FRAME_CLASS } from '../../shapes.js';
-
-const FETCH_LINES: Readonly<Record<string, StatusLine>> = {
-  loaded: { tone: 'success', mark: 'dot', text: FETCH_LABELS.loaded },
-  stale: { tone: 'warning', mark: 'warning', text: FETCH_LABELS.stale },
-  unavailable: {
-    tone: 'neutral',
-    mark: 'circle',
-    text: FETCH_LABELS.unavailable,
-  },
-};
 
 // OS の通知の入・切（ADR 0073・0196）。選んだらすぐ中枢へ送る（版は main が持つ）。送っている間・断られて読み直している間は
 // 押させない。
-function AlertSetting({
+export function CandidateAlertSetting({
   state,
   actions,
 }: {
@@ -77,15 +71,19 @@ function AlertSetting({
   readonly actions: CandidateActions;
 }) {
   const alert = state.view?.alert ?? null;
+  const notice =
+    state.notice !== null && state.notice.ref === ALERT_PLACE
+      ? state.notice
+      : null;
   if (alert === null)
-    return state.view === null ? null : (
-      <p className="text-xs text-muted" data-candidate-alert="unavailable">
+    return (
+      <p className="text-sm text-muted" data-candidate-alert="unavailable">
         {CANDIDATE_LABELS.alertUnavailable}
       </p>
     );
   return (
     <div
-      className={`px-3 py-2.5 ${FRAME_CLASS}`}
+      className="flex flex-col gap-2"
       data-candidate-alert={alert.os_notification}
     >
       <Checkbox
@@ -107,6 +105,10 @@ function AlertSetting({
           {CANDIDATE_LABELS.alertDescription}
         </Description>
       </Checkbox>
+      <MoreText detail={CANDIDATE_LABELS.alertDetail} />
+      {notice === null ? null : (
+        <InlineNotice tone={notice.tone} text={notice.text} />
+      )}
     </div>
   );
 }
@@ -585,11 +587,17 @@ export function CandidatesPanel({
   state,
   actions,
   now,
+  settingsChip,
+  title = CANDIDATE_LABELS.section,
 }: {
   readonly state: CandidateViewState;
   readonly actions: CandidateActions;
   // 画面の時計（再通知の選択肢に添える時刻の基準）。
   readonly now: number;
+  // 今の通知の設定の札と「設定で変える」（ADR 0213。設定は設定のページに移した）。
+  readonly settingsChip?: ReactNode;
+  // 欄の見出し（気づきのページでは切り替えの名前と重ねないよう「届いている気づき」。ADR 0213）。
+  readonly title?: string;
 }) {
   const header = headerOf(state.view);
   const view = state.view;
@@ -601,30 +609,25 @@ export function CandidatesPanel({
       id="candidates-heading"
       title={
         header.newCount === null || header.newCount === 0
-          ? CANDIDATE_LABELS.section
-          : `${CANDIDATE_LABELS.section}（${CANDIDATE_LABELS.newCount} ${header.newCount}\u00a0件）`
+          ? title
+          : `${title}（${CANDIDATE_LABELS.newCount} ${header.newCount}\u00a0件）`
       }
       action={
-        <Button
-          size="sm"
-          variant="ghost"
-          isDisabled={state.reading}
-          onPress={actions.refresh}
-        >
-          {state.reading ? CANDIDATE_LABELS.reading : CANDIDATE_LABELS.refresh}
-        </Button>
+        <FetchAction
+          fetch={header.fetch}
+          elapsed={elapsedText(view?.fetched_at ?? null, now)}
+          reading={state.reading}
+          onRefresh={actions.refresh}
+        />
       }
     >
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-        <StatusText line={FETCH_LINES[header.fetch] as StatusLine} />
-        {header.fetchedText === null ? null : (
-          <span className="tabular-nums">{`${CANDIDATE_LABELS.lastFetched} ${header.fetchedText}`}</span>
-        )}
-        {header.newCount === null ? null : (
-          <span className="tabular-nums">{`${CANDIDATE_LABELS.newCount} ${header.newCount}\u00a0件`}</span>
-        )}
-      </p>
-      <AlertSetting state={state} actions={actions} />
+      <FetchWarning
+        fetch={header.fetch}
+        stale={FETCH_LABELS.stale}
+        unavailable={FETCH_LABELS.unavailable}
+        elapsed={elapsedText(view?.fetched_at ?? null, now)}
+      />
+      {settingsChip ?? null}
       {headNotice === null ? null : (
         <InlineNotice tone={headNotice.tone} text={headNotice.text} />
       )}

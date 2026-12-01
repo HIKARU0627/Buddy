@@ -95,3 +95,33 @@ export function QuitIcon() {
     </Icon>
   );
 }
+
+// 設定（つまみの並ぶ線。ADR 0213）。
+export function SettingsIcon() {
+  return (
+    <Icon>
+      <path d="M2.5 4.5h5.25M11.25 4.5h2.25M2.5 11.5h2.25M8.25 11.5h5.25" />
+      <circle cx="9.5" cy="4.5" r="1.75" />
+      <circle cx="6.5" cy="11.5" r="1.75" />
+    </Icon>
+  );
+}
+
+// 読み直す（回る矢印）。取得の状態の「読み直す」のアイコンボタン（ADR 0213）。
+export function RefreshIcon() {
+  return (
+    <Icon>
+      <path d="M13.25 8A5.25 5.25 0 1 1 11.7 4.3" />
+      <path d="M13.25 2.25v3h-3" />
+    </Icon>
+  );
+}
+
+// 先へ進む（右向きの山）。「設定で変える」などの移る操作（ADR 0213）。
+export function ForwardIcon() {
+  return (
+    <Icon>
+      <path d="M6 3.5 10.5 8 6 12.5" />
+    </Icon>
+  );
+}

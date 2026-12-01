@@ -23,7 +23,6 @@ import {
   yenDigits,
 } from './edge-state.js';
 
-const NOW = Date.parse('2026-12-01T06:00:00Z');
 const REF = (n: number) =>
   `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
@@ -113,13 +112,13 @@ test('the layout follows the window shape and the short side', () => {
 });
 
 test('the board hides contents while locked, unknown, unregistered or not yet received', () => {
-  assert.deepEqual(edgeBoard(null, null, NOW), { kind: 'starting' });
+  assert.deepEqual(edgeBoard(null, null), { kind: 'starting' });
   assert.deepEqual(
-    edgeBoard({ visibility: 'hidden', lock_state: 'locked' }, null, NOW),
+    edgeBoard({ visibility: 'hidden', lock_state: 'locked' }, null),
     { kind: 'locked', unknown: false },
   );
   assert.deepEqual(
-    edgeBoard({ visibility: 'hidden', lock_state: 'unknown' }, null, NOW),
+    edgeBoard({ visibility: 'hidden', lock_state: 'unknown' }, null),
     { kind: 'locked', unknown: true },
   );
   for (const registration of [
@@ -128,23 +127,22 @@ test('the board hides contents while locked, unknown, unregistered or not yet re
     'secure_storage_unavailable',
   ] as const)
     assert.deepEqual(
-      edgeBoard(status(), connection({ registration }), NOW),
+      edgeBoard(status(), connection({ registration })),
       { kind: 'unpaired' },
       registration,
     );
-  const live = edgeBoard(status(), connection(), NOW);
+  const live = edgeBoard(status(), connection());
   assert.equal(live.kind, 'ready');
   assert.equal(live.kind === 'ready' && live.live, true);
   assert.equal(live.kind === 'ready' && live.stopped, false);
   // 接続を受け取る前・接続し直し待ちは、各欄が「接続していないため読めない」。
   for (const shown of [null, connection({ link: 'waiting_retry' })]) {
-    const board = edgeBoard(status(), shown, NOW);
+    const board = edgeBoard(status(), shown);
     assert.equal(board.kind === 'ready' && board.live, false);
   }
   const stopped = edgeBoard(
     status({ stop_scope: 'local', input_permitted: false }),
     connection(),
-    NOW,
   );
   assert.equal(stopped.kind === 'ready' && stopped.stopped, true);
   assert.deepEqual(stopped.kind === 'ready' && stopped.io, {

@@ -139,7 +139,7 @@ test('the control while private, before the value arrives, hidden, and with a re
     );
     assert.match(
       view.host.textContent ?? '',
-      /今の保存モードを中枢から受け取っていません。/u,
+      /今の保存モードを本体から受け取っていません。/u,
     );
     // 拒否の文言は欄のすぐ下に alert で出す。
     await view.draw(
@@ -223,7 +223,7 @@ test('the canvas island shows the private mark with a symbol and words only whil
   }
 });
 
-test('the legacy island shows the private mark next to the hub line only while private', async () => {
+test('the legacy island shows the private mark among the unusual marks only while private', async () => {
   const view = mount();
   const band = (status: DesktopStatusBar) => (
     <StatusBand
@@ -240,8 +240,9 @@ test('the legacy island shows the private mark next to the hub line only while p
     assert.equal(mark.textContent, '記録しない');
     // 島の中（状態の島の領域）にある。
     assert.ok(mark.closest('section[aria-label="状態の島"]'));
-    // 項目の行の保存モードも「記録しない」。
-    assert.match(view.host.textContent ?? '', /保存モード記録しない/u);
+    // 普段と違う状態の札のライブ領域の中にある（ADR 0213）。5 項目の行（保存モード 記録しない）はもう出さない。
+    assert.ok(mark.closest('[role="status"][aria-label="普段と違う状態"]'));
+    assert.doesNotMatch(view.host.textContent ?? '', /保存モード記録しない/u);
     await view.draw(band(shown('extended')));
     assert.equal(view.mark(), null);
     await view.draw(band(LOCKED));

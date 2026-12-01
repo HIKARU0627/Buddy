@@ -31,7 +31,7 @@ import type {
 import {
   ClaimsPanel,
   DevicesPanel,
-  HubTabs,
+  HubSettings,
   PairingOpenPanel,
 } from './HubPanels.js';
 
@@ -50,7 +50,7 @@ const CLAIM: DesktopClaimEntry = {
 };
 const SELF: DesktopDeviceEntry = {
   ref: null,
-  device_name: '中枢の端末',
+  device_name: '本体の端末',
   platform: 'macos',
   hub_local: true,
   this_device: true,
@@ -192,7 +192,7 @@ test('claims: empty, loading and listed claims show the claim check prominently;
 
 test('a failed operation is shown under the row that was pressed, and only there', () => {
   const { actions } = capture();
-  const text = '中枢に「合成の申請」の承認を送れませんでした。';
+  const text = '本体に「合成の申請」の承認を送れませんでした。';
   const listed = html(
     <ClaimsPanel
       claims={[CLAIM, { ...CLAIM, ref: 'other', device_name: '別の申請' }]}
@@ -205,7 +205,7 @@ test('a failed operation is shown under the row that was pressed, and only there
   // 押した行（合成の申請）の中、次の行（別の申請）より前に出る。
   assert.match(
     listed,
-    /合成の申請.*role="alert"[^>]*>(?:<[^>]+>)*中枢に「合成の申請」の承認を送れませんでした。.*別の申請/su,
+    /合成の申請.*role="alert"[^>]*>(?:<[^>]+>)*本体に「合成の申請」の承認を送れませんでした。.*別の申請/su,
   );
   assert.equal(listed.match(/role="alert"/gu)?.length, 1);
   // 他の欄（登録済みの端末）には出さない。
@@ -232,11 +232,11 @@ test('devices: the hub machine and revoked devices cannot be revoked; revoked is
   };
   const listed = html(<DevicesPanel {...props} />);
   assert.match(listed, /<section aria-labelledby="hub-devices-heading"/u);
-  assert.match(listed, /<span>中枢（このマシン）<\/span>/u);
+  assert.match(listed, /<span>本体（このマシン）<\/span>/u);
   assert.match(listed, /<span>有効<\/span>/u);
   assert.match(listed, /text-muted">○<\/span><span>失効済み<\/span>/u);
   assert.doesNotMatch(listed, /text-danger/u);
-  assert.match(listed, /中枢と同じマシン/u);
+  assert.match(listed, /本体と同じマシン/u);
   // 登録の時刻は今日でも日付を付ける（同じ名前の端末を見分ける手がかり）。
   assert.match(listed, /登録 10\/5 09:00:00/u);
   // 失効のボタンは他の有効な端末の 1 つだけ。
@@ -334,11 +334,11 @@ test('hub state: an operation failure names the row and the operation, and does 
   for (const [reason, text] of [
     [
       'not_connected',
-      '中枢に「合成の申請」の承認を送れませんでした。中枢との接続が戻ってから、もう一度押してください。自動では送り直しません。',
+      '本体に「合成の申請」の承認を送れませんでした。本体との接続が戻ってから、もう一度押してください。自動では送り直しません。',
     ],
     [
       'outcome_unknown',
-      '中枢に「合成の申請」の承認が届いたか確かめられませんでした。自動では送り直しません。「一覧を更新」を押して、結果を確かめてください。',
+      '本体に「合成の申請」の承認が届いたか確かめられませんでした。自動では送り直しません。「一覧を更新」を押して、結果を確かめてください。',
     ],
     [
       'entry_not_found',
@@ -381,7 +381,7 @@ test('hub state: applied but the list could not be refreshed is a success that r
     pane: 'claims',
     place: { kind: 'section' },
     tone: 'success',
-    text: '中枢で「合成の申請」を承認しました。一覧を更新できなかったため、「一覧を更新」を押して確かめてください。',
+    text: '本体で「合成の申請」を承認しました。一覧を更新できなかったため、「一覧を更新」を押して確かめてください。',
   });
   // 失効なら、その端末の失効のボタン（参照）を外す。
   const revoking = markSending(
@@ -494,10 +494,10 @@ test('hub state: a claim made after the code was shown marks the code as used', 
   assert.equal(decided.sessionUsed, true);
 });
 
-test('hub tabs: claims come first when there are any; the tab names match the content', () => {
+test('hub settings: claims come first when there are any; the rows name their content and the claims row opens with a count (ADR 0213)', () => {
   const { actions } = capture();
   const withClaims = html(
-    <HubTabs
+    <HubSettings
       state={{
         ...INITIAL_HUB_STATE,
         claims: [CLAIM],
@@ -509,27 +509,33 @@ test('hub tabs: claims come first when there are any; the tab names match the co
       thisDevice={<p>このマシンの中身</p>}
     />,
   );
-  assert.match(withClaims, /aria-label="中枢の画面"/u);
-  assert.match(withClaims, /端末の登録（申請 1）/u);
-  assert.match(withClaims, /このマシンの接続/u);
+  assert.match(withClaims, /role="group" aria-label="本体の管理"/u);
+  // 申請があるときは「端末の登録」を開いた形で始め、行に件数を出す。横のタブは出さない。
+  assert.match(
+    withClaims,
+    /data-hub-row="claims".*aria-expanded="true"[^>]*><span[^>]*>端末の登録<\/span><span[^>]*><span[^>]*>申請 1\u00a0件<\/span>/su,
+  );
+  assert.match(withClaims, /このマシンの中身/u);
+  assert.doesNotMatch(withClaims, /role="tab"/u);
   // 申請があるときは、申請の一覧が「新しい端末を登録する」より先。
   assert.match(withClaims, /hub-claims-heading.*hub-open-heading/su);
   const empty = html(
-    <HubTabs
+    <HubSettings
       state={{ ...INITIAL_HUB_STATE, claims: [] }}
       actions={actions}
       now={NOW}
       thisDevice={null}
     />,
   );
-  assert.doesNotMatch(empty, /端末の登録（/u);
+  assert.doesNotMatch(empty, /申請 \d/u);
+  assert.match(empty, /data-hub-row="claims".*aria-expanded="false"/su);
   assert.match(empty, /hub-open-heading.*hub-claims-heading/su);
 });
 
-test('hub tabs: the connections tab appears only when its content is given', () => {
+test('hub settings: the connections row appears only when its content is given', () => {
   const { actions } = capture();
   const withConnections = html(
-    <HubTabs
+    <HubSettings
       state={{ ...INITIAL_HUB_STATE, claims: [] }}
       actions={actions}
       now={NOW}
@@ -541,7 +547,7 @@ test('hub tabs: the connections tab appears only when its content is given', () 
   assert.match(withConnections, /連携アカウント/u);
   assert.match(withConnections, /連携の中身/u);
   const without = html(
-    <HubTabs
+    <HubSettings
       state={{ ...INITIAL_HUB_STATE, claims: [] }}
       actions={actions}
       now={NOW}
@@ -574,7 +580,7 @@ test('hub state: a successful decision or revocation is announced at the top of 
     pane: 'claims',
     place: { kind: 'section' },
     tone: 'success',
-    text: '中枢で「合成の申請」を承認しました（12:00:05）。「登録済みの端末」に出ています。',
+    text: '本体で「合成の申請」を承認しました（12:00:05）。「登録済みの端末」に出ています。',
   });
   const rejectedDone = applyHubResponse(
     markSending({ ...INITIAL_HUB_STATE, claims: [CLAIM] }, decide, {
@@ -593,12 +599,12 @@ test('hub state: a successful decision or revocation is announced at the top of 
   );
   assert.equal(
     rejectedDone.notice?.text,
-    '中枢で「合成の申請」の申請を拒否しました。',
+    '本体で「合成の申請」の申請を拒否しました。',
   );
   // 成功は role="status"、失敗は role="alert"。
   const { actions } = capture();
   const shown = html(
-    <HubTabs
+    <HubSettings
       state={{ ...INITIAL_HUB_STATE, claims: [], notice: approved.notice }}
       actions={actions}
       now={NOW}
@@ -607,7 +613,7 @@ test('hub state: a successful decision or revocation is announced at the top of 
   );
   assert.match(
     shown,
-    /role="status"[^>]*>(?:<[^>]+>|●)*中枢で「合成の申請」を承認しました/u,
+    /role="status"[^>]*>(?:<[^>]+>|●)*本体で「合成の申請」を承認しました/u,
   );
   assert.doesNotMatch(shown, /role="alert"/u);
   // 次の操作を送ると消える。
@@ -617,7 +623,7 @@ test('hub state: a successful decision or revocation is announced at the top of 
 test('hub tabs: while waiting for the hub the last lists stay, operations stop and the reason is shown', () => {
   const { actions } = capture();
   const paused = html(
-    <HubTabs
+    <HubSettings
       state={{ ...INITIAL_HUB_STATE, claims: [CLAIM], devices: [SELF] }}
       actions={actions}
       now={NOW}
@@ -627,7 +633,7 @@ test('hub tabs: while waiting for the hub the last lists stay, operations stop a
   );
   assert.match(
     paused,
-    /role="status"[^>]*>.*中枢との接続を待っています。接続が戻ると、申請の承認と端末の管理ができます。下の一覧は 11:59:00 の時点のものです。/su,
+    /role="status"[^>]*>.*本体との接続を待っています。接続が戻ると、申請の承認と端末の管理ができます。下の一覧は 11:59:00 の時点のものです。/su,
   );
   assert.match(paused, /合成の申請/u);
   assert.match(paused, /<button[^>]*disabled[^>]*>承認する/u);
@@ -653,7 +659,7 @@ test('the open-pairing button is the primary only when there is nothing else to 
     /button--secondary[^>]*>ペアリングを始める/u,
   );
   const tabs = html(
-    <HubTabs
+    <HubSettings
       state={{ ...INITIAL_HUB_STATE, claims: [CLAIM] }}
       actions={actions}
       now={NOW}
@@ -662,7 +668,7 @@ test('the open-pairing button is the primary only when there is nothing else to 
   );
   assert.doesNotMatch(tabs, /button--primary/u);
   const stopped = html(
-    <HubTabs
+    <HubSettings
       state={{ ...INITIAL_HUB_STATE, claims: [] }}
       actions={actions}
       now={NOW}
@@ -910,7 +916,7 @@ test('hub state: a list with an older main sequence number does not overwrite th
 test('hub tabs: the success notice for the claims stays at the top of the tab even when the order changes', () => {
   const { actions } = capture();
   const tabs = html(
-    <HubTabs
+    <HubSettings
       state={{
         ...INITIAL_HUB_STATE,
         claims: [],
@@ -918,7 +924,7 @@ test('hub tabs: the success notice for the claims stays at the top of the tab ev
           pane: 'claims',
           place: { kind: 'section' },
           tone: 'success',
-          text: '中枢で「合成の申請」を承認しました（12:00:05）。',
+          text: '本体で「合成の申請」を承認しました（12:00:05）。',
         },
       }}
       actions={actions}
@@ -929,6 +935,6 @@ test('hub tabs: the success notice for the claims stays at the top of the tab ev
   // 申請が 0 件で「新しい端末を登録する」が先に来ても、知らせはその上（タブの本文の先頭）。
   assert.match(
     tabs,
-    /role="status"[^>]*>(?:<[^>]+>|●)*中枢で「合成の申請」を承認しました.*hub-open-heading.*hub-claims-heading/su,
+    /role="status"[^>]*>(?:<[^>]+>|●)*本体で「合成の申請」を承認しました.*hub-open-heading.*hub-claims-heading/su,
   );
 });

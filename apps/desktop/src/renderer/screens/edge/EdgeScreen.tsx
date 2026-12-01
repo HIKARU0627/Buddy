@@ -187,7 +187,7 @@ function Unread({
 const OFFLINE_LINE: StatusLine = {
   tone: 'warning',
   mark: 'circle',
-  text: '中枢に接続していないため、読めません',
+  text: '本体に接続していないため、読めません',
 };
 const LOADING_LINE: StatusLine = {
   tone: 'neutral',
@@ -258,8 +258,8 @@ function ClockTile({
       <div className="flex flex-col gap-2 text-lg">
         {board.kind === 'ready' ? (
           <>
-            <StatusLineRow label="中枢" line={board.hub} />
-            <StatusLineRow label="入出力" line={board.io} />
+            <StatusLineRow label="本体" line={board.hub} />
+            <StatusLineRow label="声と入力" line={board.io} />
           </>
         ) : null}
       </div>
@@ -620,7 +620,7 @@ function ControlsTile({
             <StatusText
               line={{
                 ...OFFLINE_LINE,
-                text: '中枢に接続していないため、切り替えられません',
+                text: '本体に接続していないため、切り替えられません',
               }}
               className="text-lg"
             />
@@ -674,7 +674,7 @@ function ControlsTile({
             onPress={actions.stop}
           >
             <StopIcon />
-            この端末の入出力を止める
+            この端末の声と入力を止める
           </Button>
         )}
       </div>
@@ -701,7 +701,7 @@ function HeldFace({ props }: { readonly props: EdgeScreenProps }) {
         : {
             tone: 'warning',
             mark: 'warning',
-            text: 'この端末はまだ中枢に登録されていません。Buddy の窓で登録してください',
+            text: 'この端末はまだ本体に登録されていません。Buddy の窓で登録してください',
           };
   const vertical = layout.orientation === 'portrait';
   return (

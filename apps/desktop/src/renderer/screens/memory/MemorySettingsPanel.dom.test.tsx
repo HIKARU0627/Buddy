@@ -110,7 +110,7 @@ test('ADR 0191: settings that were not read show no choices and say so', async (
     assert.equal(boxes(screen.container).length, 0);
     assert.match(
       screen.container.textContent ?? '',
-      /保存してよい記憶の種類を、まだ中枢から読めていません。/u,
+      /保存してよい記憶の種類を、まだ本体から読めていません。/u,
     );
     assert.doesNotMatch(
       screen.container.textContent ?? '',
@@ -156,7 +156,7 @@ test('ADR 0191: the default is nothing allowed; checking a kind sends every allo
     assert.match(text(), /今は何も選んでいないので、記憶は保存しません。/u);
     assert.match(
       text(),
-      /選ぶのをやめても、保存済みの記憶は消えません。忘れるときは、下の「記憶と忘却」の欄を使います。/u,
+      /選ぶのをやめても、保存済みの記憶は消えません。忘れるときは、記憶のページの「記憶と忘却」の欄を使います。/u,
     );
     assert.deepEqual(rowTexts(screen.container), [
       '好み好きなもの・苦手なもの・返事の長さなど',

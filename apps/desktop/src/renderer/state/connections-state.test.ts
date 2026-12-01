@@ -75,8 +75,8 @@ test('out-of-range or unreadable numbers make the draft unsendable', () => {
     { ...draft, mailLookbackDays: '九十' },
     { ...draft, calendarPastDays: '31' },
     { ...draft, calendarFutureDays: '91' },
-    { ...draft, attachmentMaxBytes: '10000001' },
-    { ...draft, attachmentMaxBytes: '0' },
+    { ...draft, attachmentMaxMb: '10.000001' },
+    { ...draft, attachmentMaxMb: '0' },
   ])
     assert.equal(draftToTargets(bad), null, JSON.stringify(bad));
   // 狭める値は送れる。
@@ -86,7 +86,7 @@ test('out-of-range or unreadable numbers make the draft unsendable', () => {
       mailLookbackDays: '1',
       calendarPastDays: '0',
       calendarFutureDays: '0',
-      attachmentMaxBytes: '1',
+      attachmentMaxMb: '0.000001',
     }),
     null,
   );

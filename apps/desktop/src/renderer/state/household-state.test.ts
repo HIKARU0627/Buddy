@@ -165,7 +165,7 @@ test('a rejected read warns at the head and an overtaken read waits for the late
   const reading = { ...INITIAL_HOUSEHOLD_STATE, reading: true };
   const warned = applyViewResponse(reading, rejected(request, 'not_connected'));
   assert.equal(warned.reading, false);
-  assert.match(warned.notice?.text ?? '', /中枢に接続していないため/u);
+  assert.match(warned.notice?.text ?? '', /本体に接続していないため/u);
   assert.equal(warned.notice?.place, null);
   assert.equal(
     applyViewResponse(reading, rejected(request, 'list_superseded')),
@@ -510,7 +510,7 @@ test('the import is one request with no file data from the screen, and its resul
   );
   assert.match(
     importResultText({ ...result, outcome: 'stopped', skipped: 0 }),
-    /^途中で中枢に送れなくなったため止めました（新しく記録\u00a03\u00a0件、取り込み済み\u00a01\u00a0件、利用通知と同じ\u00a02\u00a0件。）もう一度取り込むと/u,
+    /^途中で本体に送れなくなったため止めました（新しく記録\u00a03\u00a0件、取り込み済み\u00a01\u00a0件、利用通知と同じ\u00a02\u00a0件。）もう一度取り込むと/u,
   );
   assert.match(
     importResultText({ ...result, outcome: 'unreadable' }),

@@ -65,7 +65,7 @@ export const SERVICE_LABELS: Readonly<Record<string, string>> = {
   mock: '模擬のメール',
   gmail: 'Gmail',
   microsoft_graph: 'Microsoft のメール',
-  buddy: 'Buddy の用事（中枢に保存）',
+  buddy: 'Buddy の用事（本体に保存）',
 };
 
 export const TARGET_LABELS: Readonly<Record<string, string>> = {
@@ -129,7 +129,7 @@ function row(
 // 影響（設計 01 承認画面の必須内容）。種類ごとの決まった文で、モデルに作らせない。
 export function impactLines(kind: string): string[] {
   const common =
-    '承認すると、中枢がこの内容で実行します。取り消せるのは、実行の前だけです。';
+    '承認すると、本体がこの内容で実行します。取り消せるのは、実行の前だけです。';
   switch (kind) {
     case 'mail.labels.change':
       return [
@@ -209,7 +209,7 @@ export function operationStatus(entry: DesktopOperationEntry): StatusLine {
 // 状態の補足（次に何をするか）。なければ null。
 export function operationNote(entry: DesktopOperationEntry): string | null {
   if (entry.delivery_unknown)
-    return '命令が中枢に届いたか分かりません。自動では送り直しません。「状態を確かめる」を押すと、中枢の今の状態を読み取って確かめます（命令は送りません）。';
+    return '命令が本体に届いたか分かりません。自動では送り直しません。「状態を確かめる」を押すと、本体の今の状態を読み取って確かめます（命令は送りません）。';
   switch (entry.state) {
     case 'awaiting_approval':
       return entry.approval_state === 'expired' ||
@@ -217,7 +217,7 @@ export function operationNote(entry: DesktopOperationEntry): string | null {
         ? '内容を確かめてから、もう一度承認してください。'
         : '内容を確かめてから承認してください。';
     case 'unknown_held':
-      return '実行されたかどうか分かりません。自動では送り直しません。「照合」を押すと、実行先の状態を確認します。変更は加えません。';
+      return '実行されたかどうか分かりません。自動では送り直しません。「結果を確かめる」を押すと、実行先の状態を確認します。変更は加えません。';
     case 'not_executed':
       return entry.allowed_actions.includes('retry')
         ? '変更は行われていません。「再試行」を押すと、同じ内容をもう一度実行します。'
@@ -445,65 +445,65 @@ export function operationFailureText(
   switch (channel) {
     case 'desktop.turn_submit':
       if (reason === 'outcome_unknown')
-        return '発言が中枢に届いたか確かめられませんでした。自動では送り直しません。「確認が必要な操作」に増えていないか確かめてから、必要ならもう一度送ってください。';
+        return '発言が本体に届いたか確かめられませんでした。自動では送り直しません。「確認が必要な操作」に増えていないか確かめてから、必要ならもう一度送ってください。';
       if (reason === 'not_connected')
-        return '中枢に接続していないため、発言を送れませんでした。接続が戻ってから、もう一度送ってください。';
+        return '本体に接続していないため、発言を送れませんでした。接続が戻ってから、もう一度送ってください。';
       if (reason === 'core_rejected')
-        return '中枢が発言を受け付けませんでした。少し待ってから、もう一度送ってください。';
+        return '本体が発言を受け付けませんでした。少し待ってから、もう一度送ってください。';
       break;
     case 'desktop.segment_start':
       if (reason === 'outcome_unknown')
-        return '区切りが中枢に届いたか確かめられませんでした。自動では送り直しません。必要なら、もう一度「話を区切る」を押してください。';
+        return '区切りが本体に届いたか確かめられませんでした。自動では送り直しません。必要なら、もう一度「話を区切る」を押してください。';
       if (reason === 'not_connected')
-        return '中枢に接続していないため、区切れませんでした。接続が戻ってから、もう一度押してください。';
+        return '本体に接続していないため、区切れませんでした。接続が戻ってから、もう一度押してください。';
       if (reason === 'core_rejected')
-        return '中枢が区切りを受け付けませんでした。記録しない会話の間は区切れません。それ以外なら、少し待ってから、もう一度押してください。';
+        return '本体が区切りを受け付けませんでした。記録しない会話の間は区切れません。それ以外なら、少し待ってから、もう一度押してください。';
       break;
     case 'desktop.operation_preview':
       if (reason === 'core_rejected' || reason === 'preview_stale')
         return '内容を確かめられませんでした。状態が変わった可能性があります。表示が更新されたら、もう一度確かめてください。';
       if (reason === 'not_connected')
-        return '中枢に接続していないため、内容を確かめられませんでした。接続が戻ってから、もう一度押してください。';
+        return '本体に接続していないため、内容を確かめられませんでした。接続が戻ってから、もう一度押してください。';
       break;
     case 'desktop.operation_approve':
       if (reason === 'confirmation_declined')
         return '確認で「やめる」を選んだため、承認していません。';
       if (reason === 'outcome_unknown')
-        return '承認が中枢に届いたか確かめられませんでした。自動では送り直しません。この操作の状態が更新されるまで、お待ちください。';
+        return '承認が本体に届いたか確かめられませんでした。自動では送り直しません。この操作の状態が更新されるまで、お待ちください。';
       if (reason === 'core_rejected')
-        return '中枢が承認を受け付けませんでした（期限切れ・状態が変わったなど）。内容をもう一度確かめてください。';
+        return '本体が承認を受け付けませんでした（期限切れ・状態が変わったなど）。内容をもう一度確かめてください。';
       if (reason === 'not_connected')
-        return '中枢に接続していないため、承認していません。接続が戻ってから、内容をもう一度確かめてください。';
+        return '本体に接続していないため、承認していません。接続が戻ってから、内容をもう一度確かめてください。';
       break;
     case 'desktop.operation_cancel':
       if (reason === 'outcome_unknown')
-        return '取消が中枢に届いたか確かめられませんでした。自動では送り直しません。この操作の状態が更新されるまで、お待ちください。';
+        return '取消が本体に届いたか確かめられませんでした。自動では送り直しません。この操作の状態が更新されるまで、お待ちください。';
       if (reason === 'core_rejected')
         return '取り消せませんでした。すでに実行に進んでいるか、状態が変わった可能性があります。';
       if (reason === 'not_connected')
-        return '中枢に接続していないため、取り消せませんでした。接続が戻ってから、もう一度押してください。';
+        return '本体に接続していないため、取り消せませんでした。接続が戻ってから、もう一度押してください。';
       break;
     case 'desktop.operation_reconcile':
       if (reason === 'outcome_unknown')
-        return '照合の結果を確かめられませんでした。もう一度「照合」を押してください（照合は参照だけで、変更は増えません）。';
+        return '結果を確かめられませんでした。もう一度「結果を確かめる」を押してください（確かめるのは参照だけで、変更は増えません）。';
       if (reason === 'core_rejected')
-        return '今は確かめられません。少し待ってから、もう一度「照合」を押してください。';
+        return '今は確かめられません。少し待ってから、もう一度「結果を確かめる」を押してください。';
       if (reason === 'not_connected')
-        return '中枢に接続していないため、照合できませんでした。接続が戻ってから、もう一度押してください。';
+        return '本体に接続していないため、結果を確かめられませんでした。接続が戻ってから、もう一度押してください。';
       break;
     case 'desktop.operation_check':
       if (reason === 'core_rejected')
         return '今は確かめられません。少し待ってから、もう一度「状態を確かめる」を押してください。';
       if (reason === 'not_connected')
-        return '中枢に接続していないため、確かめられませんでした。接続が戻ってから、もう一度押してください。';
+        return '本体に接続していないため、確かめられませんでした。接続が戻ってから、もう一度押してください。';
       break;
     case 'desktop.operation_retry':
       if (reason === 'outcome_unknown')
-        return '再試行が中枢に届いたか確かめられませんでした。自動では送り直しません。この操作の状態が更新されるまで、お待ちください。';
+        return '再試行が本体に届いたか確かめられませんでした。自動では送り直しません。この操作の状態が更新されるまで、お待ちください。';
       if (reason === 'core_rejected')
         return '再試行できませんでした。状態が変わった可能性があります。表示が更新されるまで、お待ちください。';
       if (reason === 'not_connected')
-        return '中枢に接続していないため、再試行できませんでした。接続が戻ってから、もう一度押してください。';
+        return '本体に接続していないため、再試行できませんでした。接続が戻ってから、もう一度押してください。';
       break;
     default:
       break;
@@ -801,7 +801,7 @@ export function applyCommandResponse(
         tone: 'success',
         text:
           channel === 'desktop.operation_reconcile'
-            ? '照合を依頼しました。結果が分かると、この行の状態が変わります。'
+            ? '結果の確認を頼みました。結果が分かると、この行の状態が変わります。'
             : channel === 'desktop.operation_retry'
               ? '再試行を依頼しました。結果が分かると、この行の状態が変わります。'
               : '取消を依頼しました。結果が分かると、この行の状態が変わります。',

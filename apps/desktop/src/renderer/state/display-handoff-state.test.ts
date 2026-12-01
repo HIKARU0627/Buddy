@@ -82,7 +82,7 @@ test('the request carries nothing and the refusals say what to check', () => {
   assert.equal(built.payload, null);
   assert.equal(
     rejectMessage('desktop.display_handoff', 'core_rejected'),
-    '表示先を移せませんでした。他の端末が先に移したか、この端末の入出力が止まっているなど、中枢が受け付けませんでした。「表示先」の表示を確かめてから、もう一度押してください。',
+    '表示先を移せませんでした。他の端末が先に移したか、この端末の声と入力が止まっているなど、本体が受け付けませんでした。「表示先」の表示を確かめてから、もう一度押してください。',
   );
   assert.equal(
     rejectMessage('desktop.display_handoff', 'outcome_unknown'),

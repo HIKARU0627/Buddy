@@ -1,10 +1,11 @@
 // 自動実行の欄（B13-05、ADR 0154。設計 03「取り消しと安全停止」、J12）。標準の端末画面（従来の窓）の本体に置く。
-// 頭に取得状態と最終取得（経過）。次に安全停止の欄: 止まっていれば理由と停止からの経過と「自動実行を再開する」（画面の
+// 見出しの右に取得からの経過と読み直すボタン（古い・読めていないときだけ警告の行。ADR 0213）。次に安全停止の欄: 止まっていれば理由と停止からの経過と「自動実行を再開する」（画面の
 // 中でもう一度確かめてから送る）、動いていればその一行、確かめられていなければその一行。最後に自動で行った操作の行:
 // 種類・実行からの経過・取り消しの状態（取り消せるなら期限までの残り）と「取り消す」。本文は中枢も返さないので出さない。
 // 未取得・取得の失敗を「自動で行った操作はありません」「動いています」と言わない。理由のコード・API の名前は出さない。
 import { Button } from '@heroui/react';
 import type { DesktopAutoActionEntry } from '@buddy/contracts';
+import { FetchAction, FetchWarning } from '../../components/FetchStatus.js';
 import { InlineNotice } from '../../components/InlineNotice.js';
 import { Section } from '../../components/Section.js';
 import { StatusText } from '../../components/StatusText.js';
@@ -23,18 +24,7 @@ import type {
   AutoActionActions,
   AutoActionViewState,
 } from '../../state/auto-action-state.js';
-import type { StatusLine } from '../../tones.js';
 import { FRAME_DANGER_CLASS } from '../../shapes.js';
-
-const FETCH_LINES: Readonly<Record<string, StatusLine>> = {
-  loaded: { tone: 'success', mark: 'dot', text: FETCH_LABELS.loaded },
-  stale: { tone: 'warning', mark: 'warning', text: FETCH_LABELS.stale },
-  unavailable: {
-    tone: 'neutral',
-    mark: 'circle',
-    text: FETCH_LABELS.unavailable,
-  },
-};
 
 function noticeAt(state: AutoActionViewState, place: string | null) {
   return state.notice !== null && state.notice.place === place
@@ -42,7 +32,7 @@ function noticeAt(state: AutoActionViewState, place: string | null) {
     : null;
 }
 
-function SafetyBlock({
+export function SafetyBlock({
   state,
   actions,
   now,
@@ -217,11 +207,18 @@ export function AutoActionsPanel({
   state,
   actions,
   now,
+  showSafety = true,
+  title = AUTO_ACTION_LABELS.section,
 }: {
   readonly state: AutoActionViewState;
   readonly actions: AutoActionActions;
   // 画面の時計（経過と期限までの残りの基準）。
   readonly now: number;
+  // 安全停止の欄をこの欄の中に出すか。気づきのページは、止まっているときの帯をページのいちばん上に出すので、そのときは
+  // ここに出さない（ADR 0213 の決定 3）。
+  readonly showSafety?: boolean;
+  // 欄の見出し（気づきのページでは「Buddy がしたこと」）。
+  readonly title?: string;
 }) {
   const view = state.view;
   const fetch = view?.fetch ?? 'unavailable';
@@ -234,30 +231,28 @@ export function AutoActionsPanel({
   return (
     <Section
       id="auto-actions-heading"
-      title={AUTO_ACTION_LABELS.section}
+      title={title}
       action={
-        <Button
-          size="sm"
-          variant="ghost"
-          isDisabled={state.reading}
-          onPress={actions.refresh}
-        >
-          {state.reading
-            ? AUTO_ACTION_LABELS.reading
-            : AUTO_ACTION_LABELS.refresh}
-        </Button>
+        <FetchAction
+          fetch={fetch}
+          elapsed={fetchedText}
+          reading={state.reading}
+          onRefresh={actions.refresh}
+        />
       }
     >
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-        <StatusText line={FETCH_LINES[fetch] as StatusLine} />
-        {fetchedText === null ? null : (
-          <span className="tabular-nums">{`${AUTO_ACTION_LABELS.lastFetched} ${fetchedText}`}</span>
-        )}
-      </p>
+      <FetchWarning
+        fetch={fetch}
+        stale={FETCH_LABELS.stale}
+        unavailable={FETCH_LABELS.unavailable}
+        elapsed={fetchedText}
+      />
       {headNotice === null ? null : (
         <InlineNotice tone={headNotice.tone} text={headNotice.text} />
       )}
-      <SafetyBlock state={state} actions={actions} now={now} />
+      {showSafety ? (
+        <SafetyBlock state={state} actions={actions} now={now} />
+      ) : null}
       {view === null || view.fetch === 'unavailable' ? null : entries.length ===
         0 ? (
         <p className="text-sm text-muted">{AUTO_ACTION_LABELS.empty}</p>

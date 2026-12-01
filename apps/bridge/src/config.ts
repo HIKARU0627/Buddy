@@ -26,11 +26,36 @@ export interface BridgeConfig {
   readonly bridgeTokenHash: string | null;
   // Muse 向けの待ち受け。Tailscale のアドレスを明示する（ワイルドカードは serve が拒否する）。
   readonly listen: { readonly host: string; readonly port: number };
+  // Claude・Muse のコネクター（MCP と OAuth。ADR 0211）。既定では閉じる: publicBaseUrl（公開の基点の https の URL）を
+  // 設定したときだけ、connector.listen で待ち受ける。Muse 向けの REST（listen）とは別の待ち受けにし、公開の入口
+  // （Tailscale Funnel など）にはこちらだけを渡す。
+  readonly connector: {
+    readonly publicBaseUrl: string | null;
+    readonly listen: { readonly host: string; readonly port: number };
+  };
 }
 
 // 中枢の HTTPS の既定のポート（apps/core の DEFAULT_HTTPS_PORT と同じ値。値は設定で変えられる）。
 export const DEFAULT_HUB_PORT = 47_443;
 export const DEFAULT_LISTEN_PORT = 47_444;
+export const DEFAULT_CONNECTOR_PORT = 47_445;
+
+// 公開の基点の URL の検査（ADR 0211）。https で、パス・問い合わせ・断片・利用者の情報を持たない形だけを受ける。
+// 返すのは正規化した基点（末尾の / なし）。受けられなければ null。
+export function normalizePublicBaseUrl(value: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'https:') return null;
+  if (url.username !== '' || url.password !== '') return null;
+  if (url.search !== '' || url.hash !== '') return null;
+  if (url.pathname !== '/' && url.pathname !== '') return null;
+  if (url.hostname === '') return null;
+  return url.origin;
+}
 
 export function defaultConfigPath(
   env: Readonly<Record<string, string | undefined>> = process.env,
@@ -50,6 +75,10 @@ export function emptyConfig(): BridgeConfig {
     deviceToken: null,
     bridgeTokenHash: null,
     listen: { host: '127.0.0.1', port: DEFAULT_LISTEN_PORT },
+    connector: {
+      publicBaseUrl: null,
+      listen: { host: '127.0.0.1', port: DEFAULT_CONNECTOR_PORT },
+    },
   };
 }
 
@@ -105,6 +134,11 @@ export async function loadConfig(path: string): Promise<BridgeConfig | null> {
   const base = emptyConfig();
   const hub = isRecord(value['hub']) ? value['hub'] : {};
   const listen = isRecord(value['listen']) ? value['listen'] : {};
+  const connector = isRecord(value['connector']) ? value['connector'] : {};
+  const connectorListen = isRecord(connector['listen'])
+    ? connector['listen']
+    : {};
+  const rawBase = connector['publicBaseUrl'];
   return {
     version: 1,
     hub: {
@@ -120,6 +154,18 @@ export async function loadConfig(path: string): Promise<BridgeConfig | null> {
       host:
         typeof listen['host'] === 'string' ? listen['host'] : base.listen.host,
       port: portOf(listen['port'], base.listen.port),
+    },
+    connector: {
+      // 形の違う基点は「未設定」（閉じたまま）として読む。serve が理由を出す。
+      publicBaseUrl:
+        typeof rawBase === 'string' ? normalizePublicBaseUrl(rawBase) : null,
+      listen: {
+        host:
+          typeof connectorListen['host'] === 'string'
+            ? connectorListen['host']
+            : base.connector.listen.host,
+        port: portOf(connectorListen['port'], base.connector.listen.port),
+      },
     },
   };
 }

@@ -10,9 +10,9 @@
 //   島の小さい形に、記録しない間はいつも出す（従来の窓とキャンバス表示の両方）。面と文字は accent-soft の組（パネルの
 //   8 項目の記録しないの面と同じ。ADR 0024 の表に足して測る）。
 // - 入力欄の横の小さなメニュー（StorageModeMenu）と、記録しない間の入力欄の札（PrivateInputMark）・枠の色
-//   （PRIVATE_INPUT_FRAME_CLASS）: ADR 0213 の決定 4 の部品。2 段目で会話の入力欄に置き、入力欄の上の 3 択
-//   （StorageModeControl）をやめる。切り替えは本人の画面操作だけのまま（メニューを開いて選ぶ）。記録しないの印は、
-//   島の札と入力欄の札の 2 つにする。
+//   （PRIVATE_INPUT_FRAME_CLASS）: ADR 0213 の決定 4 の部品。2 段目で従来の窓の会話の入力欄の下の 1 行に置き、入力欄の上の
+//   3 択（StorageModeControl）は従来の窓では使わない（キャンバス表示の状態の層のパネルは 3 択のまま）。切り替えは本人の
+//   画面操作だけのまま（メニューを開いて選ぶ）。記録しないの印は、島の札と入力欄の札の 2 つにする。
 import { Button, Dropdown, Label } from '@heroui/react';
 import type { StorageMode } from '@buddy/contracts';
 import { STORAGE_MODE_CONTROL_LABELS } from '../labels.js';
@@ -109,8 +109,10 @@ export const STORAGE_MODE_MENU_LABELS = {
   menu: '保存モード',
 } as const;
 
-// 入力欄の横の小さなメニュー（ADR 0213 の決定 4）。押すと 3 つの保存モードを出し、選ぶと onChange（今の値を選んでも
-// 送らない）。表示は main の状態欄の通知で変わる（正本は中枢）。読めていない（hidden）間は出さない。
+// 入力欄の横の小さなメニュー（ADR 0213 の決定 4。2 段目で会話の入力欄の下に置いた）。押すと 3 つの保存モードを出し、選ぶと
+// onChange（今の値を選んでも送らない）。表示は main の状態欄の通知で変わる（正本は中枢）。読めていない（hidden）間は出さない。
+// ボタンは今の値（通常・継続相談）を文字で出す。記録しない間は、記録しないの印を島の札と入力欄の札（PrivateInputMark）の
+// 2 つにするため、ボタンには「保存モード」とだけ出す（読み上げの名前には今の値を入れる）。
 export function StorageModeMenu({
   view,
   onChange,
@@ -129,18 +131,25 @@ export function StorageModeMenu({
         aria-label={STORAGE_MODE_MENU_LABELS.trigger(current?.label ?? null)}
         isDisabled={isDisabled}
         data-storage-mode-menu={current?.mode ?? 'unknown'}
-        className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs ${
-          privateOn
-            ? 'border-accent-soft-foreground bg-accent-soft text-accent-soft-foreground'
-            : 'border-separator bg-surface text-foreground'
-        }`}
+        className="inline-flex h-8 items-center gap-1 rounded-full border border-separator bg-surface px-3 text-xs text-foreground"
       >
-        {privateOn ? (
-          <PrivacyIcon mark="private_mode" className="size-3.5" />
-        ) : null}
         <span aria-hidden="true">
-          {current?.label ?? STORAGE_MODE_CONTROL_LABELS.title}
+          {privateOn || current === null
+            ? STORAGE_MODE_CONTROL_LABELS.title
+            : current.label}
         </span>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="size-3.5 shrink-0 text-muted"
+        >
+          <path d="M4 9.75 8 5.75 12 9.75" />
+        </svg>
       </Dropdown.Trigger>
       <Dropdown.Popover placement="top start">
         <Dropdown.Menu

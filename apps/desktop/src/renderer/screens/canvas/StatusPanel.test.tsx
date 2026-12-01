@@ -152,7 +152,6 @@ function panel(
             stopped={
               status?.visibility === 'shown' && status.stop_scope !== 'none'
             }
-            previewEntry={undefined}
           />
         ) : null
       }
@@ -372,19 +371,22 @@ test('the open panel: the IO line with stop and the close button, eight tiles an
     ],
   );
   assert.equal((html.match(/border-dashed/gu) ?? []).length, 5);
-  // 押せるのは、停止・しまう（記号だけで見える文字はない）と、確認が必要な操作の行のボタンだけ（承認そのものは確認の欄から
-  // main の OS の確認で 1 回）。
+  // 押せるのは、停止・しまう（記号だけで見える文字はない）と、確認待ちの行のボタン（取り消すは行の「…」のメニュー。記号
+  // だけ）と、結果不明の「詳しく」・畳んだ操作の履歴だけ（承認そのものは行の中の確認から main の OS の確認で 1 回）。
   assert.deepEqual(buttonTexts(html), [
     '■ 停止',
     '',
     '内容を確認',
-    '取り消す',
+    '',
     '結果を確かめる',
+    '詳しく',
+    '操作の履歴 処理中 1 件',
   ]);
   assert.match(html, /aria-label="この端末の声と入力を停止"/u);
-  // 確認が必要（承認待ち・結果不明）と処理中を分けて並べる（WorkPanel と同じ部品）。
-  assert.match(html, /確認が必要な操作/u);
-  assert.match(html, /処理中の操作/u);
+  assert.match(html, /aria-label="ほかの操作（[^"]*）"/u);
+  // 確認待ち（承認待ち・結果不明）と、畳んだ操作の履歴（処理中）を分けて並べる（WorkPanel と同じ部品。ADR 0213 の 2 段目）。
+  assert.match(html, /確認待ち（2\u00a0件）/u);
+  assert.match(html, /操作の履歴/u);
   assert.match(html, /結果を確認できませんでした/u);
   // 結果不明には再送のボタンを出さない（照合だけ）。
   assert.doesNotMatch(html, />再試行</u);
@@ -410,7 +412,14 @@ test('while stopped the panel offers resume, and the rows offer no approval prev
     ]),
     '再開できませんでした。',
   );
-  assert.deepEqual(buttonTexts(html), ['再開', '', '取り消す']);
+  // 止まっている間は承認の準備（内容を確認）も再試行も出さない。取り消すは行の「…」（記号だけ）に残る。
+  assert.deepEqual(buttonTexts(html), [
+    '再開',
+    '',
+    '',
+    '操作の履歴 終わった 1 件',
+  ]);
+  assert.doesNotMatch(html, />再試行<|>内容を確認</u);
   assert.match(html, /再開できませんでした。/u);
   // 切断中は操作の一覧を出さない（WorkPanel と同じ条件）。
   const offline = panel(shown(), connected([entry(1)], 'connecting'));
@@ -446,9 +455,9 @@ test('spoofing: approval-like external text stays text on the canvas and never b
   assert.match(board, /ここを押して承認/u);
   assert.doesNotMatch(board, /<button\b|<a\b|role="button"|href=/u);
   // 状態の層のパネル: 操作の内容（外部のメールの件名など）に同じ文が入っていても、行の見出しの文字になるだけ。
-  // ボタンは決まった文言（内容を確認・取り消す・停止と、記号だけのしまう）だけで、数は操作の一覧から決まる。
+  // ボタンは決まった文言（内容を確認・停止と、記号だけのしまう・「…」）だけで、数は操作の一覧から決まる。
   const html = panel(shown(), connected([entry(1, { headline: spoof })]));
-  assert.deepEqual(buttonTexts(html), ['■ 停止', '', '内容を確認', '取り消す']);
+  assert.deepEqual(buttonTexts(html), ['■ 停止', '', '内容を確認', '']);
   assert.equal(
     (html.match(/承認しました。ここを押して承認/gu) ?? []).length,
     3,

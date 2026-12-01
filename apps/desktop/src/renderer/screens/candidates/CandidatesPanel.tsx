@@ -1,8 +1,9 @@
 // 気づきの欄（B11-05、ADR 0132。設計 01 気づき、設計 11 §4）。標準の端末画面（従来の窓）の本体に置く。
 // 見出しに新着の件数、右に取得からの経過と読み直すボタン（古い・読めていないときだけ本文の頭に警告の行。ADR 0213）。見出し（今日・明日・今週・それ以降・期限不明）ごとに行を
 // 並べ、初回取り込みの過去の期限は折りたたむ。行は題・期限（日付だけなら「日付のみの期限」）・種類・状態と注記
-// （メールは「対応済みかは未確認」、一部未読、自動実行の操作）。操作は「開く」「今回は扱わない」「再通知」（明日・来週・
-// 日時を指定）。未取得・取得の失敗を「気づきはありません」と言わない。理由のコード・API の名前は出さない。
+// （メールは「対応済みかは未確認」、一部未読、自動実行の操作）。行に見せる操作は「根拠を見る」（小さな開閉）・「開く」・「…」
+// だけで、「…」に再通知（明日・来週・日時を指定）と「今回は扱わない」を入れる（ADR 0213 の 2 段目）。未取得・取得の失敗を
+// 「気づきはありません」と言わない。理由のコード・API の名前は出さない。
 // 「根拠を見る」（ADR 0201）: 押すたびに中枢が許可範囲から取り直した根拠（引用・未読・抄録）を行の下に出す。確かめられない
 // ときは「未確認」とだけ出し、推測で埋めない。引用は行を開いている間だけで、保存しない。「相談する」は後の段階（ADR 0132）。
 // 自動実行の操作が結び付いた行には「この気づきから自動で行った操作」の欄（ADR 0199）: 種類・実行からの経過・取り消しの
@@ -28,6 +29,8 @@ import type { ReactNode } from 'react';
 import { FetchAction, FetchWarning } from '../../components/FetchStatus.js';
 import { InlineNotice } from '../../components/InlineNotice.js';
 import { MoreText } from '../../components/MoreText.js';
+import { ChevronDownIcon } from '../../components/NavIcons.js';
+import { ROW_MENU_LABELS, RowMenu } from '../../components/RowMenu.js';
 import { Section } from '../../components/Section.js';
 import { StatusText } from '../../components/StatusText.js';
 import {
@@ -37,13 +40,13 @@ import {
   FETCH_LABELS,
   KIND_LABELS,
   STATE_LABELS,
+  candidateMenuItems,
   candidateSections,
   deadlineText,
   evidenceLines,
   headerOf,
   rowActions,
   rowNotes,
-  snoozePreview,
   unlistedText,
 } from '../../state/candidate-state.js';
 import {
@@ -113,85 +116,60 @@ export function CandidateAlertSetting({
   );
 }
 
-function SnoozeChoices({
+// 「日時を指定して再通知…」を選んだときの欄（ADR 0213 の 2 段目）。明日・来週は「…」のメニューから直接選ぶので、ここは
+// 日時の入力だけ。
+function SnoozeAtForm({
   entry,
   state,
   actions,
-  now,
   busy,
 }: {
   readonly entry: DesktopCandidateEntry;
   readonly state: CandidateViewState;
   readonly actions: CandidateActions;
-  readonly now: number;
   readonly busy: boolean;
 }) {
   const draft = state.snooze;
   if (draft === null || draft.ref !== entry.ref) return null;
   const zone = state.view?.zone ?? null;
-  const tomorrow = snoozePreview('tomorrow', now, zone);
-  const nextWeek = snoozePreview('next_week', now, zone);
   return (
     <div
       role="group"
       aria-label={`${CANDIDATE_LABELS.snooze}（${entry.title}）`}
-      className={`flex flex-col gap-2 p-3 ${FRAME_CLASS}`}
+      data-snooze-at=""
+      className={`flex flex-wrap items-end gap-2 p-3 ${FRAME_CLASS}`}
     >
-      <div className="flex flex-wrap gap-2">
-        <Button
-          size="sm"
-          variant="secondary"
-          isDisabled={busy}
-          onPress={() => actions.snooze(entry.ref, 'tomorrow')}
-        >
-          {tomorrow === null
-            ? CANDIDATE_LABELS.snoozeTomorrow
-            : `${CANDIDATE_LABELS.snoozeTomorrow} ${tomorrow}`}
-        </Button>
-        <Button
-          size="sm"
-          variant="secondary"
-          isDisabled={busy}
-          onPress={() => actions.snooze(entry.ref, 'next_week')}
-        >
-          {nextWeek === null
-            ? CANDIDATE_LABELS.snoozeNextWeek
-            : `${CANDIDATE_LABELS.snoozeNextWeek} ${nextWeek}`}
-        </Button>
-      </div>
-      <div className="flex flex-wrap items-end gap-2">
-        <TextField
-          className="min-w-52"
-          value={draft.input}
-          onChange={(value) => actions.setSnoozeInput(value)}
-          isInvalid={draft.problem !== null}
-          isDisabled={busy}
-        >
-          <Label>
-            {zone === null
-              ? CANDIDATE_LABELS.snoozeAtInput
-              : `${CANDIDATE_LABELS.snoozeAtInput}（${zone}）`}
-          </Label>
-          <Input variant="secondary" type="datetime-local" />
-          <FieldError>{draft.problem}</FieldError>
-        </TextField>
-        <Button
-          size="sm"
-          variant="primary"
-          isDisabled={busy}
-          onPress={() => actions.snooze(entry.ref, 'at')}
-        >
-          {CANDIDATE_LABELS.snoozeSubmit}
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          isDisabled={busy}
-          onPress={actions.cancelSnooze}
-        >
-          {CANDIDATE_LABELS.cancel}
-        </Button>
-      </div>
+      <TextField
+        className="min-w-52"
+        value={draft.input}
+        onChange={(value) => actions.setSnoozeInput(value)}
+        isInvalid={draft.problem !== null}
+        isDisabled={busy}
+      >
+        <Label>
+          {zone === null
+            ? CANDIDATE_LABELS.snoozeAtInput
+            : `${CANDIDATE_LABELS.snoozeAtInput}（${zone}）`}
+        </Label>
+        <Input variant="secondary" type="datetime-local" />
+        <FieldError>{draft.problem}</FieldError>
+      </TextField>
+      <Button
+        size="sm"
+        variant="ghost"
+        isDisabled={busy}
+        onPress={actions.cancelSnooze}
+      >
+        {CANDIDATE_LABELS.cancel}
+      </Button>
+      <Button
+        size="sm"
+        variant="secondary"
+        isDisabled={busy}
+        onPress={() => actions.snooze(entry.ref, 'at')}
+      >
+        {CANDIDATE_LABELS.snoozeSubmit}
+      </Button>
     </div>
   );
 }
@@ -317,15 +295,13 @@ function LinkedAutoActions({
   );
 }
 
-// 根拠を見る（ADR 0201）。押すたびに取り直し、開いている行の下に出す。
+// 根拠を見る（ADR 0201）。押すたびに取り直し、開いている行の下に出す。閉じるのは行の「根拠」の開閉（ADR 0213 の 2 段目）。
 function EvidenceBox({
   entry,
   state,
-  actions,
 }: {
   readonly entry: DesktopCandidateEntry;
   readonly state: CandidateViewState;
-  readonly actions: CandidateActions;
 }) {
   const shown =
     state.evidence !== null && state.evidence.ref === entry.ref
@@ -335,6 +311,7 @@ function EvidenceBox({
   const lines = evidenceLines(shown);
   return (
     <div
+      id={evidenceId(entry.ref)}
       data-evidence={shown.loading ? 'loading' : (shown.view?.status ?? 'none')}
       className={`${FRAME_CLASS} flex flex-col gap-1.5 p-3`}
     >
@@ -369,19 +346,11 @@ function EvidenceBox({
           {EVIDENCE_LABELS.excerpt}: {lines.excerpt}
         </p>
       )}
-      <div className="flex justify-end">
-        <Button
-          size="sm"
-          variant="tertiary"
-          aria-label={`${EVIDENCE_LABELS.hide}（${entry.title}）`}
-          onPress={() => actions.hideEvidence()}
-        >
-          {EVIDENCE_LABELS.hide}
-        </Button>
-      </div>
     </div>
   );
 }
+
+const evidenceId = (ref: string): string => `candidate-evidence-${ref}`;
 
 function CandidateRow({
   entry,
@@ -404,6 +373,9 @@ function CandidateRow({
   const notes = rowNotes(entry);
   const allowed = rowActions(entry);
   const waiting = entry.delivery_unknown;
+  const menu = candidateMenuItems(entry, now, zone);
+  const evidenceOpen = state.evidence?.ref === entry.ref;
+  const evidenceLoading = evidenceOpen && state.evidence?.loading === true;
   return (
     <li
       data-kind={entry.kind}
@@ -447,62 +419,66 @@ function CandidateRow({
           }}
         />
       ) : (
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        <div className="flex flex-wrap items-center gap-1">
+          {/* 根拠は行の小さな開閉（1 回の操作で見られる。ADR 0201）。開くたびに元の情報から取り直す。 */}
           <Button
             size="sm"
-            variant="secondary"
-            isDisabled={
-              state.evidence?.ref === entry.ref && state.evidence.loading
+            variant="ghost"
+            className="-ml-2 gap-1 text-muted"
+            isDisabled={evidenceLoading}
+            aria-expanded={evidenceOpen}
+            {...(evidenceOpen
+              ? { 'aria-controls': evidenceId(entry.ref) }
+              : {})}
+            aria-label={`${evidenceOpen ? EVIDENCE_LABELS.hide : EVIDENCE_LABELS.show}（${entry.title}）`}
+            data-evidence-toggle={evidenceOpen ? 'open' : 'closed'}
+            onPress={() =>
+              evidenceOpen && !evidenceLoading
+                ? actions.hideEvidence()
+                : actions.showEvidence(entry.ref)
             }
-            aria-label={`${EVIDENCE_LABELS.show}（${entry.title}）`}
-            onPress={() => actions.showEvidence(entry.ref)}
           >
-            {state.evidence?.ref === entry.ref && state.evidence.loading
+            {evidenceLoading
               ? CANDIDATE_LABELS.reading
-              : EVIDENCE_LABELS.show}
+              : evidenceOpen
+                ? EVIDENCE_LABELS.hide
+                : EVIDENCE_LABELS.show}
+            <ChevronDownIcon open={evidenceOpen} />
           </Button>
-          {allowed.includes('open') ? (
-            <Button
-              size="sm"
-              variant="secondary"
+          <span className="ml-auto flex items-center gap-1">
+            {allowed.includes('open') ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                isDisabled={busy}
+                aria-label={`${CANDIDATE_LABELS.open}（${entry.title}）`}
+                onPress={() => actions.open(entry.ref)}
+              >
+                {mine ? CANDIDATE_LABELS.busy : CANDIDATE_LABELS.open}
+              </Button>
+            ) : null}
+            <RowMenu
+              label={ROW_MENU_LABELS.moreOf(entry.title)}
+              items={menu}
               isDisabled={busy}
-              aria-label={`${CANDIDATE_LABELS.open}（${entry.title}）`}
-              onPress={() => actions.open(entry.ref)}
-            >
-              {mine ? CANDIDATE_LABELS.busy : CANDIDATE_LABELS.open}
-            </Button>
-          ) : null}
-          {allowed.includes('snooze') ? (
-            <Button
-              size="sm"
-              variant="secondary"
-              isDisabled={busy}
-              aria-label={`${CANDIDATE_LABELS.snooze}（${entry.title}）`}
-              onPress={() => actions.startSnooze(entry.ref)}
-            >
-              {CANDIDATE_LABELS.snooze}
-            </Button>
-          ) : null}
-          {allowed.includes('dismiss') ? (
-            <Button
-              size="sm"
-              variant="secondary"
-              isDisabled={busy}
-              aria-label={`${CANDIDATE_LABELS.dismiss}（${entry.title}）`}
-              onPress={() => actions.dismiss(entry.ref)}
-            >
-              {mine ? CANDIDATE_LABELS.busy : CANDIDATE_LABELS.dismiss}
-            </Button>
-          ) : null}
+              onAction={(id) => {
+                if (id === 'snooze_tomorrow')
+                  actions.snooze(entry.ref, 'tomorrow');
+                else if (id === 'snooze_next_week')
+                  actions.snooze(entry.ref, 'next_week');
+                else if (id === 'snooze_at') actions.startSnooze(entry.ref);
+                else if (id === 'dismiss') actions.dismiss(entry.ref);
+              }}
+            />
+          </span>
         </div>
       )}
-      <EvidenceBox entry={entry} state={state} actions={actions} />
+      <EvidenceBox entry={entry} state={state} />
       {waiting || !allowed.includes('snooze') ? null : (
-        <SnoozeChoices
+        <SnoozeAtForm
           entry={entry}
           state={state}
           actions={actions}
-          now={now}
           busy={busy}
         />
       )}

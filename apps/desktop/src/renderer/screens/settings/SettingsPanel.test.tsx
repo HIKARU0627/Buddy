@@ -265,7 +265,7 @@ const statusWith = (
   safety_stopped: false,
 });
 
-test('the storage mode menu (for stage 2) names the current mode and shows the private mark only while private', () => {
+test('the storage mode menu names the current mode; while private it says only "保存モード" so the mark is not repeated (stage 2)', () => {
   const normal = render(
     <StorageModeMenu
       view={storageModeControlView(statusWith('normal'))}
@@ -282,7 +282,11 @@ test('the storage mode menu (for stage 2) names the current mode and shows the p
     />,
   );
   assert.match(privateMode, /data-storage-mode-menu="private"/u);
-  assert.match(privateMode, /bg-accent-soft/u);
+  assert.match(privateMode, /aria-label="保存モード: 記録しない（変える）"/u);
+  // 記録しないの印は島の札と入力欄の札の 2 つ（ADR 0213 の 2 段目）。メニューのボタンは札の形にせず、文字は「保存モード」。
+  assert.doesNotMatch(privateMode, /bg-accent-soft|data-private-mark/u);
+  assert.match(privateMode, /<span aria-hidden="true">保存モード<\/span>/u);
+  assert.match(normal, /<span aria-hidden="true">通常（7\u00a0日）<\/span>/u);
   // 読めていない（ロック中など）間は出さない。
   assert.equal(
     render(

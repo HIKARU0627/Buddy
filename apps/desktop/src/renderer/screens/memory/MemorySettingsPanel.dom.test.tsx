@@ -156,7 +156,7 @@ test('ADR 0191: the default is nothing allowed; checking a kind sends every allo
     assert.match(text(), /今は何も選んでいないので、記憶は保存しません。/u);
     assert.match(
       text(),
-      /選ぶのをやめても、保存済みの記憶は消えません。忘れるときは、記憶のページの「記憶と忘却」の欄を使います。/u,
+      /選ぶのをやめても、保存済みの記憶は消えません。忘れるときは、記憶のページで記憶の「忘れる…」を使います。/u,
     );
     assert.deepEqual(rowTexts(screen.container), [
       '好み好きなもの・苦手なもの・返事の長さなど',

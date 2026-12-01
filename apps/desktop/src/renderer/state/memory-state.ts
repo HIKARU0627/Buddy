@@ -32,42 +32,45 @@ const count = (n: number): string => `${n}${NB}件`;
 // --- 文言 ---
 
 export const MEMORY_LABELS = {
-  section: '記憶と忘却',
+  section: '記憶',
   refresh: '読み直す',
   reading: '読み込んでいます…',
   lastFetched: '最終取得',
   listTitle: '記憶の一覧',
-  planTitle: '忘却の計画',
-  bandTitle: '忘却の確認',
+  planTitle: 'この記憶を忘れる計画',
+  resultTitle: '忘れた結果',
+  bandTitle: '忘れる前の確認',
   empty: '保存している記憶はありません。',
-  makePlan: '忘却の計画を作る',
+  // 行のボタン（押すと計画を作って出す。まだ何も消えない）。ADR 0213 の 2 段目で「忘却の計画を作る」から改めた。
+  makePlan: '忘れる…',
   planning: '計画を作っています…',
-  removed: '消える物',
-  directives: '消える指示',
-  kept: '残る物',
+  removed: '消えるもの',
+  directives: 'この記憶から作った指示',
+  kept: '記録として残るもの',
   execute: '忘れる（確認へ）',
   executing: '忘れています…',
-  dismiss: '計画をしまう',
+  dismiss: 'やめる',
   reviewPending: '見直し待ち',
-  planNone:
-    '左の一覧で記憶を選び、「忘却の計画を作る」を押すと、ここに消える物と残る物が出ます。計画を作っても、まだ何も消えません。',
-  noDirectives: '消える指示はありません。',
+  // 計画を出しているときの頭の 1 文（計画を作っても、まだ何も消えない）。
+  planLead: '計画を作っただけでは、まだ何も消えていません。',
+  noDirectives: 'この記憶から作った指示はありません。',
   directivesLead:
     'この記憶の元の発言から作った、本人の指示です。忘れると、これらの指示も消えます。',
   directiveUnreadable: '本文を読めない指示',
   directiveUnreadableBody:
     '本体がこの指示の本文を開けませんでした。忘れると、この指示も一緒に消えます。',
-  noKept: '残る物はありません。',
+  noKept: '記録として残るものはありません。',
   truncated: '記憶が多いため、新しい順に 1000 件だけを出しています。',
   closed:
-    '忘却はまだ使えません。本体で忘却の受付が開くまで、記憶を見ることだけができます。',
+    '記憶を忘れる操作はまだ使えません。本体で受付が開くまで、記憶を見ることだけができます。',
   unavailable:
-    '本体が今は忘却を受け付けていません。何も消していません。時間をおいて「読み直す」を押してください。',
+    '本体が今は忘れる操作を受け付けていません。何も消していません。時間をおいて「読み直す」を押してください。',
   forgotten: '記憶を忘れました。',
   unknownTitle: '消えたかもしれません',
   unknownBody:
-    '忘却の結果を確かめられませんでした。自動では送り直しません。「読み直す」で、記憶が一覧に残っているかを確かめてください。',
-  expired: '計画の期限が過ぎました。「忘却の計画を作る」で作り直してください。',
+    '忘れた結果を確かめられませんでした。自動では送り直しません。「読み直す」で、記憶が一覧に残っているかを確かめてください。',
+  expired:
+    '計画の期限が過ぎました。記憶の「忘れる…」を押して作り直してください。',
 } as const;
 
 // 保存してよい記憶の種類の欄（ADR 0191）。
@@ -76,10 +79,10 @@ export const MEMORY_SETTINGS_LABELS = {
   lead: 'ここで選んだ種類だけを、記憶として保存します。「〇〇を覚えて」と頼んだときも、選んでいない種類は保存しません。',
   none: '今は何も選んでいないので、記憶は保存しません。',
   some: (n: number) => `今は${NB}${n}${NB}種類を保存します。`,
-  keep: '選ぶのをやめても、保存済みの記憶は消えません。忘れるときは、記憶のページの「記憶と忘却」の欄を使います。',
+  keep: '選ぶのをやめても、保存済みの記憶は消えません。忘れるときは、記憶のページで記憶の「忘れる…」を使います。',
   changing: '変えています…',
   unread:
-    '保存してよい記憶の種類を、まだ本体から読めていません。記憶のページの「記憶と忘却」の欄で読み直してください。',
+    '保存してよい記憶の種類を、まだ本体から読めていません。記憶のページで読み直してください。',
   listLabel: '保存してよい記憶の種類',
 } as const;
 
@@ -239,7 +242,7 @@ export function keptLines(plan: DesktopForgetPlanView): string[] {
 export function bandSummary(plan: DesktopForgetPlanView): string {
   const memories =
     plan.removed.memory_refs.length + plan.removed.unlisted_memory_count;
-  return `消える物 合計${NB}${count(removedTotal(plan))}（記憶${NB}${count(memories)}・指示${NB}${count(plan.removed.directives.length)}）`;
+  return `消えるもの 合計${NB}${count(removedTotal(plan))}（記憶${NB}${count(memories)}・指示${NB}${count(plan.removed.directives.length)}）`;
 }
 
 // 計画の時点の忘却の記録の数（台帳の世代。画面では「世代」と言わない）。
@@ -325,7 +328,7 @@ function settingsFailureText(reason: RejectReason): string {
     case 'outcome_unknown':
       return '設定を変えられたか確かめられませんでした。自動では送り直しません。今の設定を読み直しているので、表示を確かめてください。';
     case 'entry_not_found':
-      return '今の設定を読めていないため、変えられません。「記憶と忘却」の欄の「読み直す」を押してください。';
+      return '今の設定を読めていないため、変えられません。記憶のページの「読み直す」を押してください。';
     case 'confirmation_pending':
       return '前の変更を送っています。終わってから、もう一度選んでください。';
     case 'core_rejected':
@@ -345,13 +348,13 @@ export function memoryFailureText(kind: Kind, reason: RejectReason): string {
     case 'preview_stale':
       return kind === 'plan'
         ? 'この記憶はもう一覧にありません。一覧を読み直したので、今の記憶を確かめてください。'
-        : '計画の後に、記憶か忘却の記録が変わりました。何も消していません。「忘却の計画を作る」で作り直して、もう一度確かめてください。';
+        : '計画の後に記憶が変わったため、何も消していません。記憶の「忘れる…」で計画を作り直し、もう一度確かめてください。';
     case 'outcome_unknown':
       return kind === 'execute'
         ? MEMORY_LABELS.unknownBody
-        : '計画を受け取れませんでした。計画を作るだけでは何も消えません。もう一度「忘却の計画を作る」を押してください。';
+        : '計画を受け取れませんでした。計画を作るだけでは何も消えません。もう一度「忘れる…」を押してください。';
     case 'confirmation_declined':
-      return '忘却をやめました。何も消していません。';
+      return '忘れるのをやめました。何も消していません。';
     case 'confirmation_pending':
       return '別の確認を表示しています。その確認を閉じてから、もう一度押してください。';
     case 'entry_not_found':

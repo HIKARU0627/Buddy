@@ -201,8 +201,8 @@ export interface EdgeTrayEntry {
   readonly enabled: boolean;
 }
 
-// トレイに足す項目（ADR 0212）。Edge 表示を開く・閉じると、iCUE のウィジェットの口を開く・トークンを作り直す・閉じる。
-// 横長の画面が見つからないときは、押せない項目で理由を出す（主の画面には開かない）。ウィジェットの口が使えない（待ち受け
+// トレイに足す項目（ADR 0212）。Edge 表示を開く・閉じると、iCUE のウィジェットとの接続を開く・トークンを作り直す・閉じる。
+// 横長の画面が見つからないときは、押せない項目で理由を出す（主の画面には開かない）。ウィジェットとの接続が使えない（待ち受け
 // られなかった）ときも、押せない項目で出す。
 export function edgeTrayEntries(input: {
   readonly edgeFound: boolean;
@@ -223,7 +223,7 @@ export function edgeTrayEntries(input: {
       ? [
           {
             action: 'widget_open',
-            label: 'iCUE のウィジェットの口を開く…',
+            label: 'iCUE のウィジェットとの接続を開く…',
             enabled: true,
           },
         ]
@@ -232,7 +232,7 @@ export function edgeTrayEntries(input: {
             ? [
                 {
                   action: null,
-                  label: '⚠ iCUE のウィジェットの口を開けませんでした',
+                  label: '⚠ iCUE のウィジェットとの接続を開けませんでした',
                   enabled: false,
                 },
               ]
@@ -244,7 +244,7 @@ export function edgeTrayEntries(input: {
           },
           {
             action: 'widget_close',
-            label: 'iCUE のウィジェットの口を閉じる',
+            label: 'iCUE のウィジェットとの接続を閉じる',
             enabled: true,
           },
         ];

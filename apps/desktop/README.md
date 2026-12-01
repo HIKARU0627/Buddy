@@ -30,11 +30,11 @@ pnpm --filter @buddy/desktop dev
 
 ### XENEON EDGE（Edge 表示と iCUE のウィジェット）
 
-横長のタッチ画面（Corsair XENEON EDGE、2560 × 720）を 2 枚目の画面にしているときは、トレイの「Edge に表示」で、その画面いっぱいにタッチで操作するダッシュボード（役割 `edge` の窓。時刻と状態・気づき・今月の家計簿・保存モードと停止）を開けます（自動では開かない。開いた画面を userData の `edge-display.json` に覚える）。iCUE の画面として使うときは、`xeneon-widget/` のウィジェットを iCUE に取り込み、トレイの「iCUE のウィジェットの口を開く…」で見せたトークンを設定欄に貼ります。口は 127.0.0.1:47815 だけで待ち受ける読み取り専用の口で、既定は閉じています（`src/main/edge-widget-server.ts`。トークンは SHA-256 だけを `edge-widget.json` に保存）。手順は [docs/ui/xeneon-edge.md](../../docs/ui/xeneon-edge.md)、決めたことは [ADR 0212](../../docs/adr/0212-xeneon-edge-dashboard-and-icue-widget.md) です。実機での確認は未実施です。
+横長のタッチ画面（Corsair XENEON EDGE、2560 × 720）を 2 枚目の画面にしているときは、トレイの「Edge に表示」で、その画面いっぱいにタッチで操作するダッシュボード（役割 `edge` の窓。時刻と状態・気づき・今月の家計簿・保存モードと停止）を開けます（自動では開かない。開いた画面を userData の `edge-display.json` に覚える）。iCUE の画面として使うときは、`xeneon-widget/` のウィジェットを iCUE に取り込み、トレイの「iCUE のウィジェットとの接続を開く…」で見せたトークンを設定欄に貼ります。口は 127.0.0.1:47815 だけで待ち受ける読み取り専用の口で、既定は閉じています（`src/main/edge-widget-server.ts`。トークンは SHA-256 だけを `edge-widget.json` に保存）。手順は [docs/ui/xeneon-edge.md](../../docs/ui/xeneon-edge.md)、決めたことは [ADR 0212](../../docs/adr/0212-xeneon-edge-dashboard-and-icue-widget.md) です。実機での確認は未実施です。
 
 ### 状態と停止の層（UI-04）
 
-同じフラグのとき、端のつまみ（入出力の記号・確認が必要な操作の数・専用の記号 3 つ）を押すか ⌘⌥⇧P（Windows は Ctrl+Alt+Shift+P）で、main が状態の層の窓を画面の右の端から広げてパネルを出します（`desktop.status_panel`。`src/main/status-panel.ts`）。パネルには、入出力と停止・再開、ADR 0014 の 8 項目、確認が必要な操作の一覧と確認の欄（従来の窓の WorkPanel と同じ部品）を出します。Esc・つまみ・外へのクリックでしまいます。承認・取消・再試行・照合は、パネルの窓を親にした OS の確認ダイアログで 1 回行います。⌘⌥⇧X（Windows は Ctrl+Alt+Shift+X）は全体の停止で、トレイの「入出力を停止」と同じ処理です。これは既定の従来の窓（配布版を含む）でも登録し、登録できなければトレイの停止の項目と停止のボタンの横に ⚠ を出します（`src/main/global-shortcuts.ts`。従来の窓では、登録できたときのキーは停止のボタンのツールチップに出す。ADR 0213）。試した範囲は [docs/ui/status-layer.md](../../docs/ui/status-layer.md) です。
+同じフラグのとき、端のつまみ（入出力の記号・確認が必要な操作の数・専用の記号 3 つ）を押すか ⌘⌥⇧P（Windows は Ctrl+Alt+Shift+P）で、main が状態の層の窓を画面の右の端から広げてパネルを出します（`desktop.status_panel`。`src/main/status-panel.ts`）。パネルには、入出力と停止・再開、ADR 0014 の 8 項目、確認が必要な操作の一覧と確認の欄（従来の窓の WorkPanel と同じ部品）を出します。Esc・つまみ・外へのクリックでしまいます。承認・取消・再試行・照合は、パネルの窓を親にした OS の確認ダイアログで 1 回行います。⌘⌥⇧X（Windows は Ctrl+Alt+Shift+X）は全体の停止で、トレイの「この端末の声と入力を停止」と同じ処理です。これは既定の従来の窓（配布版を含む）でも登録し、登録できなければトレイの停止の項目と停止のボタンの横に ⚠ を出します（`src/main/global-shortcuts.ts`。従来の窓では、登録できたときのキーは停止のボタンのツールチップに出す。ADR 0213）。試した範囲は [docs/ui/status-layer.md](../../docs/ui/status-layer.md) です。
 
 ### 部品のカタログ（UI-07）
 

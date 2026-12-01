@@ -91,7 +91,7 @@
       return {
         kind: 'notice',
         tone: 'warning',
-        text: 'iCUE のこのウィジェットの設定欄「Buddy のトークン」に、Buddy のトレイの「iCUE のウィジェットの口を開く…」で表示したトークンを貼ってください。',
+        text: 'iCUE のこのウィジェットの設定欄「Buddy のトークン」に、Buddy のトレイの「iCUE のウィジェットとの接続を開く…」で表示したトークンを貼ってください。',
       };
     if (fault === 'token')
       return {
@@ -103,7 +103,7 @@
       return {
         kind: 'notice',
         tone: 'warning',
-        text: 'Buddy に届きません。この PC で Buddy が起動していて、トレイでウィジェットの口を開いているか確かめてください。',
+        text: 'Buddy に届きません。この PC で Buddy が起動していて、トレイでウィジェットとの接続を開いているか確かめてください。',
       };
     if (fault === 'rate_limited')
       return {

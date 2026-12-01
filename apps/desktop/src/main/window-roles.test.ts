@@ -384,7 +384,10 @@ test('the canvas description notification goes to the canvas window only, and on
 test('each role admits only its own channels; the rest are untrusted senders', () => {
   const registry = threeWindows();
   registry.register(14, 'island', { name: 'island' });
-  const allowed: Record<Exclude<UiWindowRole, 'legacy'>, readonly string[]> = {
+  const allowed: Record<
+    Exclude<UiWindowRole, 'legacy' | 'edge'>,
+    readonly string[]
+  > = {
     canvas: ['desktop.get_state', USER_OP, CONTENT],
     input: ['desktop.get_state', 'desktop.turn_submit', SUMMON],
     status: ALL_CHANNELS.filter(

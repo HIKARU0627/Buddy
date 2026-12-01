@@ -4,6 +4,7 @@
 //   buddy-bridge pair --code <8桁>    中枢の画面で始めたペアリングへ申請し、承認されたら端末トークンを保存する
 //   buddy-bridge serve                Muse 向けの窓口を開く
 //   buddy-bridge status               設定の状態と中枢への到達性を出す（トークンは出さない）
+//   buddy-bridge connector ...        Claude・Muse のコネクター（MCP と OAuth。ADR 0211）の設定・接続コード・許可の管理
 //
 // トークン類は、init が表示する Muse 向けトークンだけを例外として、画面・ログに出さない。
 
@@ -16,6 +17,7 @@ import {
   createHomeFingerprintCollector,
   createNodeCommandRunner,
 } from '@buddy/platform/home-fingerprint';
+import { createBridgeActions } from './actions.js';
 import type { BridgeConfig } from './config.js';
 import {
   bridgeTokenHash,
@@ -23,8 +25,15 @@ import {
   emptyConfig,
   generateBridgeToken,
   loadConfig,
+  normalizePublicBaseUrl,
   saveConfig,
 } from './config.js';
+import { createConnectorServer } from './connector-server.js';
+import {
+  connectorStatePath,
+  createFileConnectorStore,
+} from './connector-store.js';
+import { issueConnectCode, revokeGrants } from './oauth.js';
 import { createCoreClient } from './core-client.js';
 import type { CoreClient } from './core-client.js';
 import { createHttpsCoreTransport } from './core-transport.js';
@@ -39,6 +48,11 @@ const USAGE = `使い方:
   buddy-bridge pair --code <8桁>    中枢へ端末として登録する（中枢の画面で開始と承認が要る）
   buddy-bridge serve                Muse 向けの窓口を開く
   buddy-bridge status               設定と中枢への到達性を出す
+  buddy-bridge connector url <https://…>   コネクターの公開の基点を設定する（設定すると serve が MCP を開く）
+  buddy-bridge connector off               コネクターを閉じる（公開の基点を消す。許可は残る）
+  buddy-bridge connector code              許可の画面で入れる接続コードを作る（10 分・1 回限り）
+  buddy-bridge connector list              接続したクライアントと許可の一覧
+  buddy-bridge connector revoke <許可の ID> | --all   許可を失効させる
 環境変数: BUDDY_BRIDGE_CONFIG（設定ファイルの場所）`;
 
 const devicePlatform = (
@@ -188,39 +202,189 @@ async function serve(path: string): Promise<number> {
     );
     return 1;
   }
-  if (
-    config.listen.host === '0.0.0.0' ||
-    config.listen.host === '::' ||
-    config.listen.host === ''
-  ) {
+  if (isWildcard(config.listen.host)) {
     console.error(
       'listen.host がワイルドカードです。Tailscale のアドレスを明示してください（LAN 全体へ開かないため）。',
     );
     return 1;
   }
+  const connectorBase = config.connector.publicBaseUrl;
+  if (connectorBase !== null && isWildcard(config.connector.listen.host)) {
+    console.error(
+      'connector.listen.host がワイルドカードです。公開の入口（Tailscale Funnel など）が渡す先のアドレス（既定の 127.0.0.1）を明示してください。',
+    );
+    return 1;
+  }
   const auditPath = join(dirname(path), 'audit.log');
+  const audit = (entry: AuditEntry) => {
+    void appendFile(auditPath, `${JSON.stringify(entry)}\n`, {
+      encoding: 'utf8',
+      mode: 0o600,
+    }).catch(() => undefined);
+  };
+  // REST と MCP で、中枢への接続と調べ物の会話を共有する。
+  const client = clientFor(config);
+  const actions = createBridgeActions(client);
   const server = createBridgeServer({
     config,
-    client: clientFor(config),
-    audit: (entry: AuditEntry) => {
-      void appendFile(auditPath, `${JSON.stringify(entry)}\n`, {
-        encoding: 'utf8',
-        mode: 0o600,
-      }).catch(() => undefined);
-    },
+    client,
+    actions,
+    audit,
   });
   await server.listen();
   console.log(
     `ブリッジを開きました: http://${config.listen.host}:${server.port}/bridge/v1（認証トークン必須）`,
   );
+  const connector =
+    connectorBase === null
+      ? null
+      : createConnectorServer({
+          publicBaseUrl: connectorBase,
+          listen: config.connector.listen,
+          actions,
+          store: createFileConnectorStore(connectorStatePath(path)),
+          audit,
+        });
+  if (connector === null) {
+    console.log(
+      'コネクター（Claude・Muse の MCP）は閉じています。開くには connector url で公開の基点を設定してください。',
+    );
+  } else {
+    try {
+      await connector.listen();
+    } catch (error) {
+      await server.close();
+      console.error(
+        `コネクターの窓口を開けませんでした（${error instanceof Error ? error.message : 'unknown'}）。`,
+      );
+      return 1;
+    }
+    console.log(
+      `コネクターの窓口を開きました: http://${config.connector.listen.host}:${connector.port}（公開の URL: ${connector.resourceUrl}）`,
+    );
+  }
   await new Promise<void>((resolve) => {
     const stop = () => {
-      void server.close().then(() => resolve());
+      void Promise.all([server.close(), connector?.close()]).then(() =>
+        resolve(),
+      );
     };
     process.once('SIGINT', stop);
     process.once('SIGTERM', stop);
   });
   return 0;
+}
+
+const isWildcard = (host: string): boolean =>
+  host === '0.0.0.0' || host === '::' || host === '';
+
+async function connectorCommand(
+  path: string,
+  args: readonly string[],
+): Promise<number> {
+  const [action, ...rest] = args;
+  const config = (await loadConfig(path)) ?? emptyConfig();
+  const store = createFileConnectorStore(connectorStatePath(path));
+  switch (action) {
+    case 'url': {
+      const value = rest[0];
+      const normalized =
+        value === undefined ? null : normalizePublicBaseUrl(value);
+      if (normalized === null) {
+        console.error(
+          '公開の基点は https://ホスト名[:ポート] の形にしてください（パス・問い合わせは付けません）。',
+        );
+        return 1;
+      }
+      await saveConfig(path, {
+        ...config,
+        connector: { ...config.connector, publicBaseUrl: normalized },
+      });
+      console.log(`コネクターの公開の基点を設定しました: ${normalized}`);
+      console.log(
+        `Claude・Muse に登録する URL: ${normalized}/mcp（serve を開き直すと有効になります）`,
+      );
+      return 0;
+    }
+    case 'off':
+      await saveConfig(path, {
+        ...config,
+        connector: { ...config.connector, publicBaseUrl: null },
+      });
+      console.log(
+        'コネクターを閉じる設定にしました（serve を開き直すと閉じます）。許可を消すには connector revoke --all を使ってください。',
+      );
+      return 0;
+    case 'code': {
+      if (config.connector.publicBaseUrl === null) {
+        console.error(
+          'コネクターが閉じています。先に connector url で公開の基点を設定してください。',
+        );
+        return 1;
+      }
+      const issued = await issueConnectCode(store, new Date());
+      console.log(
+        '接続コード（この 1 回だけ表示します。許可の画面で入れてください）:',
+      );
+      console.log(issued.code);
+      console.log(
+        `期限: ${issued.expiresAt}（UTC、10 分）。1 回使うと消えます。前に作ったコードは使えなくなりました。`,
+      );
+      return 0;
+    }
+    case 'list': {
+      const state = await store.read();
+      console.log(
+        `コネクター: ${config.connector.publicBaseUrl === null ? '閉じている' : `${config.connector.publicBaseUrl}/mcp`}`,
+      );
+      if (state.grants.length === 0) console.log('許可はありません。');
+      for (const grant of state.grants) {
+        const client = state.clients.find(
+          (entry) => entry.client_id === grant.client_id,
+        );
+        const host =
+          client?.redirect_uris[0] === undefined
+            ? '不明'
+            : new URL(client.redirect_uris[0]).host;
+        console.log(
+          `- 許可 ${grant.grant_id}: ${client?.client_name ?? '名乗りなし'}（戻り先 ${host}）範囲 ${grant.scopes.join(' ')}、許可 ${grant.created_at}、最後の更新 ${grant.last_used_at}`,
+        );
+      }
+      const waiting = state.clients.filter(
+        (client) =>
+          !state.grants.some((grant) => grant.client_id === client.client_id),
+      ).length;
+      if (waiting > 0)
+        console.log(
+          `許可の無い登録 ${waiting} 件（24 時間で自動で消えます）。`,
+        );
+      if (state.locked_until !== null)
+        console.log(
+          `接続コードの誤りが続いたため、${state.locked_until}（UTC）まで許可を止めています。`,
+        );
+      return 0;
+    }
+    case 'revoke': {
+      const target = rest[0];
+      if (target === undefined) {
+        console.error('失効させる許可の ID か --all を指定してください。');
+        return 1;
+      }
+      const removed = await revokeGrants(
+        store,
+        target === '--all' ? { all: true } : { grantId: target },
+      );
+      console.log(
+        removed === 0
+          ? 'その許可は見つかりませんでした。'
+          : `${removed} 件の許可を失効させました。接続したアプリは次の要求から使えなくなります。`,
+      );
+      return removed === 0 && target !== '--all' ? 1 : 0;
+    }
+    default:
+      console.error(USAGE);
+      return 1;
+  }
 }
 
 async function status(path: string): Promise<number> {
@@ -239,6 +403,9 @@ async function status(path: string): Promise<number> {
   );
   console.log(
     `待ち受け: http://${config.listen.host}:${config.listen.port}/bridge/v1`,
+  );
+  console.log(
+    `コネクター: ${config.connector.publicBaseUrl === null ? '閉じている' : `${config.connector.publicBaseUrl}/mcp（待ち受け http://${config.connector.listen.host}:${config.connector.listen.port}）`}`,
   );
   if (config.deviceToken !== null) {
     const outcome = await clientFor(config).read('/v1/bootstrap');
@@ -277,6 +444,8 @@ export async function main(argv: readonly string[]): Promise<number> {
       return serve(configPath);
     case 'status':
       return status(configPath);
+    case 'connector':
+      return connectorCommand(configPath, rest);
     default:
       console.error(USAGE);
       return command === undefined || command === '--help' || command === '-h'

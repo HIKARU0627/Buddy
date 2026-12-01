@@ -19,7 +19,7 @@ import {
 import type { DesktopViewState } from './desktop-state.js';
 import { initialChannelsFor } from './window-role-state.js';
 import type { ContentLoader } from './use-canvas-contents.js';
-import type { RendererWindowRole } from './window-role-state.js';
+import type { CanvasWindowRole } from './window-role-state.js';
 
 export interface RoleWindowHandle {
   readonly state: DesktopViewState;
@@ -57,7 +57,7 @@ export interface RoleWindowHandle {
 
 export function useRoleWindowState(
   api: BuddyDesktopApi,
-  role: Exclude<RendererWindowRole, 'legacy'>,
+  role: CanvasWindowRole,
 ): RoleWindowHandle {
   const [state, setState] = useState<DesktopViewState>(INITIAL_VIEW_STATE);
   useEffect(() => {

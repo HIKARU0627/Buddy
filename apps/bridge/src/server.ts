@@ -16,7 +16,9 @@ import { createServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import type { BridgeConfig } from './config.js';
 import { bridgeTokenMatches } from './config.js';
-import type { CoreClient, CoreClientOutcome } from './core-client.js';
+import type { BridgeActions, Reply } from './actions.js';
+import { bridgeError, createBridgeActions, isRecord } from './actions.js';
+import type { CoreClient } from './core-client.js';
 
 export interface AuditEntry {
   readonly at: string;
@@ -33,6 +35,8 @@ export interface BridgeServerDeps {
   readonly now?: () => Date;
   // 頻度制限（1 分あたりの要求数。既定 120）。
   readonly rateLimitPerMinute?: number;
+  // 中継の経路（MCP の窓口と調べ物の会話を共有するときに渡す。無ければ client から作る）。
+  readonly actions?: BridgeActions;
 }
 
 export interface BridgeServer {
@@ -44,154 +48,14 @@ export interface BridgeServer {
 const MAX_BODY_BYTES = 64 * 1024;
 const DEFAULT_RATE_LIMIT = 120;
 
-interface Reply {
-  readonly status: number;
-  readonly body: Record<string, unknown>;
-}
-
-const bridgeError = (status: number, code: string, message: string): Reply => ({
-  status,
-  body: { code, message },
-});
-
-// Core の結果をそのまま返す。届かない・証明書が違うときは、ブリッジ側の 503 にする（理由のコードだけ）。
-function relay(outcome: CoreClientOutcome): Reply {
-  if (outcome.kind === 'response') {
-    const body =
-      typeof outcome.body === 'object' &&
-      outcome.body !== null &&
-      !Array.isArray(outcome.body)
-        ? (outcome.body as Record<string, unknown>)
-        : { value: outcome.body };
-    return { status: outcome.status, body };
-  }
-  if (outcome.kind === 'certificate_mismatch')
-    return bridgeError(
-      503,
-      'core_certificate_mismatch',
-      '中枢の証明書がピン留めした指紋と違います。再ペアリングが必要です。',
-    );
-  return bridgeError(
-    503,
-    'core_unreachable',
-    `中枢へ接続できません（${outcome.reason}）。`,
-  );
-}
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-// 気づきの根拠（CandidateEvidence）から本文に当たる値（sources の引用・題・位置、excerpt）を落とす（ADR 0201、U689）。
-// 有効だった（200）ことと、照合できた引用の数・未読の部分の有無・抄録があるかだけを残す。形が想定外なら何も渡さない。
-export function withholdEvidenceBody(reply: Reply): Reply {
-  if (reply.status !== 200) return reply;
-  const body = reply.body;
-  const sources = body['sources'];
-  if (
-    typeof body['candidate_id'] !== 'string' ||
-    !Array.isArray(sources) ||
-    typeof body['unread'] !== 'boolean'
-  )
-    return bridgeError(
-      502,
-      'core_response_invalid',
-      '中枢の根拠の応答の形が想定と違うため、渡しません。',
-    );
-  return {
-    status: 200,
-    body: {
-      candidate_id: body['candidate_id'],
-      request_entity_id: body['request_entity_id'] ?? null,
-      request_revision: body['request_revision'] ?? null,
-      evidence: 'confirmed',
-      quote_count: sources.length,
-      unread: body['unread'],
-      excerpt_present:
-        typeof body['excerpt'] === 'string' && body['excerpt'] !== '',
-      body_withheld: true,
-    },
-  };
-}
-
-interface ResearchSession {
-  readonly sessionId: string;
-  readonly segmentGeneration: string;
-}
+export { withholdEvidenceBody } from './actions.js';
 
 export function createBridgeServer(deps: BridgeServerDeps): BridgeServer {
   const now = deps.now ?? (() => new Date());
   const rateLimit = deps.rateLimitPerMinute ?? DEFAULT_RATE_LIMIT;
-  let researchSession: ResearchSession | null = null;
+  const actions = deps.actions ?? createBridgeActions(deps.client);
   let windowStartMs = 0;
   let windowCount = 0;
-
-  const createResearchSession = async (): Promise<
-    { ok: true; session: ResearchSession } | { ok: false; reply: Reply }
-  > => {
-    const created = await deps.client.command('POST', '/v1/sessions', {
-      storage_mode: 'normal',
-    });
-    if (created.kind !== 'response' || created.status !== 201)
-      return { ok: false, reply: relay(created) };
-    if (!isRecord(created.body))
-      return {
-        ok: false,
-        reply: bridgeError(
-          503,
-          'core_response_invalid',
-          '中枢の応答が読めません。',
-        ),
-      };
-    const sessionId = created.body['session_id'];
-    const generation = created.body['segment_generation'];
-    if (typeof sessionId !== 'string' || typeof generation !== 'string')
-      return {
-        ok: false,
-        reply: bridgeError(
-          503,
-          'core_response_invalid',
-          '中枢の応答が読めません。',
-        ),
-      };
-    return {
-      ok: true,
-      session: { sessionId, segmentGeneration: generation },
-    };
-  };
-
-  const postResearch = async (text: string): Promise<Reply> => {
-    if (researchSession === null) {
-      const created = await createResearchSession();
-      if (!created.ok) return created.reply;
-      researchSession = created.session;
-    }
-    const sendTurn = async (
-      session: ResearchSession,
-    ): Promise<CoreClientOutcome> =>
-      deps.client.command(
-        'POST',
-        `/v1/sessions/${encodeURIComponent(session.sessionId)}/turns`,
-        {
-          text,
-          input_kind: 'text',
-          origin: {
-            segment_id: session.sessionId,
-            segment_generation: session.segmentGeneration,
-          },
-        },
-      );
-    const first = await sendTurn(researchSession);
-    // 区切りの世代が進んだ（別の窓口の操作などで会話が進んだ）ときは、会話を作り直して 1 回だけ送り直す。
-    // 409 は受付の前の照合の拒否で、発言は記録されていない。
-    if (first.kind === 'response' && first.status === 409) {
-      researchSession = null;
-      const created = await createResearchSession();
-      if (!created.ok) return created.reply;
-      researchSession = created.session;
-      return relay(await sendTurn(researchSession));
-    }
-    return relay(first);
-  };
 
   interface RouteMatch {
     readonly name: string;
@@ -219,22 +83,14 @@ export function createBridgeServer(deps: BridgeServerDeps): BridgeServer {
       name: 'candidates_list',
       method: 'GET',
       segments: ['bridge', 'v1', 'candidates'],
-      run: async () => relay(await deps.client.read('/v1/candidates')),
+      run: async () => actions.listCandidates(),
     },
     {
       name: 'candidate_evidence',
       method: 'POST',
       segments: ['bridge', 'v1', 'candidates', '{candidate_id}', 'evidence'],
       run: async (params) =>
-        withholdEvidenceBody(
-          relay(
-            await deps.client.command(
-              'POST',
-              `/v1/candidates/${encodeURIComponent(params['candidate_id'] ?? '')}/evidence`,
-              {},
-            ),
-          ),
-        ),
+        actions.candidateEvidence(params['candidate_id'] ?? ''),
     },
     {
       name: 'candidate_state',
@@ -257,70 +113,50 @@ export function createBridgeServer(deps: BridgeServerDeps): BridgeServer {
             'invalid_input',
             'snooze_until は文字列か null です。',
           );
-        return relay(
-          await deps.client.command(
-            'POST',
-            `/v1/candidates/${encodeURIComponent(params['candidate_id'] ?? '')}/state`,
-            {
-              event,
-              expected_state: expectedState,
-              snooze_until: snoozeUntil,
-            },
-            { inputOrigin: 'chat' },
-          ),
-        );
+        return actions.changeCandidateState(params['candidate_id'] ?? '', {
+          event,
+          expectedState,
+          snoozeUntil,
+        });
       },
     },
     {
       name: 'connections_list',
       method: 'GET',
       segments: ['bridge', 'v1', 'connections'],
-      run: async () => relay(await deps.client.read('/v1/connections')),
+      run: async () => actions.listConnections(),
     },
     {
       name: 'connection_targets',
       method: 'GET',
       segments: ['bridge', 'v1', 'connections', '{connection_id}', 'targets'],
       run: async (params) =>
-        relay(
-          await deps.client.read(
-            `/v1/connections/${encodeURIComponent(params['connection_id'] ?? '')}/targets`,
-          ),
-        ),
+        actions.connectionTargets(params['connection_id'] ?? ''),
     },
     {
       name: 'connection_sync',
       method: 'GET',
       segments: ['bridge', 'v1', 'connections', '{connection_id}', 'sync'],
       run: async (params) =>
-        relay(
-          await deps.client.read(
-            `/v1/connections/${encodeURIComponent(params['connection_id'] ?? '')}/sync`,
-          ),
-        ),
+        actions.connectionSync(params['connection_id'] ?? ''),
     },
     {
       name: 'snapshot',
       method: 'GET',
       segments: ['bridge', 'v1', 'snapshot'],
-      run: async () => relay(await deps.client.read('/v1/snapshot')),
+      run: async () => actions.snapshot(),
     },
     {
       name: 'budget_usage',
       method: 'GET',
       segments: ['bridge', 'v1', 'budget', 'usage'],
-      run: async () => relay(await deps.client.read('/v1/budget/usage')),
+      run: async () => actions.budgetUsage(),
     },
     {
       name: 'operation_get',
       method: 'GET',
       segments: ['bridge', 'v1', 'operations', '{id}'],
-      run: async (params) =>
-        relay(
-          await deps.client.read(
-            `/v1/operations/${encodeURIComponent(params['id'] ?? '')}`,
-          ),
-        ),
+      run: async (params) => actions.getOperation(params['id'] ?? ''),
     },
     {
       name: 'events',
@@ -334,11 +170,7 @@ export function createBridgeServer(deps: BridgeServerDeps): BridgeServer {
             'invalid_input',
             'cursor が必要です。最初の位置は snapshot の event_cursor です。',
           );
-        return relay(
-          await deps.client.read(
-            `/v1/events?cursor=${encodeURIComponent(cursor)}`,
-          ),
-        );
+        return actions.events(cursor);
       },
     },
     {
@@ -353,7 +185,7 @@ export function createBridgeServer(deps: BridgeServerDeps): BridgeServer {
             'invalid_input',
             'text（1〜4000 文字）が必要です。',
           );
-        return postResearch(text);
+        return actions.research(text);
       },
     },
   ];

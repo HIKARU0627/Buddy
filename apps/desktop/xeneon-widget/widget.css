@@ -1,0 +1,376 @@
+/*
+ * iCUE のウィジェットの見た目（ADR 0212）。Buddy の Edge 表示と同じ言葉（ADR 0204）: 地の上に地より 1 段明るい面
+ * （島の丸み 28px）を並べ、面は影を持たない。数字は大きく、見出しは小さく、押せる物は高さ 56px 以上の錠剤。
+ * 色は Buddy の画面（HeroUI のテーマ）に近い値で、ライトとダークの両方。動きを減らす設定では動かさない。
+ */
+:root {
+  --background: #f4f4f5;
+  --surface: #ffffff;
+  --surface-2: #f0f0f2;
+  --border: rgb(0 0 0 / 0.08);
+  --foreground: #18181b;
+  --muted: #5d5d66;
+  --accent: #1f6fd6;
+  --accent-soft: #e3eefc;
+  --accent-soft-foreground: #1d4f96;
+  --warning: #8a5a00;
+  --danger: #c0262d;
+  --track: #e4e4e7;
+  --radius-island: 28px;
+  --radius-box: 12px;
+  --motion: 520ms;
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0b;
+    --surface: #18181b;
+    --surface-2: #232327;
+    --border: rgb(255 255 255 / 0.09);
+    --foreground: #f4f4f5;
+    --muted: #a1a1aa;
+    --accent: #5b9cf6;
+    --accent-soft: #1b2b45;
+    --accent-soft-foreground: #9cc3ff;
+    --warning: #f2c14e;
+    --danger: #ff6b6b;
+    --track: #2e2e33;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion: 0s;
+  }
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--background);
+  color: var(--foreground);
+  font-family:
+    'Segoe UI Variable Text',
+    'Segoe UI',
+    'Yu Gothic UI',
+    'Yu Gothic Medium',
+    Meiryo,
+    -apple-system,
+    'Hiragino Sans',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  word-break: auto-phrase;
+  line-break: strict;
+}
+
+#root {
+  box-sizing: border-box;
+  display: grid;
+  gap: 16px;
+  height: 100vh;
+  width: 100vw;
+  padding: 16px;
+}
+
+#root[data-compact='true'] {
+  gap: 10px;
+  padding: 10px;
+}
+
+#root[data-layout='strip'] {
+  grid-template-columns: 0.8fr 1.3fr 1.2fr 1fr;
+}
+#root[data-layout='pair'] {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+#root[data-layout='grid'] {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+#root[data-layout='column'] {
+  grid-template-columns: 1fr;
+  grid-template-rows: auto 1fr 1fr auto;
+}
+/* 知らせだけのとき（ロック中・トークンなしなど）は時計と知らせの 2 枚。 */
+#root[data-state='notice'] {
+  grid-template-columns: 1fr 2fr;
+  grid-template-rows: 1fr;
+}
+#root[data-state='notice'][data-layout='column'] {
+  grid-template-columns: 1fr;
+  grid-template-rows: auto 1fr;
+}
+
+/* 小さい横長（840 × 344）: 時計と気づき、家計簿と状態の 2 × 2 を、時計を細くして収める。 */
+#root[data-layout='pair'][data-state='ready'] .tile--clock {
+  grid-row: span 2;
+}
+#root[data-layout='pair'][data-state='ready'] {
+  grid-template-columns: 0.8fr 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+#root[data-layout='pair'][data-state='ready'] .tile--state {
+  grid-column: 2 / span 2;
+}
+
+.tile {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  padding: 22px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-island);
+  background: var(--surface);
+  animation: enter var(--motion) var(--ease-spring);
+}
+[data-compact='true'] .tile {
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: 20px;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.tile__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.tile--clock {
+  justify-content: center;
+}
+.clock__time {
+  margin: 0;
+  font-size: 88px;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.clock__date {
+  margin: 0;
+  font-size: 22px;
+  color: var(--muted);
+}
+[data-compact='true'] .clock__time {
+  font-size: 56px;
+}
+[data-compact='true'] .clock__date {
+  font-size: 18px;
+}
+
+.big {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+}
+.big__value {
+  font-size: 72px;
+  line-height: 1.05;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.big__unit {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--muted);
+}
+[data-compact='true'] .big__value {
+  font-size: 44px;
+}
+[data-compact='true'] .big__unit {
+  font-size: 16px;
+}
+
+.sub,
+.next {
+  margin: 0;
+  font-size: 18px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.next {
+  color: var(--foreground);
+  font-weight: 600;
+}
+[data-compact='true'] .sub,
+[data-compact='true'] .next {
+  font-size: 15px;
+}
+
+.budget {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  margin: 4px 0 0;
+}
+.budget__label {
+  font-size: 18px;
+  color: var(--muted);
+}
+.budget__value {
+  font-size: 30px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.budget--over .budget__value {
+  color: var(--danger);
+}
+[data-compact='true'] .budget__label {
+  font-size: 15px;
+}
+[data-compact='true'] .budget__value {
+  font-size: 22px;
+}
+
+.meter {
+  position: relative;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--track);
+}
+.meter__fill {
+  height: 100%;
+  border-radius: 6px;
+  background: var(--accent);
+  transition: width var(--motion) var(--ease-spring);
+}
+.meter--over .meter__fill {
+  background: var(--danger);
+}
+
+.line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.4;
+}
+[data-compact='true'] .line {
+  font-size: 16px;
+}
+.line__mark {
+  flex-shrink: 0;
+}
+.line--warning .line__mark {
+  color: var(--warning);
+}
+.line--muted {
+  color: var(--muted);
+}
+.line--accent .line__mark {
+  color: var(--accent);
+}
+.tile--notice {
+  justify-content: center;
+  gap: 18px;
+}
+.tile--notice .line {
+  font-size: 24px;
+}
+[data-compact='true'] .tile--notice .line {
+  font-size: 17px;
+}
+
+.button {
+  align-self: flex-start;
+  box-sizing: border-box;
+  height: 56px;
+  min-width: 56px;
+  margin-top: auto;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--accent-soft);
+  color: var(--accent-soft-foreground);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  cursor: default;
+  transition:
+    transform 180ms var(--ease-spring),
+    background-color 180ms var(--ease-spring);
+}
+.button:active {
+  transform: scale(0.97);
+}
+.tile--notice .button {
+  margin-top: 0;
+}
+[data-compact='true'] .button {
+  height: 48px;
+  min-width: 48px;
+  padding: 0 18px;
+  font-size: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile {
+    animation: none;
+  }
+  .button,
+  .meter__fill {
+    transition: none;
+  }
+}
+
+/* 大・特大の枠（短い辺 600 以上）: 全体を 1.6 倍に描く（離れても読める大きさ。配置は同じ）。 */
+#root[data-large='true'] {
+  zoom: 1.6;
+  width: calc(100vw / 1.6);
+  height: calc(100vh / 1.6);
+}
+
+/* 枠に合わせた細かい調整（スクリーンショットで確かめた。ADR 0212）。 */
+.clock__time {
+  font-size: clamp(44px, 8vw, 88px);
+}
+.button {
+  flex-shrink: 0;
+}
+.next {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 小さい横長（840 × 344）: 状態の面は横に並べ、ボタンを右に置く。まだ扱っていない件数は省く（新着の数と次の期限を残す）。 */
+#root[data-layout='pair'] .tile--state {
+  flex-flow: row wrap;
+  align-items: center;
+  column-gap: 20px;
+}
+#root[data-layout='pair'] .tile--state .tile__title {
+  display: none;
+}
+#root[data-layout='pair'] .tile--state .button {
+  margin: 0 0 0 auto;
+}
+#root[data-layout='pair'] .tile--candidates .sub {
+  display: none;
+}

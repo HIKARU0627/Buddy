@@ -10,7 +10,9 @@
 // Electron に依存しない。safeStorage・指紋の収集・接続口の一覧は Electron の層が注入する。
 
 import type {
+  DesktopCandidateView,
   DesktopCanvasView,
+  DesktopHouseholdView,
   DesktopIpcNotification,
   DesktopIpcRequest,
   DeviceList,
@@ -799,6 +801,35 @@ export class DesktopCoreLink {
   candidateTray(): number | null {
     if (this.#lockState !== 'unlocked') return null;
     return this.#candidates.trayCount();
+  }
+
+  // iCUE のウィジェットの要約（ADR 0212）の材料。main が持っている最後の気づきの一覧と家計簿の値だけを返す（ここでは
+  // 読み直さない）。ロック解除済みでなければ null（中身を渡さない）。
+  edgeWidgetSources(): {
+    readonly candidates: DesktopCandidateView;
+    readonly household: DesktopHouseholdView;
+  } | null {
+    if (this.#lockState !== 'unlocked') return null;
+    return {
+      candidates: this.#candidates.view(),
+      household: this.#household.view(),
+    };
+  }
+
+  // iCUE のウィジェットが読むときに、気づきの一覧を後ろで読み直す（ADR 0212、U839）。ロック解除済みで中枢に接続している
+  // 間だけ。間隔の制限は呼ぶ側（main.ts）が持つ。今の接続の読み取り（GET /v1/candidates）だけで、新しい経路を作らない。
+  refreshEdgeCandidates(): void {
+    if (this.#lockState !== 'unlocked') return;
+    const connection = this.#connection;
+    if (
+      connection === null ||
+      this.#registration !== 'registered' ||
+      connection.state.phase !== 'live'
+    )
+      return;
+    void this.#candidates.refresh().catch(() => {
+      this.#log('edge_widget_candidates_refresh_failed');
+    });
   }
 
   // 中枢の気づきの知らせ（または接続・ロック解除）で、設定と一覧を後ろで読み直し、トレイを合わせる。alertCount が 1 以上で

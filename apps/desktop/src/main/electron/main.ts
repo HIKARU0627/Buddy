@@ -6,6 +6,7 @@
 import {
   BrowserWindow,
   Menu,
+  clipboard,
   Notification,
   Tray,
   app,
@@ -119,6 +120,7 @@ import {
   APP_SCHEME,
   CONTENT_SECURITY_POLICY,
   ClientLifecycle,
+  isTrustedSender,
   TRAY_MENU,
   externalOpenTarget,
   navigationAllowed,
@@ -127,8 +129,34 @@ import {
   type TrayAction,
 } from '../window-policy.js';
 import {
+  EDGE_DISPLAY_FILE,
+  EDGE_SHOW_MAIN_CHANNEL,
+  EDGE_WIDGET_REFRESH_INTERVAL_MS,
+  edgeTrayEntries,
+  findEdgeDisplay,
+  loadEdgeDisplayId,
+  saveEdgeDisplayId,
+  type EdgeTrayAction,
+} from '../edge-display.js';
+import {
+  EDGE_WIDGET_FILE,
+  issueWidgetToken,
+  loadEdgeWidgetSettings,
+  removeEdgeWidgetSettings,
+  saveEdgeWidgetSettings,
+  widgetTokenDialogText,
+  type EdgeWidgetSettings,
+} from '../edge-widget-settings.js';
+import {
+  WIDGET_PORT,
+  WidgetGate,
+  WidgetServer,
+} from '../edge-widget-server.js';
+import { edgeWidgetSummary } from '../edge-widget-summary.js';
+import {
   UiWindowRegistry,
   canvasResendAfter,
+  edgeBackgroundFor,
   rolesForMode,
   senderFactsOf,
   INPUT_BAR_COLLAPSE_DELAY_MS,
@@ -139,6 +167,7 @@ import {
   uiWindowMode,
   uiWindowSpec,
   windowSender,
+  type DisplayGeometry,
   type UiWindowRole,
 } from '../window-roles.js';
 import {
@@ -526,10 +555,17 @@ function pushCanvasWorkArea(): void {
 
 // 役割の窓を作る。3 つの窓と従来の窓は、同じ sandbox・contextIsolation・CSP（特権スキームの応答の見出し）・preload を使い、
 // 役割の引数（--buddy-window-role）だけが違う。役割の正本は main の対応表（windows）。
-function createWindow(role: UiWindowRole): BrowserWindow {
-  const spec = uiWindowSpec(role, process.platform, uiDisplay(), PRELOAD_PATH);
+function createWindow(
+  role: UiWindowRole,
+  display: DisplayGeometry = uiDisplay(),
+): BrowserWindow {
+  const spec = uiWindowSpec(role, process.platform, display, PRELOAD_PATH);
   const window = new BrowserWindow({
     ...spec.options,
+    // Edge 表示は、読み込む前の地の色を配色に合わせる（ADR 0212）。
+    ...(role === 'edge'
+      ? { backgroundColor: edgeBackgroundFor(nativeTheme.shouldUseDarkColors) }
+      : {}),
     webPreferences: {
       ...spec.options.webPreferences,
       // 停止のショートカットを登録できたか（画面の印だけに使う。受付には使わない）。
@@ -569,8 +605,9 @@ function createWindow(role: UiWindowRole): BrowserWindow {
     else window.showInactive();
   });
   // ウィンドウを閉じてもトレイに残る。終了の操作の後だけ閉じる（02）。
+  // Edge 表示は閉じたら本当に閉じる（画面の「閉じる」・トレイの「Edge の表示を閉じる」。ADR 0212）。
   window.on('close', (event) => {
-    if (lifecycle.onWindowCloseRequested() === 'hide') {
+    if (role !== 'edge' && lifecycle.onWindowCloseRequested() === 'hide') {
       event.preventDefault();
       window.hide();
     }
@@ -584,6 +621,7 @@ function createWindow(role: UiWindowRole): BrowserWindow {
     if (role === 'canvas') presence.reset();
     if (role === 'status') statusPanel.reset();
     if (role === 'island') islandExpanded = false;
+    if (role === 'edge') refreshTrayMenu();
   });
   if (role === 'status') {
     // 状態の層のパネルは、外へのクリック・ほかのアプリへの移動（前面でなくなる）・窓を隠す操作でしまう（UI-04）。
@@ -714,27 +752,288 @@ function createTray(): Tray {
     buffer: Buffer.from(TRAY_ICON_2X, 'base64'),
   });
   const created = new Tray(icon);
+  // Windows ではアイコンのクリックでウィンドウを出す（macOS はメニューを開く）。
+  if (process.platform === 'win32') created.on('click', showWindow);
+  return created;
+}
+
+// トレイのメニューを作り直す（Edge の画面の有無・Edge 表示の開閉・ウィジェットの口の開閉で変わる。ADR 0212）。
+function refreshTrayMenu(): void {
+  if (!tray) return;
   const run: Record<TrayAction, () => void> = {
     show_window: showWindow,
     // 全体の停止のショートカット（UI-04）と同じ処理。
     io_stop: () => controller?.stopFromMain(),
     client_quit: requestQuit,
   };
+  const runEdge: Record<EdgeTrayAction, () => void> = {
+    edge_open: openEdge,
+    edge_close: closeEdge,
+    widget_open: () => void openWidget('open'),
+    widget_reissue: () => void openWidget('reissue'),
+    widget_close: () => void closeWidget(),
+  };
   // 停止の項目には、登録できた停止のショートカットを出す（登録できなければ ⚠ の印。global-shortcuts.ts）。
-  created.setContextMenu(
-    Menu.buildFromTemplate(
-      trayMenuEntries(TRAY_MENU, stopShortcut).map((item) => ({
-        label: item.label,
-        click: run[item.action],
-        ...(item.accelerator === null
-          ? {}
-          : { accelerator: item.accelerator, registerAccelerator: false }),
-      })),
-    ),
+  const base = trayMenuEntries(TRAY_MENU, stopShortcut).map((item) => ({
+    label: item.label,
+    click: run[item.action],
+    ...(item.accelerator === null
+      ? {}
+      : { accelerator: item.accelerator, registerAccelerator: false }),
+  }));
+  const edge = edgeTrayEntries({
+    edgeFound: edgeDisplayChoice() !== null,
+    edgeOpen: liveWindow('edge') !== null,
+    widget: widgetState,
+  }).map((item) => {
+    const action = item.action;
+    return {
+      label: item.label,
+      enabled: item.enabled,
+      ...(action === null ? {} : { click: runEdge[action] }),
+    };
+  });
+  // 終了の項目は最後に置いたまま、その前に Edge の項目を区切って入れる。
+  const quit = base.at(-1);
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      ...base.slice(0, -1),
+      { type: 'separator' as const },
+      ...edge,
+      { type: 'separator' as const },
+      ...(quit === undefined ? [] : [quit]),
+    ]),
   );
-  // Windows ではアイコンのクリックでウィンドウを出す（macOS はメニューを開く）。
-  if (process.platform === 'win32') created.on('click', showWindow);
-  return created;
+}
+
+// ---- Edge 表示（XENEON EDGE。ADR 0212） ---------------------------------------------------------------------
+
+// 本人が前に Edge 表示を開いた画面（start で userData から読む）。
+let edgeDisplayId: number | null = null;
+
+function edgeDisplayChoice() {
+  return findEdgeDisplay(
+    screen.getAllDisplays().map((display) => ({
+      id: display.id,
+      bounds: display.bounds,
+      scaleFactor: display.scaleFactor,
+    })),
+    screen.getPrimaryDisplay().id,
+    edgeDisplayId,
+  );
+}
+
+// 本人の操作（トレイの「Edge に表示」）で、Edge の画面いっぱいに Edge 表示を開く。開いた画面を覚える（次からはその画面を
+// 先に選ぶ）。自動では開かない（U830）。
+function openEdge(): void {
+  if (!controller) return;
+  const choice = edgeDisplayChoice();
+  if (choice === null) {
+    refreshTrayMenu();
+    return;
+  }
+  const geometry = { bounds: choice.bounds, workArea: choice.bounds };
+  const existing = liveWindow('edge');
+  if (existing !== null) {
+    existing.setBounds(choice.bounds);
+    existing.showInactive();
+  } else {
+    const created = createWindow('edge', geometry);
+    created.once('ready-to-show', () => created.showInactive());
+  }
+  if (edgeDisplayId !== choice.id) {
+    edgeDisplayId = choice.id;
+    try {
+      saveEdgeDisplayId(
+        join(app.getPath('userData'), EDGE_DISPLAY_FILE),
+        choice.id,
+      );
+    } catch {
+      log('edge_display_save_failed');
+    }
+  }
+  refreshTrayMenu();
+}
+
+function closeEdge(): void {
+  liveWindow('edge')?.close();
+  refreshTrayMenu();
+}
+
+// 画面の追加・取り外し・大きさの変更: 開いている Edge 表示を Edge の画面に合わせ直す。Edge の画面がなくなったら閉じる
+// （主の画面へ移さない）。
+function placeEdgeWindow(): void {
+  const window = liveWindow('edge');
+  if (window !== null) {
+    const choice = edgeDisplayChoice();
+    if (choice === null) window.close();
+    else window.setBounds(choice.bounds);
+  }
+  refreshTrayMenu();
+}
+
+// Buddy の窓を出す（Edge 表示の「Buddy の窓を開く」・ウィジェットの「Buddy を開く」）。3 つの窓の組み立てでは状態の層の
+// パネルを出す。
+function showMainFromEdge(): void {
+  if (uiMode === 'canvas') {
+    statusPanel.request(true);
+    void link?.refreshBudget();
+  } else showWindow();
+}
+
+// Edge 表示の窓の主フレームからの合図だけを受ける（契約の IPC ではない。ADR 0212、U833）。
+function registerEdgeIpc(): void {
+  ipcMain.on(EDGE_SHOW_MAIN_CHANNEL, (event) => {
+    const edge = liveWindow('edge');
+    const entry = windows.lookup(event.sender.id);
+    const live =
+      edge === null || edge.webContents.isDestroyed()
+        ? null
+        : {
+            webContentsId: edge.webContents.id,
+            mainFrame: edge.webContents.mainFrame,
+          };
+    if (
+      entry?.role !== 'edge' ||
+      !isTrustedSender(senderFactsOf(event.sender.id, event.senderFrame, live))
+    ) {
+      log('edge_show_main_untrusted_sender');
+      return;
+    }
+    showMainFromEdge();
+  });
+}
+
+// ---- iCUE のウィジェットの口（ADR 0212） ---------------------------------------------------------------------
+
+let widgetSettings: EdgeWidgetSettings = {
+  version: 1,
+  enabled: false,
+  token_sha256: null,
+};
+let widgetState: 'closed' | 'listening' | 'unavailable' = 'closed';
+let widgetRefreshedAt = -Infinity;
+const widgetGate = new WidgetGate({
+  port: WIDGET_PORT,
+  tokenHash: () =>
+    widgetSettings.enabled ? widgetSettings.token_sha256 : null,
+  summary: () => {
+    if (!controller || !link)
+      return edgeWidgetSummary({
+        status: { visibility: 'hidden', lock_state: 'unknown' },
+        connection: { visibility: 'hidden', lock_state: 'unknown' },
+        candidates: null,
+        household: null,
+        now: new Date(),
+      });
+    // 気づきの一覧は、前に読んでから 5 分を過ぎていたら後ろで読み直す（今回の答えは今ある値で返す。U839）。
+    const now = performance.now();
+    if (now - widgetRefreshedAt >= EDGE_WIDGET_REFRESH_INTERVAL_MS) {
+      widgetRefreshedAt = now;
+      link.refreshEdgeCandidates();
+    }
+    const sources = link.edgeWidgetSources();
+    return edgeWidgetSummary({
+      status: controller.statusBar,
+      connection: link.view(controller.state.lockState),
+      candidates: sources?.candidates ?? null,
+      household: sources?.household ?? null,
+      now: new Date(),
+    });
+  },
+  showWindow: () => {
+    // ロック中・不明は窓を出さない（Buddy の窓も解除を確かめてから出す）。
+    if (controller?.state.lockState === 'unlocked') showMainFromEdge();
+  },
+  now: () => performance.now(),
+  log: (code) => log(code),
+});
+const widgetServer = new WidgetServer(widgetGate, (code) => log(code));
+
+async function listenWidget(): Promise<void> {
+  const opened = await widgetServer.open(WIDGET_PORT);
+  widgetState = opened === 'listening' ? 'listening' : 'unavailable';
+  refreshTrayMenu();
+}
+
+// 口を開く・トークンを作り直す（本人のトレイの操作だけ）。新しいトークンを作り、SHA-256 だけを保存して、トークンを OS の
+// ダイアログで 1 回だけ見せる。作り直すと前のトークンは使えなくなる。
+async function openWidget(kind: 'open' | 'reissue'): Promise<void> {
+  if (kind === 'reissue') {
+    const confirm = await dialog.showMessageBox({
+      type: 'warning',
+      title: 'iCUE のウィジェットのトークンを作り直す',
+      message: 'トークンを作り直しますか？',
+      detail:
+        '作り直すと、今のトークンを貼ったウィジェットは読めなくなります。新しいトークンを iCUE のウィジェットの設定欄に貼り直してください。',
+      buttons: ['やめる', '作り直す'],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true,
+    });
+    if (confirm.response !== 1) return;
+  }
+  const issued = issueWidgetToken();
+  const next: EdgeWidgetSettings = {
+    version: 1,
+    enabled: true,
+    token_sha256: issued.sha256,
+  };
+  try {
+    saveEdgeWidgetSettings(
+      join(app.getPath('userData'), EDGE_WIDGET_FILE),
+      next,
+    );
+  } catch {
+    // 保存できなければ開かない（次の起動で口の開閉とトークンが食い違わないように）。
+    log('edge_widget_settings_save_failed');
+    await dialog.showMessageBox({
+      type: 'error',
+      title: 'iCUE のウィジェットの口',
+      message: '設定を保存できなかったため、口を開きませんでした。',
+      buttons: ['閉じる'],
+      noLink: true,
+    });
+    return;
+  }
+  widgetSettings = next;
+  if (!widgetServer.listening) await listenWidget();
+  if (widgetState === 'unavailable') {
+    await dialog.showMessageBox({
+      type: 'error',
+      title: 'iCUE のウィジェットの口',
+      message: `この PC の番号 ${WIDGET_PORT} を使えなかったため、口を開けませんでした。`,
+      detail:
+        'ほかのアプリがこの番号を使っている可能性があります。そのアプリを閉じてから、トレイの「トークンを作り直す」を押してください。',
+      buttons: ['閉じる'],
+      noLink: true,
+    });
+    return;
+  }
+  const text = widgetTokenDialogText(issued.token, WIDGET_PORT);
+  const shown = await dialog.showMessageBox({
+    type: 'info',
+    title: text.title,
+    message: text.message,
+    detail: text.detail,
+    buttons: [...text.buttons],
+    defaultId: 0,
+    cancelId: 1,
+    noLink: true,
+  });
+  if (shown.response === 0) clipboard.writeText(issued.token);
+}
+
+async function closeWidget(): Promise<void> {
+  widgetSettings = { version: 1, enabled: false, token_sha256: null };
+  try {
+    removeEdgeWidgetSettings(join(app.getPath('userData'), EDGE_WIDGET_FILE));
+  } catch {
+    log('edge_widget_settings_remove_failed');
+  }
+  await widgetServer.close();
+  widgetState = 'closed';
+  refreshTrayMenu();
 }
 
 // 中枢との接続の状態を状態欄と画面へ送る（ロック中は内容を隠した値）。状態欄の更新が状態欄の通知を出し、
@@ -1503,11 +1802,19 @@ async function start(): Promise<void> {
   screen.on('display-added', placeRoleWindows);
   screen.on('display-removed', placeRoleWindows);
   screen.on('display-metrics-changed', placeRoleWindows);
+  // Edge 表示（ADR 0212）。覚えた画面を読み、画面が変わったら合わせ直す（自動では開かない）。
+  edgeDisplayId = loadEdgeDisplayId(
+    join(app.getPath('userData'), EDGE_DISPLAY_FILE),
+  );
+  screen.on('display-added', placeEdgeWindow);
+  screen.on('display-removed', placeEdgeWindow);
+  screen.on('display-metrics-changed', placeEdgeWindow);
   link = createLink(contract);
   voice = createVoice(contract);
   hardenWebContents();
   registerAppProtocol();
   registerIpc();
+  registerEdgeIpc();
   registerVoiceIpc();
   registerPowerMonitor();
   // 起動直後のロック状態は unknown。OS へ問い合わせて確かめる。
@@ -1535,8 +1842,16 @@ async function start(): Promise<void> {
     ),
   );
   tray = createTray();
+  refreshTrayMenu();
   updateTray();
   for (const role of rolesForMode(uiMode)) createWindow(role);
+  // iCUE のウィジェットの口（ADR 0212）。本人が開いていたときだけ待ち受ける（既定は閉じている）。
+  const widget = loadEdgeWidgetSettings(
+    join(app.getPath('userData'), EDGE_WIDGET_FILE),
+  );
+  if (widget.kind === 'invalid') log('edge_widget_settings_invalid');
+  widgetSettings = widget.settings;
+  if (widgetSettings.enabled) await listenWidget();
   // 音声の状態の初めの値（ロック状態を確かめる前は隠した値）。
   voice.deviceChanged(controller.state);
 }
@@ -1550,6 +1865,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on('will-quit', () => globalShortcut.unregisterAll());
   app.on('before-quit', () => {
     lifecycle.requestQuit();
+    void widgetServer.close();
     link?.stop();
   });
   app.on('window-all-closed', () => {

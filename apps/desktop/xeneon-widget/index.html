@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <!--
+      iCUE のウィジェット（XENEON EDGE の iCUE の画面。ADR 0212）。依存なしの HTML・CSS・JS。
+      枠の大きさ（小 840 × 344 〜 特大 2536 × 696、縦置き）は widget.js が窓の大きさから選び直す。
+      データは同じ PC の Buddy（127.0.0.1:47815。manifest.json の permissions）からだけ読む。
+    -->
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- iCUE のウィジェットの設定欄。値は window.buddyToken で読む（トレイの「iCUE のウィジェットの口を開く…」で見せたトークン）。 -->
+    <meta
+      name="x-icue-property"
+      content="buddyToken"
+      data-label="'Buddy のトークン'"
+      data-type="textfield"
+      data-default="''"
+    />
+    <script type="application/json" id="x-icue-groups">
+      [{ "title": "'Buddy'", "properties": ["buddyToken"] }]
+    </script>
+    <title>Buddy</title>
+    <link rel="stylesheet" href="widget.css" />
+  </head>
+  <body>
+    <main id="root" data-layout="strip" aria-live="polite"></main>
+    <script src="widget.js"></script>
+  </body>
+</html>

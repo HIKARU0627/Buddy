@@ -10,6 +10,7 @@ import {
   DESKTOP_ROLE_CHANNELS,
   DESKTOP_ROLE_NOTIFICATIONS,
 } from '@buddy/domain';
+import { EDGE_ROLE_CHANNELS, EDGE_ROLE_NOTIFICATIONS } from './window-roles.js';
 
 type Listener = (event: unknown, payload: unknown) => void;
 
@@ -545,4 +546,60 @@ test('the legacy role argument keeps every existing channel and notification', a
   assert(!loaded.listeners.has('desktop.canvas_changed'));
   assert(!loaded.listeners.has('desktop.canvas_work_area'));
   assert(!loaded.listeners.has('desktop.voice_changed'));
+});
+
+// Edge 表示（ADR 0212）: 役割の表は main の EDGE_ROLE_CHANNELS と同じ。Buddy の窓を出す合図は Edge 表示の窓にだけ出す。
+test('the edge role reaches only the edge channels and gets the show-main signal', async () => {
+  const expected = [
+    'desktop.get_state',
+    'desktop.io_stop',
+    'desktop.get_connection',
+    'desktop.candidates_list',
+    'desktop.candidate_state',
+    'desktop.household_view',
+    'desktop.storage_mode_change',
+  ];
+  assert.deepEqual([...EDGE_ROLE_CHANNELS], expected);
+  const loaded = loadPreload([`--buddy-window-role=edge`]);
+  const api = apiOf(loaded);
+  assert.equal(api.windowRole, 'edge');
+  for (const channel of DESKTOP_IPC_CHANNELS) {
+    const request = { channel, request_id: 'r', payload: null };
+    if (expected.includes(channel))
+      assert.deepEqual(await api.invoke(request), { ok: channel });
+    else
+      await assert.rejects(
+        api.invoke(request),
+        /desktop_unknown_channel/u,
+        channel,
+      );
+  }
+  const unsubscribe = api.onNotification(() => undefined);
+  assert.deepEqual(
+    [...loaded.listeners.entries()]
+      .filter(([, set]) => set.size > 0)
+      .map(([channel]) => channel),
+    [...EDGE_ROLE_NOTIFICATIONS],
+  );
+  unsubscribe();
+  assert.deepEqual(
+    Object.keys(loaded.exposed.get('buddyDesktop') ?? {}).sort(),
+    [
+      'invoke',
+      'onNotification',
+      'showMainWindow',
+      'stopShortcut',
+      'windowRole',
+    ],
+  );
+  // ほかの役割には出さない。
+  for (const role of ['legacy', 'status', 'island', 'canvas', 'input'])
+    assert.equal(
+      'showMainWindow' in
+        (loadPreload([`--buddy-window-role=${role}`]).exposed.get(
+          'buddyDesktop',
+        ) ?? {}),
+      false,
+      role,
+    );
 });

@@ -100,6 +100,17 @@
 | ブリッジ（`apps/bridge`）に MCP の端点（`POST /mcp`、Streamable HTTP の JSON の応答、SDK なし）と、本人だけの OAuth 2.1 の認可サーバー（DCR・PKCE S256・refresh の回転）・許可の画面・MCP Apps を足した。既定で閉じ、公開の基点の URL（Tailscale Funnel を想定）を設定したときだけ開く。本人の確認は CLI の `connector code` の 1 回限りの接続コード。手順書は `docs/bridge/connector-setup.md` | 0211 | U810〜U826（本人に確かめる: U810 公開の入口・U811 本人の確認の方式・U812 書き込みのツール・U819 Muse の戻り先・U820 外へ渡る範囲） |
 | デスクトップの Edge 表示（役割 `edge` の窓。トレイの「Edge に表示」で開く）と iCUE のウィジェット（`apps/desktop/xeneon-widget/`）。ウィジェットは 127.0.0.1:47815 の読み取りの口（既定で閉じ、トークンは hash で保持）から要約だけを読む。手順書は `docs/ui/xeneon-edge.md`                                                                                                                    | 0212 | U830〜U847（本人に確かめる: U830・U834・U837・U841・U845）                                                                         |
 
+## 2026-12-01 の作業（UI の簡素化、ADR 0213）
+
+本人の依頼（2026-12-01）: 「細かい設定や項目が多く認知負担が大きい。できるだけ UI をシンプルにして、直感的で使いやすくする。ただしデザインを簡素にすればよいというものではない」。監査（棚卸しとスクリーンショット）の後、本人が 4 点を決めた: (1) 状態は普段と違うときだけ島に札で出す、(2) 設定は「設定」のページに集める、(3) 気づきと自動実行を 1 つのページにまとめる、(4) 保存モードは入力欄の横のメニューに入れる。
+
+- 1 段目: 島の札、サイドバー（会話・気づき・家計簿・記憶／設定）、設定のページ、取得の状態の共通部品（`FetchStatus`）、用語集（中枢 → 本体、入出力 → 声と入力 など。画面の文言だけで、コード・契約・文書の用語は変えない）、見た目の手がかり。U860〜U874。
+- 2 段目: 会話（確認待ちの欄・行の中で開く確認・操作の履歴の畳み込み・保存モードのメニュー）、気づきの行（「開く」と「…」）、家計簿（月の切り替えと「記録を足す」を上へ、分類の札、見通し）、記憶（「忘れる…」・平易な言葉）。共通の「…」のメニュー `components/RowMenu.tsx`。U875〜U889。
+- main の OS のダイアログ・トレイの文言も用語集に合わせた（U870）。
+- 本人に確かめる点: U860・U863〜U866（1 段目の言い回し）、U877（処理中の操作も履歴に畳む）、U881（月ごとの合計を月の名前のメニューにまとめる）、U886（計画を出したときにフォーカスを移さない）。
+- 模擬の試験と Chromium での描画の確認だけで、実機の Electron の窓は未確認（U874・U887）。
+- 手元の注意: `pnpm run lint` はリポジトリの直下から `.claude/worktrees/` の中も読むので、別の作業場所があると、その途中のファイルで落ちることがある。CI には関係しない。
+
 ## 作業中の PR
 
 - 本人の決定（2026-11-27、U431）: 忘却の公開ゲートは閉じたままにする。開くのは、記憶を保存する経路と保存してよい種類の設定ができ、U385・U383 を決め、実機（合成データ）で計画から実行まで確かめた後に、改めて本人が決める。
@@ -188,5 +199,5 @@ CI が通ればマージしてよいと本人から許可を受けている。�
 - コミットの前に `pnpm run security:staged`、push の前に `pnpm run security:scan`。
 - 公開物の検査は、`example.com`・`example.org`・`example.net`・`example.invalid` 以外のメールアドレスの形を拒む。試験の送り主は合成の一覧を引数で渡している（`checkHouseholdNoticeSender` の第 2 引数、`createHouseholdMailIntake` の `issuers`）。検査を避ける書き方はしない。
 - マイグレーションを足すときは、`packages/storage/src/migrations.test.ts` の一覧・hash・表の数、`packages/domain/src/backup-plan.ts` の表の分類、`packages/storage/src/policy.ts`、`tests/fixtures/backup-restore-cases.json`、`packages/storage/migrations/README.md` をそろえ、試験の中の DB の版（`store-binding`・`db-worker`・`backup-ops`・`backup-store`・`operation-retention`・`voice-store`・`restore-aftermath-store`・`apps/core` の `backup`・`restore`・`forget-ledger` の試験、`tests/integration/b05-expectations.json`・`b06-expectations.json`・`b07-expectations.json`（b06 は模擬の証拠 `evidence-b06-simulated.json` も作り直す）、`packages/storage/src/household-store.test.ts` の版の試験）を上げる。除外する表なら `backup-store.test.ts` と `apps/core/src/backup.test.ts` の除外の一覧も直す。
-- 次の ADR の番号は 0213（0209 は空き。UI の簡素化に 0213 を予約）、次の未決事項の番号は U875（U860〜U874 は UI の簡素化に予約。U827〜U829・U848〜U859・U750〜U754・U779〜U789・U804〜U809・U411〜U429・U441〜U459・U509〜U519・U535〜U539・U551〜U559・U566〜U579・U598〜U599・U613〜U619・U631〜U639・U644〜U659・U677〜U679・U690〜U699・U706〜U719・U729〜U739 は空き）。記憶の保存の経路は ADR 0191（自動の抽出からの保存は未作成）、記録しない会話の独立した確認は ADR 0192（製品では口を閉じたまま。画面の経路は U503）。
+- 次の ADR の番号は 0214（0209 は空き）、次の未決事項の番号は U890（U827〜U829・U848〜U859・U750〜U754・U779〜U789・U804〜U809・U411〜U429・U441〜U459・U509〜U519・U535〜U539・U551〜U559・U566〜U579・U598〜U599・U613〜U619・U631〜U639・U644〜U659・U677〜U679・U690〜U699・U706〜U719・U729〜U739 は空き）。記憶の保存の経路は ADR 0191（自動の抽出からの保存は未作成）、記録しない会話の独立した確認は ADR 0192（製品では口を閉じたまま。画面の経路は U503）。
 - この環境の既定の Node.js が 22 のときは、24 系を PATH の先頭に置いてから pnpm を使う（`pnpm install` が版の違いで止まる）。clone の履歴が浅いと push の前の検査（`pnpm run security:scan`）が止まるので、`git fetch --unshallow` で全履歴を取ってから検査する。

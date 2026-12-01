@@ -56,6 +56,11 @@ export const CANDIDATE_LABELS = {
   snoozeTomorrow: '明日（同じ時刻）',
   snoozeNextWeek: '来週（同じ時刻）',
   snoozeAt: '日時を指定',
+  // 行の「…」のメニュー（ADR 0213 の 2 段目）。主な操作「開く」以外をここへ入れる。
+  menuTomorrow: '明日に再通知',
+  menuNextWeek: '来週に再通知',
+  menuAt: '日時を指定して再通知…',
+  sameTime: '同じ時刻',
   snoozeAtInput: '再通知する日時',
   snoozeSubmit: 'この日時に再通知',
   cancel: 'やめる',
@@ -70,9 +75,11 @@ export const CANDIDATE_LABELS = {
     'タイムゾーンを確かめられないため、見出しで分けずに表示しています。',
   alert: '新しい気づきを OS の通知で知らせる',
   alertDescription:
-    '入にすると、Buddy が前面にないときに、音なしの通知「新しい気づきが N 件あります」を出し、トレイ（macOS はメニューバー）に新着の件数を出します。題・差出人・本文は通知に出しません。画面がロックされている間は出しません。すべての端末で同じ設定です。',
+    '入にすると、Buddy が前面にないときに、新しい気づきの件数だけを音なしで知らせます。',
+  alertDetail:
+    '通知は「新しい気づきが N 件あります」だけで、トレイ（macOS はメニューバー）にも新着の件数を出します。題・差出人・本文は通知に出しません。画面がロックされている間は出しません。すべての端末で同じ設定です。',
   alertUnavailable:
-    'OS の通知の設定をまだ読めていません。「読み直す」を押してください。',
+    'OS の通知の設定をまだ読めていません。気づきのページで読み直してください。',
   alertBusy: '設定を送っています…',
   autoActions: 'この気づきから自動で行った操作',
   autoActionsStale:
@@ -195,6 +202,46 @@ export function rowActions(
   );
 }
 
+// 行の「…」のメニューの項目（ADR 0213 の 2 段目。UI 監査の M2）。行に見せる主な操作は「開く」1 つで、再通知（明日・来週・
+// 日時を指定）と「今回は扱わない」はここに入れる。明日・来週には再通知する日時（本人のタイムゾーン）を補足に添え、分から
+// なければ「同じ時刻」とだけ書く（端末の OS のタイムゾーンで代用しない）。結果が分からない行には出さない（行の表示は
+// 変えない）。並びは固定（位置で覚えられるように）。
+export interface CandidateMenuItem {
+  readonly id: 'snooze_tomorrow' | 'snooze_next_week' | 'snooze_at' | 'dismiss';
+  readonly label: string;
+  readonly description?: string;
+}
+
+export function candidateMenuItems(
+  entry: DesktopCandidateEntry,
+  now: number,
+  zone: string | null,
+): readonly CandidateMenuItem[] {
+  if (entry.delivery_unknown) return [];
+  const allowed = rowActions(entry);
+  const items: CandidateMenuItem[] = [];
+  if (allowed.includes('snooze')) {
+    const tomorrow = snoozePreview('tomorrow', now, zone);
+    const nextWeek = snoozePreview('next_week', now, zone);
+    items.push(
+      {
+        id: 'snooze_tomorrow',
+        label: CANDIDATE_LABELS.menuTomorrow,
+        description: tomorrow ?? CANDIDATE_LABELS.sameTime,
+      },
+      {
+        id: 'snooze_next_week',
+        label: CANDIDATE_LABELS.menuNextWeek,
+        description: nextWeek ?? CANDIDATE_LABELS.sameTime,
+      },
+      { id: 'snooze_at', label: CANDIDATE_LABELS.menuAt },
+    );
+  }
+  if (allowed.includes('dismiss'))
+    items.push({ id: 'dismiss', label: CANDIDATE_LABELS.dismiss });
+  return items;
+}
+
 export interface CandidateSection {
   readonly heading: CandidateHeading | null;
   readonly label: string | null;
@@ -256,9 +303,12 @@ export function candidateSections(view: DesktopCandidateView): {
 export interface CandidateNotice {
   readonly tone: 'warning' | 'success';
   readonly text: string;
-  // 出す場所。null は欄の頭（読み直し）、それ以外は行の参照。
+  // 出す場所。null は欄の頭（読み直し）、ALERT_PLACE は OS の通知の設定（設定のページ。ADR 0213）、それ以外は行の参照。
   readonly ref: string | null;
 }
+
+// OS の通知の設定の知らせを出す場所（行の参照とは重ならない。行の参照は main が作る不透明な値）。
+export const ALERT_PLACE = 'alert-setting';
 
 export interface SnoozeDraft {
   readonly ref: string;
@@ -384,14 +434,18 @@ export function applyAlertResponse(
       notice: {
         tone: 'warning',
         text: candidateAlertFailureText(response.reason),
-        ref: null,
+        ref: ALERT_PLACE,
       },
     };
   if (!('candidates' in response)) return { ...state, alertBusy: false };
   return {
     ...withView(state, response.candidates),
     alertBusy: false,
-    notice: { tone: 'success', text: ALERT_SUCCESS_TEXT[value], ref: null },
+    notice: {
+      tone: 'success',
+      text: ALERT_SUCCESS_TEXT[value],
+      ref: ALERT_PLACE,
+    },
   };
 }
 
@@ -408,11 +462,11 @@ export function candidateFailureText(reason: RejectReason): string {
     case 'outcome_unknown':
       return '結果を確かめられませんでした。自動では送り直しません。一覧が更新されるまで、お待ちください。';
     case 'core_rejected':
-      return '中枢が受け付けませんでした。一覧を読み直してから、もう一度操作してください。';
+      return '本体が受け付けませんでした。一覧を読み直してから、もう一度操作してください。';
     case 'invalid_request':
       return '再通知の日時は、今より後の日時を選んでください。';
     case 'not_connected':
-      return '中枢に接続していないため、気づきを読めません。接続してから「読み直す」を押してください。';
+      return '本体に接続していないため、気づきを読めません。接続してから「読み直す」を押してください。';
     default:
       return REJECT_MESSAGES[reason];
   }
@@ -432,9 +486,11 @@ function withView(
     // 一覧から消えた行の入力・文言は捨てる。
     snooze:
       state.snooze !== null && refs.has(state.snooze.ref) ? state.snooze : null,
+    // OS の通知の設定の知らせ（ALERT_PLACE）は行ではないので残す。
     notice:
       state.notice !== null &&
       state.notice.ref !== null &&
+      state.notice.ref !== ALERT_PLACE &&
       !refs.has(state.notice.ref) &&
       state.notice.tone === 'warning'
         ? null

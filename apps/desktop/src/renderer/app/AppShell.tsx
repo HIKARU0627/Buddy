@@ -1,8 +1,9 @@
 // 画面の共通の枠（ADR 0024 の骨格を、ADR 0204 でナビゲーションのある形に改めた）。
 //
 // ページがあるとき（登録済みの端末の画面）:
-//   左: サイドバー（Buddy と画面の役割 → ページの一覧 → 閉じる・終了）
-//   右: 上に状態帯（上の中央の島と項目の行）と今やること（いつも見える。スクロールしない）→ 選んだページ
+//   左: サイドバー（Buddy と画面の役割 → ページの一覧（会話・気づき・家計簿・記憶、区切りの線の下に設定。ADR 0213）→
+//       閉じる・終了）
+//   右: 上に状態帯（上の中央の島）と今やること（いつも見える。スクロールしない）→ 選んだページ
 //   幅が狭いとき（768px 未満）は、サイドバーを記号だけの細い列にする（名前は読み上げとツールチップの代わりの title が持つ）。
 //   選んでいないページも描いたまま隠す（入力の途中の内容・開いている欄を、ページを切り替えても失わない）。
 // ページがないとき（登録の画面・ロック中・画面を開けないとき）:
@@ -23,6 +24,8 @@ export interface ShellPage {
   readonly badge?: number | null;
   // 数の読み上げ（「確認が必要な操作 2 件」など）。
   readonly badgeLabel?: string;
+  // 一覧の中で区切りの線の下に置く（設定。ADR 0213）。
+  readonly separated?: boolean;
   readonly content: ReactNode;
 }
 
@@ -37,6 +40,9 @@ function Brand({ role }: { readonly role: string }) {
 
 const TAB_CLASS =
   'h-9 min-w-0! justify-start gap-2.5 px-3 text-left text-sm max-md:justify-center max-md:px-0';
+// 区切りの線の下に置くページ（設定）。上に余白を取り、その中ほどに地の区切りの線を引く（読み上げない飾り）。
+const SEPARATED_CLASS =
+  'mt-5 overflow-visible before:pointer-events-none before:absolute before:inset-x-3 before:-top-2.5 before:h-px before:bg-separator';
 
 export function AppShell({
   role,
@@ -112,7 +118,15 @@ export function AppShell({
         <div className="col-start-1 row-span-2 row-start-1 mt-12 min-h-0 overflow-y-auto px-2 pb-2">
           <Tabs.List aria-label="Buddy の機能" className="w-full gap-0.5 p-0">
             {pages.map((entry) => (
-              <Tabs.Tab key={entry.id} id={entry.id} className={TAB_CLASS}>
+              <Tabs.Tab
+                key={entry.id}
+                id={entry.id}
+                className={
+                  entry.separated === true
+                    ? `${TAB_CLASS} ${SEPARATED_CLASS}`
+                    : TAB_CLASS
+                }
+              >
                 {/* 細い列では名前を出さないので、ポインターを載せたときに名前が分かるようにする（title）。 */}
                 <span
                   title={entry.label}

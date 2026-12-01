@@ -6,7 +6,7 @@ import { AlertIcon } from '../../components/AlertIcon.js';
 import type { ShownStatus } from '../../state/desktop-state.js';
 
 export const STOP_BANNER_LABELS = {
-  title: 'この端末の入出力を止めています',
+  title: 'この端末の声と入力を止めています',
   resume: 'この端末で再開する',
   resumeNote: 'ウィンドウが前面にあるときだけ再開できます。',
 } as const;

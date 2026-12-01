@@ -29,7 +29,7 @@ import type { IslandSignals } from '../../state/island-state.js';
 import { DeviceScreen } from './DeviceScreen.js';
 import { StopBanner } from './StopBanner.js';
 
-const STOP = '■ 入出力を停止';
+const STOP = '■ 停止';
 const RESUME = 'この端末で再開する';
 const HIDE = 'ウィンドウを閉じる';
 const QUIT = 'Buddy を終了';
@@ -93,8 +93,13 @@ const view = (
 ): DesktopViewState => ({ ...INITIAL_VIEW_STATE, status, ...extra });
 
 // HTML の button 要素の文字（React Aria の Button は <button type="button"> を出す）。
+// 設定のページの目次（まとまりへ移るボタン。ADR 0213）は数えない（目次は別の試験で確かめる）。
 function buttonLabels(html: string): string[] {
-  return [...html.matchAll(/<button\b([^>]*)>(.*?)<\/button>/gu)]
+  return [
+    ...html
+      .replace(/<nav aria-label="設定のまとまり".*?<\/nav>/su, '')
+      .matchAll(/<button\b([^>]*)>(.*?)<\/button>/gu),
+  ]
     .filter((match) => !/aria-expanded/u.test(match[1] ?? ''))
     .map((match) => {
       assert.match(match[1] ?? '', /\btype="button"/u);
@@ -154,49 +159,70 @@ test('while locked or unknown the status, content and log are not drawn', () => 
   assert.doesNotMatch(unknown, /電源とロックの記録/u);
 });
 
-test('when accepting, the band shows the state and the five items with dashes', () => {
+test('when accepting, the island shows the state without the five-item row (ADR 0213)', () => {
   const html = render(view(shown('none')));
-  assert.match(html, /role="status"[^>]*><span[^>]*>入出力:<\/span>/u);
+  assert.match(html, /role="status"[^>]*><span[^>]*>声と入力<\/span>/u);
   assert.match(html, /受付中/u);
-  assert.match(html, /中枢:<\/span>/u);
+  assert.match(html, /本体<\/span>/u);
   assert.match(html, /未接続/u);
-  for (const label of ['表示先', '音声', '保存モード', '予算保留', '安全停止'])
-    assert.match(
-      html,
-      new RegExp(`<dt[^>]*>${label}</dt><dd[^>]*>—</dd>`, 'u'),
-    );
-  assert.match(html, /（— は中枢から未受信）/u);
-  assert.doesNotMatch(html, /この端末の入出力を止めています/u);
+  // 5 項目の行（表示先・音声・保存モード・予算保留・安全停止）はいつも出さない。
+  assert.doesNotMatch(html, /<dt|表示先|予算保留|（— は本体から未受信）/u);
+  assert.doesNotMatch(html, /data-unusual=/u);
+  assert.doesNotMatch(html, /この端末の声と入力を止めています/u);
   assert.doesNotMatch(html, /世代|B0\d/u);
   assert.deepEqual(buttonLabels(html), [STOP, HIDE, QUIT]);
 });
 
-test('received items are shown with their labels and the note disappears', () => {
+test('unusual states are always marked on the island, usual ones are not (ADR 0213)', () => {
   const html = render(
     view(
       shown('none', {
+        hub_connection: 'connected',
         storage_mode: 'private',
         budget_held: false,
         safety_stopped: true,
       }),
     ),
   );
-  assert.match(html, /<dt[^>]*>保存モード<\/dt><dd[^>]*>記録しない<\/dd>/u);
-  assert.match(html, /<dt[^>]*>予算保留<\/dt><dd[^>]*>なし<\/dd>/u);
-  assert.match(html, /<dt[^>]*>安全停止<\/dt><dd[^>]*>安全停止中<\/dd>/u);
-  assert.match(html, /（— は中枢から未受信）/u);
-  const all = render(
+  assert.match(html, /data-unusual="safety"/u);
+  assert.match(
+    html,
+    /aria-label="安全停止中。自動実行を止めています。気づきのページで理由を確かめ、再開できます。"/u,
+  );
+  assert.match(html, /data-unusual="private"/u);
+  assert.match(html, /aria-label="記録しないモード中"/u);
+  assert.doesNotMatch(html, /data-unusual="budget"/u);
+  // 札はライブ領域（polite）の中に置く（現れたら読む）。
+  assert.match(
+    html,
+    /role="status" aria-label="普段と違う状態" data-island-marks="2"/u,
+  );
+  const usual = render(
     view(
       shown('none', {
+        hub_connection: 'connected',
         display_target: 'this_device',
         voice_state: 'waiting_wake_word',
         storage_mode: 'normal',
-        budget_held: true,
+        budget_held: false,
         safety_stopped: false,
       }),
     ),
   );
-  assert.doesNotMatch(all, /（— は中枢から未受信）/u);
+  assert.doesNotMatch(usual, /data-unusual=/u);
+  assert.match(usual, /data-island-marks="0"/u);
+  // 受け取っていない値を「普段どおり」と言わない。
+  const missing = render(
+    view(
+      shown('none', { hub_connection: 'connected', storage_mode: 'normal' }),
+    ),
+  );
+  assert.match(
+    missing,
+    /aria-label="状態を確かめています。予算の保留・安全停止を本体からまだ受け取っていません。"/u,
+  );
+  // 停止のボタンは札があっても 1 回で押せるまま（確認を挟まない）。
+  assert.deepEqual(buttonLabels(html), [STOP, HIDE, QUIT]);
 });
 
 test('when this device is stopped, the banner gives the cause, time and resume', () => {
@@ -206,7 +232,7 @@ test('when this device is stopped, the banner gives the cause, time and resume',
       stopCause: { kind: 'power', event: 'lock_screen', at: AT },
     }),
   );
-  assert.match(html, /この端末の入出力を止めています/u);
+  assert.match(html, /この端末の声と入力を止めています/u);
   assert.match(html, /10:02:03 に画面のロックで止まりました。/u);
   assert.match(html, /ウィンドウが前面にあるときだけ再開できます。/u);
   // main が止まっていることを確かめた後は、状態帯の停止のボタンを出さない（再開は帯の中）。
@@ -225,7 +251,7 @@ test('guest and global stops are shown as needing the hub, without resume', () =
   ] as const) {
     const html = render(view(shown(scope)));
     assert.match(html, new RegExp(label, 'u'));
-    assert.match(html, new RegExp(`${reason}解除は中枢で行います。`, 'u'));
+    assert.match(html, new RegExp(`${reason}解除は本体で行います。`, 'u'));
     assert.deepEqual(buttonLabels(html), [HIDE, QUIT]);
     // 要対応の帯には ⚠ の記号を付ける。
     assert.match(html, /alert--warning.*alert__indicator/su);
@@ -259,16 +285,16 @@ test('a resume rejection is announced right under the resume button', () => {
 test('the one-time registration notice is shown only after registering', () => {
   assert.match(
     render(view(shown('none'), { justRegistered: true })),
-    /この端末を中枢に登録しました。/u,
+    /この端末を本体に登録しました。/u,
   );
   assert.doesNotMatch(
     render(view(shown('none'))),
-    /この端末を中枢に登録しました。/u,
+    /この端末を本体に登録しました。/u,
   );
   // 停止の帯と同時には出さない（Alert は 1 画面に 1 つ）。
   assert.doesNotMatch(
     render(view(shown('local'), { justRegistered: true })),
-    /この端末を中枢に登録しました。/u,
+    /この端末を本体に登録しました。/u,
   );
 });
 
@@ -293,10 +319,18 @@ const connection = (
 
 test('the hub line and connection section do not repeat the same state', () => {
   const html = render(view(shown('none'), { connection: connection({}) }));
-  assert.match(html, /接続中（10:02:03 確認）/u);
-  assert.match(html, /<h2[^>]*>中枢との接続<\/h2>/u);
+  // 島は「接続中」だけ。確かめた時刻はツールチップと読み上げ（見えない文言）に出す（ADR 0213）。
+  assert.match(html, /接続中/u);
+  assert.match(html, /<span class="sr-only">（10:02:03 に確認）<\/span>/u);
+  assert.doesNotMatch(html, /接続中（10:02:03 確認）/u);
+  // 設定のページの「端末と接続」に、この端末と本体の接続の欄と、最後に確かめた時刻を出す。
+  assert.match(html, /<h3[^>]*>この端末と本体の接続<\/h3>/u);
+  assert.match(
+    html,
+    /<dt[^>]*>最後に確かめた時刻<\/dt><dd[^>]*><span[^>]*>10:02:03<\/span>/u,
+  );
   // 操作の一覧は会話の画面の処理状況に出す（B04-05）。接続の欄では繰り返さない。
-  assert.doesNotMatch(html, /中枢で進んでいる操作/u);
+  assert.doesNotMatch(html, /本体で進んでいる操作/u);
   assert.doesNotMatch(html, /理由/u);
   // 接続し直し待ちは時刻と何秒後かを出し、状態の言い換えの理由は出さない。
   const retry = new Date(2026, 9, 21, 10, 3, 33).toISOString();
@@ -309,9 +343,10 @@ test('the hub line and connection section do not repeat the same state', () => {
       }),
     }),
   );
+  assert.match(waiting, /接続し直しを待っています/u);
   assert.match(
     waiting,
-    /接続し直しを待っています。次は 10:03:33（30\u00a0秒後）/u,
+    /<span class="sr-only">（次は 10:03:33（30\u00a0秒後））<\/span>/u,
   );
   assert.doesNotMatch(waiting, /<dt[^>]*>理由<\/dt>/u);
 });
@@ -333,6 +368,7 @@ test('pressing stop sends desktop.io_stop', () => {
   const actions = deviceActions(shown('none'), (built) => sent.push(built));
   const buttons = pressables(StopButton({ onStop: actions.stop }));
   assert.deepEqual([...buttons.keys()], [STOP]);
+  // 停止は 1 回で効く（確認を挟まない。U396）。
   buttons.get(STOP)?.();
   assert.equal(sent.length, 1);
   assert.equal(sent[0]?.channel, 'desktop.io_stop');
@@ -356,12 +392,33 @@ test('pressing resume sends desktop.io_resume with the shown io_epoch', () => {
 test('pressing hide and quit sends their channels and nothing else', () => {
   const sent: DesktopIpcRequest[] = [];
   const actions = deviceActions(shown('local'), (built) => sent.push(built));
-  const buttons = pressables(
-    AppFooter({ onHide: actions.hideWindow, onQuit: actions.quit }),
+  const html = renderToStaticMarkup(
+    <AppProviders>
+      <AppFooter onHide={actions.hideWindow} onQuit={actions.quit} />
+    </AppProviders>,
   );
-  assert.deepEqual([...buttons.keys()], [HIDE, QUIT]);
-  buttons.get(HIDE)?.();
-  buttons.get(QUIT)?.();
+  assert.deepEqual(buttonLabels(html), [HIDE, QUIT]);
+  // 注記はいつも出さず、読み上げの説明（aria-describedby）とツールチップに出す（ADR 0213）。
+  assert.match(
+    html,
+    /aria-describedby="([^"]+)"[^>]*>.*ウィンドウを閉じる.*<span id="\1" class="sr-only">閉じてもトレイ（macOS はメニューバー）に残ります。<\/span>/su,
+  );
+  assert.match(html, /終了しても本体（Buddy の中心のマシン）は止まりません。/u);
+  // 押したときの要求（フックを使う部品は呼ばず、要素の木の label と onPress を読む）。
+  const footer = AppFooter({
+    onHide: actions.hideWindow,
+    onQuit: actions.quit,
+  }) as { props: { children: ReactNode } };
+  const found = new Map<string, () => void>();
+  for (const child of [footer.props.children].flat() as ReactNode[]) {
+    if (!isValidElement(child)) continue;
+    const props = child.props as { label?: unknown; onPress?: unknown };
+    if (typeof props.label === 'string' && typeof props.onPress === 'function')
+      found.set(props.label, props.onPress as () => void);
+  }
+  assert.deepEqual([...found.keys()], [HIDE, QUIT]);
+  found.get(HIDE)?.();
+  found.get(QUIT)?.();
   assert.deepEqual(
     sent.map((built) => built.channel),
     ['desktop.window_hide', 'desktop.client_quit'],
@@ -409,10 +466,10 @@ test('the io line is read from the island only, and the island stays small witho
   const html = render(view(shown('none')));
   assert.match(html, /<section aria-label="状態の島" data-island="compact"/u);
   // 入出力の 1 行のライブ領域は島の中の 1 つだけ（状態帯から島へ移した。同じ文を 2 か所で読ませない）。
-  assert.equal(html.match(/入出力:<\/span>/gu)?.length, 1);
+  assert.equal(html.match(/声と入力<\/span>/gu)?.length, 1);
   assert.match(
     html,
-    /<section aria-label="状態の島"[^>]*>(?:(?!<\/section>).)*role="status"[^>]*><span[^>]*>入出力:<\/span>/su,
+    /<section aria-label="状態の島"[^>]*>(?:(?!<\/section>).)*role="status"[^>]*><span[^>]*>声と入力<\/span>/su,
   );
   // 広がる形のライブ領域は空で置いてある。alert は出していない。
   assert.match(html, /<div role="status" data-island-live="status"><\/div>/u);
@@ -548,14 +605,19 @@ test('the device screen lists the given pages and then its own device page, each
       />
     </AppProviders>,
   );
-  // サイドバーの順: 渡したページ → 端末と接続。
+  // サイドバーの順: 渡したページ → 区切りの線の下の設定（ADR 0213）。
   assert.equal(html.match(/role="tab"/gu)?.length, 2);
   const tabs = [...html.matchAll(/<span title="([^"]*)"/gu)];
   assert.deepEqual(
     tabs.map((match) => match[1]),
-    ['会話', '端末と接続'],
+    ['会話', '設定'],
   );
-  // ページの中身は 1 つずつ（選んでいないページも描く）。中枢との接続と電源の記録は「端末と接続」に入る。
+  // 設定のページは、渡したまとまり（ここでは無し）に「端末と接続」「診断」を足す。
+  assert.match(
+    html,
+    /data-settings-group="device".*data-settings-group="diagnostics"/su,
+  );
+  // ページの中身は 1 つずつ（選んでいないページも描く）。中枢との接続と電源の記録は設定のページに入る。
   assert.equal(html.match(/data-page-body="talk"/gu)?.length, 1);
   assert.equal(html.match(/id="connection-heading"/gu)?.length, 1);
   assert.equal(html.match(/id="power-log-heading"/gu)?.length, 1);
@@ -568,9 +630,13 @@ test('the device screen lists the given pages and then its own device page, each
   assert(
     html.indexOf('id="connection-heading"') > html.indexOf(panels[1] ?? ''),
   );
-  // 状態の島・閉じる・終了は、どのページでも 1 つずつ。
+  // 状態の島・閉じる・終了は、どのページでも 1 つずつ。設定のページの目次のボタンは、まとまりの名前。
   assert.equal(html.match(/aria-label="状態の島"/gu)?.length, 1);
   assert.deepEqual(buttonLabels(html), [STOP, HIDE, QUIT]);
+  assert.match(
+    html,
+    /<nav aria-label="設定のまとまり"[^>]*>.*>端末と接続<\/button>.*>診断<\/button>.*<\/nav>/su,
+  );
 });
 
 test('while locked or unknown there are no pages and no tabs, even when pages are given', () => {
@@ -594,7 +660,7 @@ test('while locked or unknown there are no pages and no tabs, even when pages ar
       </AppProviders>,
     );
     assert.doesNotMatch(html, /role="tab"|role="tabpanel"|会話の中身/u);
-    assert.doesNotMatch(html, /端末と接続|電源とロックの記録/u);
+    assert.doesNotMatch(html, /端末と接続|設定|電源とロックの記録/u);
     assert.deepEqual(buttonLabels(html), [STOP, HIDE, QUIT]);
   }
 });

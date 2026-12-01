@@ -757,7 +757,7 @@ function createTray(): Tray {
   return created;
 }
 
-// トレイのメニューを作り直す（Edge の画面の有無・Edge 表示の開閉・ウィジェットの口の開閉で変わる。ADR 0212）。
+// トレイのメニューを作り直す（Edge の画面の有無・Edge 表示の開閉・ウィジェットとの接続の開閉で変わる。ADR 0212）。
 function refreshTrayMenu(): void {
   if (!tray) return;
   const run: Record<TrayAction, () => void> = {
@@ -904,7 +904,7 @@ function registerEdgeIpc(): void {
   });
 }
 
-// ---- iCUE のウィジェットの口（ADR 0212） ---------------------------------------------------------------------
+// ---- iCUE のウィジェットとの接続（ADR 0212） ---------------------------------------------------------------------
 
 let widgetSettings: EdgeWidgetSettings = {
   version: 1,
@@ -989,8 +989,10 @@ async function openWidget(kind: 'open' | 'reissue'): Promise<void> {
     log('edge_widget_settings_save_failed');
     await dialog.showMessageBox({
       type: 'error',
-      title: 'iCUE のウィジェットの口',
-      message: '設定を保存できなかったため、口を開きませんでした。',
+      title: 'iCUE のウィジェットとの接続',
+      message: '設定を保存できなかったため、接続を開きませんでした。',
+      // 次にすること（ADR 0024 の約束 7）。押した項目の名前で言う。
+      detail: `もう一度、トレイの「${kind === 'open' ? 'iCUE のウィジェットとの接続を開く…' : 'iCUE のウィジェットのトークンを作り直す…'}」を押してください。続くときは、Buddy を終了して開き直してから押してください。`,
       buttons: ['閉じる'],
       noLink: true,
     });
@@ -1001,10 +1003,10 @@ async function openWidget(kind: 'open' | 'reissue'): Promise<void> {
   if (widgetState === 'unavailable') {
     await dialog.showMessageBox({
       type: 'error',
-      title: 'iCUE のウィジェットの口',
-      message: `この PC の番号 ${WIDGET_PORT} を使えなかったため、口を開けませんでした。`,
+      title: 'iCUE のウィジェットとの接続',
+      message: `この PC の番号 ${WIDGET_PORT} を使えなかったため、接続を開けませんでした。`,
       detail:
-        'ほかのアプリがこの番号を使っている可能性があります。そのアプリを閉じてから、トレイの「トークンを作り直す」を押してください。',
+        'ほかのアプリがこの番号を使っている可能性があります。そのアプリを閉じてから、トレイの「iCUE のウィジェットのトークンを作り直す…」を押してください。',
       buttons: ['閉じる'],
       noLink: true,
     });
@@ -1845,7 +1847,7 @@ async function start(): Promise<void> {
   refreshTrayMenu();
   updateTray();
   for (const role of rolesForMode(uiMode)) createWindow(role);
-  // iCUE のウィジェットの口（ADR 0212）。本人が開いていたときだけ待ち受ける（既定は閉じている）。
+  // iCUE のウィジェットとの接続（ADR 0212）。本人が開いていたときだけ待ち受ける（既定は閉じている）。
   const widget = loadEdgeWidgetSettings(
     join(app.getPath('userData'), EDGE_WIDGET_FILE),
   );

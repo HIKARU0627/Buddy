@@ -447,8 +447,8 @@ test('the stop shortcut is registered first and in every mode; failures are logg
 test('the tray stop item shows the shortcut when registered and a warning mark when not', () => {
   const items = [
     { action: 'show_window', label: 'Buddy を表示' },
-    { action: 'io_stop', label: 'この端末の入出力を停止' },
-    { action: 'client_quit', label: 'Buddy を終了（中枢は止めません）' },
+    { action: 'io_stop', label: 'この端末の声と入力を停止' },
+    { action: 'client_quit', label: 'Buddy を終了（本体は止めません）' },
   ] as const;
   assert.deepEqual(
     trayMenuEntries(items, 'registered').map((item) => [
@@ -457,8 +457,8 @@ test('the tray stop item shows the shortcut when registered and a warning mark w
     ]),
     [
       ['Buddy を表示', null],
-      ['この端末の入出力を停止', 'CommandOrControl+Alt+Shift+X'],
-      ['Buddy を終了（中枢は止めません）', null],
+      ['この端末の声と入力を停止', 'CommandOrControl+Alt+Shift+X'],
+      ['Buddy を終了（本体は止めません）', null],
     ],
   );
   assert.deepEqual(
@@ -468,8 +468,8 @@ test('the tray stop item shows the shortcut when registered and a warning mark w
     ]),
     [
       ['Buddy を表示', null],
-      ['⚠ この端末の入出力を停止', null],
-      ['Buddy を終了（中枢は止めません）', null],
+      ['⚠ この端末の声と入力を停止', null],
+      ['Buddy を終了（本体は止めません）', null],
     ],
   );
 });

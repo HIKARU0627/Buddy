@@ -15,6 +15,7 @@ import {
   EVIDENCE_LABELS,
   INITIAL_CANDIDATE_STATE,
   applyListResponse,
+  candidateMenuItems,
   candidateSections,
   deadlineText,
   evidenceLines,
@@ -853,4 +854,34 @@ test('a refused or failed evidence request says so without quotes, and hide drop
   store.hide();
   await answer(evidenceOf(id(2), 'confirmed', ['ロック後の引用']));
   assert.deepEqual(store.snapshot(), INITIAL_CANDIDATE_STATE);
+});
+
+// 行の「…」のメニュー（ADR 0213 の 2 段目。UI 監査の M2）。行に見せる主な操作は「開く」だけで、再通知（明日・来週・日時を
+// 指定）と「今回は扱わない」はここ。明日・来週には本人のタイムゾーンでの日時を補足に添え、分からなければ「同じ時刻」と
+// だけ書く（端末の OS のタイムゾーンで代用しない）。結果が分からない行には何も出さない。
+test('the row more menu holds the snoozes with their times and "not this time", in a fixed order', () => {
+  const brief = (items: ReturnType<typeof candidateMenuItems>) =>
+    items.map((item) => [item.id, item.label, item.description ?? null]);
+  assert.deepEqual(brief(candidateMenuItems(entry(1), NOW, 'Asia/Tokyo')), [
+    ['snooze_tomorrow', '明日に再通知', '10/10 12:00'],
+    ['snooze_next_week', '来週に再通知', '10/16 12:00'],
+    ['snooze_at', '日時を指定して再通知…', null],
+    ['dismiss', '今回は扱わない', null],
+  ]);
+  assert.deepEqual(brief(candidateMenuItems(entry(1), NOW, null)).slice(0, 2), [
+    ['snooze_tomorrow', '明日に再通知', '同じ時刻'],
+    ['snooze_next_week', '来週に再通知', '同じ時刻'],
+  ]);
+  // 対応済みの行は状態を変える操作がない（根拠を見るだけ）。結果が分からない行にも出さない。
+  assert.deepEqual(
+    candidateMenuItems(entry(2, { state: 'acted' }), NOW, 'Asia/Tokyo'),
+    [],
+  );
+  assert.deepEqual(
+    candidateMenuItems(entry(3, { delivery_unknown: true }), NOW, 'Asia/Tokyo'),
+    [],
+  );
+  // 「開く」はメニューに入れない（行の主な操作として行に出す）。
+  for (const item of candidateMenuItems(entry(1), NOW, 'Asia/Tokyo'))
+    assert.notEqual(item.label, '開く');
 });

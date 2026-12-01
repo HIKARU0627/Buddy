@@ -1,33 +1,47 @@
-// 会話・変更の確認・処理状況の画面（B04-05、設計 01 承認画面の必須内容・いつも見える状態、08 §3、ADR 0024・0031）。
-// 骨格は Section（見出しと区切り線）。上から「会話」→「変更の確認」（確認を開いている間だけ）→「確認が必要な操作」→
-// 「処理中」→「終わった操作」。承認・取消・再試行は、ボタンを押すと main が OS の確認ダイアログを 1 回だけ出す
-// （本人の判断 2026-10-22 D2 と、取消・再試行への適用）。結果が分からない操作には「照合」か「状態を確かめる」だけを出し、
-// 再送のボタンは出さない（自動でも送り直さない）。
-// 1 画面に primary は 1 つ: 確認を開いている間は「承認する」、それ以外は「送る」。
-// 行の見出しは操作の内容（用事の題名・メールの件名）で、操作の種類は補足。ボタンの読み上げの名前に対象を含める。
-// 確認を開いたら見出しへフォーカスを移し、閉じたら元の行のボタン（なければ「確認が必要な操作」の見出し）へ戻す。
+// 会話のページ（B04-05、設計 01 承認画面の必須内容・いつも見える状態、08 §3、ADR 0024・0031・0213 の 2 段目）。
+// 会話が主役: 上から「会話」（履歴と入力欄）→「確認待ち」（確認が必要な操作。あるときだけ）→「操作の履歴」（処理中と
+// 終わった操作。件数だけを見せて畳む）。
+// - 入力欄の下の 1 行に、保存モードのメニュー（ADR 0189・0213 の決定 4）・「…」のメニュー（話を区切る。ADR 0205）・
+//   「送る」（primary）を置く。入力の例と送り方はプレースホルダーに入れる。記録しない会話の間は、入力欄の上の端の札と
+//   枠の色で示す（島の札と合わせて 2 つ）。保存モードの切り替えは本人がメニューで選んだときだけ送る（受け付けの規則は main）。
+// - 「内容を確認」は押した行の中に変更の確認を開く（一覧の上の離れた欄に出さない）。確認の中身（対象・変更の前後・影響）は
+//   省略しない。承認・取消・再試行は、ボタンを押すと main が OS の確認ダイアログを 1 回だけ出す（本人の判断 2026-10-22 D2
+//   と、取消・再試行への適用）。結果が分からない操作には「結果を確かめる」か「状態を確かめる」だけを出し、再送のボタンは
+//   出さない（自動でも送り直さない）。取り消すは行の「…」のメニューに置く。
+// - 1 画面に primary は 1 つ: 確認を開いている間は「承認する」、それ以外は「送る」。
+// - 行の見出しは操作の内容（用事の題名・メールの件名）で、操作の種類は補足。ボタンの読み上げの名前に対象を含める。
+//   確認を開いたら確認の見出しへフォーカスを移し、閉じたら元の行の「内容を確認」（なければ確認待ちの見出し）へ戻す。
+// - 保存モードが変わったら会話の履歴に区切りの行（記号と文言）を足す（発言ではないので読み上げの最新の回答に数えない）。
 // 状態と操作は引数で受け取り、限定 API を直接呼ばない。画面に来るのは main の参照と表示用の値だけ。
-// 保存モード（UI-05 の段階 6、ADR 0189）: 会話の欄の入力の上に、保存モードの切り替えの欄（通常・継続相談・記録しない）を
-// 置き、保存モードが変わったら会話の履歴に区切りの行（記号と文言）を足す（発言ではないので読み上げの最新の回答に数えない）。
-// 区切りの指示（UI-05 の段階 2-ii、ADR 0205）: 「送る」の横に「話を区切る」（secondary）を置く。受け付けたら区切りの行を
-// 足す。記録しない会話の間は押せず、理由を補足に出す。
 import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import {
   Button,
-  Description,
+  Disclosure,
   FieldError,
   Label,
   TextArea,
   TextField,
+  Tooltip,
 } from '@heroui/react';
 import type {
   DesktopOperationEntry,
   DesktopOperationPreview,
+  StorageMode,
 } from '@buddy/contracts';
 import type { HouseholdUtteranceDraft } from '@buddy/domain';
 import { InlineNotice } from '../../components/InlineNotice.js';
+import { MoreText } from '../../components/MoreText.js';
+import { ROW_MENU_LABELS, RowMenu } from '../../components/RowMenu.js';
+import type { RowMenuItem } from '../../components/RowMenu.js';
 import { Section } from '../../components/Section.js';
+import { ATTENTION_HEADING_ID } from '../../components/StatusBand.js';
+import {
+  PRIVATE_INPUT_FRAME_CLASS,
+  PrivateInputMark,
+  StorageModeMenu,
+} from '../../components/StorageMode.js';
+import type { StorageModeControlView } from '../../state/storage-mode-state.js';
 import { StatusText } from '../../components/StatusText.js';
 import { SEGMENT_LABELS } from '../../labels.js';
 import {
@@ -58,8 +72,11 @@ import { FRAME_CLASS } from '../../shapes.js';
 export const WORK_LABELS = {
   conversation: '会話',
   inputLabel: '話しかける',
-  inputHint:
-    '例: 「今日の予定を見せて」「「牛乳を買う」を用事に登録して」。Ctrl か ⌘ を押しながら Enter でも送れます。',
+  // プレースホルダー（入力の例と送り方。ADR 0213 の 2 段目で欄の下の説明から移した）。
+  inputHint: '例: 今日の予定を見せて（⌘ か Ctrl ＋ Enter でも送れます）',
+  // 入力欄の下の「…」のメニューの名前と、「話を区切る」の補足。
+  conversationMenu: '会話のほかの操作',
+  segmentHint: 'ここから新しい話として扱います。',
   send: '送る',
   sending: '送っています…',
   empty: 'まだ会話はありません。',
@@ -85,19 +102,18 @@ export const WORK_LABELS = {
   impact: '影響',
   approve: '承認する',
   approveNote:
-    '「承認する」を押すと、確認のダイアログが開きます。そこで「承認する」を選ぶと、中枢へ送ります。',
+    '「承認する」を押すと、確認のダイアログが開きます。そこで「承認する」を選ぶと、本体へ送ります。',
   approving: '確認のダイアログで、承認するか選んでください…',
   notApprovable:
     '口座か対象のメールを確認できないため、承認できません。接続を確かめて、少し待ってから、もう一度「内容を確認」を押してください。',
   close: '閉じる',
-  attention: '確認が必要な操作',
-  running: '処理中の操作',
+  attention: '確認待ち',
+  history: '操作の履歴',
+  running: '処理中',
   finished: '終わった操作',
-  noAttention: '確認が必要な操作はありません。',
-  noOperations: '操作はまだありません。',
   openPreview: '内容を確認',
   cancel: '取り消す',
-  reconcile: '照合',
+  reconcile: '結果を確かめる',
   retry: '再試行',
   check: '状態を確かめる',
   busy: '送っています…',
@@ -106,10 +122,30 @@ export const WORK_LABELS = {
   beforeColumn: '変更前',
   afterColumn: '変更後',
   stopped:
-    '入出力が止まっているため、発言と承認はできません。上の「再開」を押すと、また使えます。',
+    '声と入力が止まっているため、発言と承認はできません。上の「再開」を押すと、また使えます。',
   disconnected:
-    '中枢に接続していないため、発言と承認はできません。接続が戻ると、また使えます。',
+    '本体に接続していないため、発言と承認はできません。接続が戻ると、また使えます。',
 } as const;
+
+// 確認を開いたときにフォーカスを移す見出しと、操作の履歴の見出し。
+export const PREVIEW_HEADING_ID = 'preview-heading';
+export const HISTORY_HEADING_ID = 'operation-history-heading';
+
+// 確認待ちの欄の見出し（「確認待ち（3 件）」）。
+export function attentionTitle(count: number): string {
+  return count === 0
+    ? WORK_LABELS.attention
+    : `${WORK_LABELS.attention}（${count}\u00a0件）`;
+}
+
+// 操作の履歴の件数（「処理中 1 件・終わった 2 件」）。
+export function historyCountText(running: number, finished: number): string {
+  const parts = [
+    ...(running === 0 ? [] : [`${WORK_LABELS.running} ${running}\u00a0件`]),
+    ...(finished === 0 ? [] : [`終わった ${finished}\u00a0件`]),
+  ];
+  return parts.join('・');
+}
 
 export function hiddenFinishedNote(count: number): string {
   return `ほか${count}\u00a0件の終わった操作は、ここには出していません。`;
@@ -188,6 +224,42 @@ function HouseholdCandidateCard({
   );
 }
 
+// 会話の欄の「…」のメニューの項目（ADR 0205・0213 の 2 段目）。記録しない会話の間は「話を区切る」を押せず、理由を補足に出す。
+function conversationMenuItems(
+  segment: 'available' | 'private' | null,
+): RowMenuItem[] {
+  if (segment === null) return [];
+  return [
+    {
+      id: 'segment',
+      label: SEGMENT_LABELS.button,
+      disabled: segment === 'private',
+      description:
+        segment === 'private'
+          ? SEGMENT_LABELS.keptPrivate
+          : WORK_LABELS.segmentHint,
+    },
+  ];
+}
+
+// 入力欄の保存モード（ADR 0189・0213 の決定 4）。今の値は中枢の値で、切り替えは本人がメニューで選んだときだけ送る。
+export interface WorkStorage {
+  readonly view: StorageModeControlView;
+  // 切り替えの拒否の文言（なければ null）。
+  readonly message: string | null;
+  readonly onChange: (mode: StorageMode) => void;
+}
+
+function storageIsPrivate(storage: WorkStorage | null): boolean {
+  return (
+    storage !== null &&
+    storage.view.kind === 'shown' &&
+    storage.view.options.some(
+      (option) => option.selected && option.mode === 'private',
+    )
+  );
+}
+
 function Conversation({
   state,
   actions,
@@ -204,8 +276,8 @@ function Conversation({
   readonly blocked: string | null;
   readonly previewOpen: boolean;
   readonly household: HouseholdCandidateLink | null;
-  // 保存モードの切り替えの欄（ADR 0189。出さないときは null）。
-  readonly storage: ReactNode;
+  // 入力欄の横の保存モードのメニュー（ADR 0189・0213。出さないときは null）。
+  readonly storage: WorkStorage | null;
   // 「話を区切る」（ADR 0205）。available は押せる、private は記録しない会話の間で押せない、null は出さない。
   readonly segment: 'available' | 'private' | null;
 }) {
@@ -213,6 +285,8 @@ function Conversation({
     .reverse()
     .find((message) => message.role === 'buddy');
   const notice = state.turnNotice;
+  const privateOn = storageIsPrivate(storage);
+  const menuItems = conversationMenuItems(segment);
   return (
     <Section id="conversation-heading" title={WORK_LABELS.conversation}>
       {state.messages.length === 0 ? (
@@ -241,7 +315,11 @@ function Conversation({
                 <span aria-hidden="true" className="h-px flex-1 bg-separator" />
               </li>
             ) : (
-              <li key={message.id} className="flex flex-col gap-0.5">
+              <li
+                key={message.id}
+                data-role={message.role}
+                className={`flex flex-col gap-0.5 ${message.role === 'user' ? 'items-end' : 'items-start'}`}
+              >
                 <span className="text-xs text-muted">
                   {message.role === 'user'
                     ? WORK_LABELS.you
@@ -249,7 +327,13 @@ function Conversation({
                       ? `${WORK_LABELS.buddy}（${WORK_LABELS.clarification}）`
                       : WORK_LABELS.buddy}
                 </span>
-                <span className="max-w-prose whitespace-pre-wrap break-words">
+                <span
+                  className={`max-w-prose whitespace-pre-wrap break-words ${
+                    message.role === 'user'
+                      ? 'rounded-box bg-default px-3 py-1.5'
+                      : ''
+                  }`}
+                >
                   {message.text}
                 </span>
               </li>
@@ -262,7 +346,6 @@ function Conversation({
         actions={actions}
         link={household}
       />
-      {storage}
       {/* 新しい回答・聞き返しを、最新の追加分だけ控えめに読み上げる（履歴全体は読み上げない）。 */}
       <p role="status" aria-live="polite" className="sr-only">
         {latest === undefined ? '' : latest.text}
@@ -274,6 +357,7 @@ function Conversation({
       ) : canSend ? (
         <form
           className="flex flex-col gap-2"
+          data-composer={privateOn ? 'private' : 'normal'}
           onSubmit={(event) => {
             event.preventDefault();
             actions.submit();
@@ -284,11 +368,18 @@ function Conversation({
             onChange={actions.setDraft}
             isInvalid={notice?.field === true}
             isDisabled={state.sending}
+            className="flex flex-col gap-1.5"
           >
-            <Label>{WORK_LABELS.inputLabel}</Label>
+            {/* 入力欄の名前は読み上げにだけ出し、例と送り方はプレースホルダーに入れる（ADR 0213 の 2 段目）。記録しない
+                会話の間は、入力欄の上の端に札を出し、枠の色を変える（色だけに頼らない）。 */}
+            <Label className="sr-only">{WORK_LABELS.inputLabel}</Label>
+            {privateOn ? <PrivateInputMark /> : null}
             <TextArea
-              variant="secondary"
+              variant="primary"
               rows={2}
+              placeholder={WORK_LABELS.inputHint}
+              aria-keyshortcuts="Control+Enter Meta+Enter"
+              {...(privateOn ? { className: PRIVATE_INPUT_FRAME_CLASS } : {})}
               onKeyDown={(event) => {
                 if (
                   event.key === 'Enter' &&
@@ -300,43 +391,46 @@ function Conversation({
                 }
               }}
             />
-            <Description>{WORK_LABELS.inputHint}</Description>
             {/* 入力の問題（空・長すぎ）だけ欄の下に出す。通信の失敗は入力の誤りではないので、別の通知にする。 */}
             <FieldError>
               {notice?.field === true ? notice.text : null}
             </FieldError>
           </TextField>
           <div className="flex flex-wrap items-center gap-2">
+            {storage === null ? null : (
+              <StorageModeMenu
+                view={storage.view}
+                onChange={storage.onChange}
+                isDisabled={state.sending}
+              />
+            )}
+            <RowMenu
+              label={WORK_LABELS.conversationMenu}
+              items={menuItems}
+              isDisabled={state.sending || state.segmenting}
+              placement="top start"
+              onAction={(id) => {
+                if (id === 'segment' && segment === 'available')
+                  actions.startSegment();
+              }}
+            />
+            {state.segmenting ? (
+              <span role="status" className="text-xs text-muted">
+                {SEGMENT_LABELS.pending}
+              </span>
+            ) : null}
             <Button
               type="submit"
+              className="ml-auto"
               variant={previewOpen ? 'secondary' : 'primary'}
               isDisabled={state.sending || state.segmenting}
             >
               {state.sending ? WORK_LABELS.sending : WORK_LABELS.send}
             </Button>
-            {segment === null ? null : (
-              <Button
-                variant="secondary"
-                aria-label={SEGMENT_LABELS.buttonName}
-                {...(segment === 'private'
-                  ? { 'aria-describedby': 'segment-private-note' }
-                  : {})}
-                isDisabled={
-                  segment === 'private' || state.sending || state.segmenting
-                }
-                onPress={actions.startSegment}
-              >
-                {state.segmenting
-                  ? SEGMENT_LABELS.pending
-                  : SEGMENT_LABELS.button}
-              </Button>
-            )}
           </div>
-          {segment === 'private' ? (
-            <p id="segment-private-note" className="text-xs text-muted">
-              {SEGMENT_LABELS.keptPrivate}
-            </p>
-          ) : null}
+          {storage === null || storage.message === null ? null : (
+            <InlineNotice tone="warning" text={storage.message} />
+          )}
           {notice !== null && notice.field !== true ? (
             <InlineNotice tone={notice.tone} text={notice.text} />
           ) : null}
@@ -424,9 +518,9 @@ function ChangeTable({
   const long = rows.filter((row) => row.long);
   return (
     <div className="flex flex-col gap-3">
-      <h3 className="text-sm font-semibold">
+      <h4 className="text-sm font-semibold">
         {create ? WORK_LABELS.creates : WORK_LABELS.changes}
-      </h3>
+      </h4>
       {short.length === 0 ? null : (
         <table className="w-full table-fixed border-collapse text-left text-sm leading-6">
           <caption className="sr-only">
@@ -477,7 +571,7 @@ function ChangeTable({
       {/* 本文は全幅の独立した欄に、通常の太さで出す（表の右の細い列に押し込まない）。 */}
       {long.map((row) => (
         <div key={row.field} className="flex flex-col gap-1">
-          <h4 className="text-sm text-muted">{row.name}</h4>
+          <h5 className="text-sm text-muted">{row.name}</h5>
           <p
             className={`max-w-prose whitespace-pre-wrap break-words px-3 py-2 text-sm leading-6 ${FRAME_CLASS}`}
           >
@@ -489,34 +583,50 @@ function ChangeTable({
   );
 }
 
-function Preview({
+// 変更の確認（設計 01 承認画面の必須内容）。押した行の中に開く（ADR 0213 の 2 段目。一覧の上の離れた欄に出さない）。
+// 対象・変更の前後・影響は省略しない。「承認する」は押すと main が OS の確認ダイアログを 1 回だけ出す。その説明は
+// ボタンの説明（読み上げの aria-describedby とツールチップ）に入れる。
+function PreviewBody({
   state,
   actions,
   entry,
 }: {
   readonly state: WorkViewState;
   readonly actions: WorkActions;
-  readonly entry: DesktopOperationEntry | undefined;
+  readonly entry: DesktopOperationEntry;
 }) {
   const open = state.preview;
-  if (open === null || entry === undefined) return null;
+  if (open === null || open.ref !== entry.ref) return null;
   const preview = open.preview;
   const notice = state.notices[open.ref];
+  const noteId = `approve-note-${entry.ref}`;
   return (
-    <Section id="preview-heading" title={WORK_LABELS.preview} focusable>
+    <div
+      role="group"
+      aria-labelledby={PREVIEW_HEADING_ID}
+      data-preview={entry.ref}
+      className={`mt-1 flex flex-col gap-4 bg-background p-4 ${FRAME_CLASS}`}
+    >
+      <h3
+        id={PREVIEW_HEADING_ID}
+        tabIndex={-1}
+        className="rounded-part text-sm font-semibold"
+      >
+        {WORK_LABELS.preview}
+      </h3>
       {preview === null ? (
         <p role="status" className="text-sm text-muted">
           {WORK_LABELS.previewLoading}
         </p>
       ) : (
-        <div className="flex flex-col gap-4">
+        <>
           <p className="max-w-prose text-sm leading-6">
             {WORK_LABELS.previewIntro}
           </p>
           <TargetRows preview={preview} />
           <ChangeTable preview={preview} />
           <div className="flex flex-col gap-1">
-            <h3 className="text-sm font-semibold">{WORK_LABELS.impact}</h3>
+            <h4 className="text-sm font-semibold">{WORK_LABELS.impact}</h4>
             <ul className="flex max-w-prose list-disc flex-col gap-1 pl-5 text-sm leading-6">
               {impactLines(preview.operation_kind).map((line) => (
                 <li key={line}>{line}</li>
@@ -527,16 +637,7 @@ function Preview({
             {preview.approvable ? null : (
               <InlineNotice tone="warning" text={WORK_LABELS.notApprovable} />
             )}
-            <div className="flex flex-wrap items-center gap-2">
-              {preview.approvable ? (
-                <Button
-                  variant="primary"
-                  onPress={actions.approve}
-                  isDisabled={open.approving}
-                >
-                  {WORK_LABELS.approve}
-                </Button>
-              ) : null}
+            <div className="flex flex-wrap items-center justify-end gap-2">
               {open.approving ? null : (
                 <Button
                   variant={preview.approvable ? 'ghost' : 'secondary'}
@@ -545,24 +646,70 @@ function Preview({
                   {WORK_LABELS.close}
                 </Button>
               )}
+              {preview.approvable ? (
+                <Tooltip delay={400} closeDelay={0}>
+                  <Button
+                    variant="primary"
+                    onPress={actions.approve}
+                    isDisabled={open.approving}
+                    aria-describedby={noteId}
+                  >
+                    {WORK_LABELS.approve}
+                  </Button>
+                  <Tooltip.Content placement="top">
+                    <span className="block max-w-64 text-xs leading-5">
+                      {WORK_LABELS.approveNote}
+                    </span>
+                  </Tooltip.Content>
+                </Tooltip>
+              ) : null}
             </div>
-            {!preview.approvable ? null : open.approving ? (
+            {preview.approvable ? (
+              <p id={noteId} className="sr-only">
+                {WORK_LABELS.approveNote}
+              </p>
+            ) : null}
+            {preview.approvable && open.approving ? (
               <p role="status" className="text-sm text-muted">
                 {WORK_LABELS.approving}
               </p>
-            ) : (
-              <p className="max-w-prose text-sm leading-6 text-muted">
-                {WORK_LABELS.approveNote}
-              </p>
-            )}
+            ) : null}
           </div>
-        </div>
+        </>
       )}
       {notice === undefined ? null : (
         <InlineNotice tone={notice.tone} text={notice.text} />
       )}
-    </Section>
+    </div>
   );
+}
+
+// 行の補足を「要点」と「詳しく」に分ける（ADR 0213 の 2 段目。H6）。送り直さないことは要点に残し、ボタンが何をするかの
+// 説明は「詳しく」に入れる。承認待ちの行は「内容を確認」がそのまま次の操作なので、補足を出さない（期限切れ・取り消し後の
+// 承認し直しだけ出す）。
+export function operationNoteParts(
+  entry: DesktopOperationEntry,
+): { readonly lead: string; readonly detail: string | null } | null {
+  if (entry.delivery_unknown)
+    return {
+      lead: '依頼が本体に届いたか分かりません。自動では送り直しません。',
+      detail:
+        '「状態を確かめる」を押すと、本体の今の状態を読み取って確かめます（依頼を送り直すことはありません）。',
+    };
+  if (entry.state === 'unknown_held')
+    return {
+      lead: '実行されたかどうか分かりません。自動では送り直しません。',
+      detail:
+        '「結果を確かめる」を押すと、実行先の状態を確認します。変更は加えません。',
+    };
+  if (
+    entry.state === 'awaiting_approval' &&
+    entry.approval_state !== 'expired' &&
+    entry.approval_state !== 'revoked'
+  )
+    return null;
+  const note = operationNote(entry);
+  return note === null ? null : { lead: note, detail: null };
 }
 
 function OperationRow({
@@ -578,20 +725,27 @@ function OperationRow({
   readonly stopped: boolean;
 }) {
   const available = entryActions(entry);
-  const note = operationNote(entry);
+  const note = operationNoteParts(entry);
   const subtitle = rowSubtitle(entry);
-  // 確認を開いている操作の文言は、確認の欄に出す（行と二重に出さない）。
-  const notice: Notice | undefined =
-    state.preview?.ref === entry.ref ? undefined : state.notices[entry.ref];
+  const previewing = state.preview?.ref === entry.ref;
+  // 確認を開いている操作の文言は、確認の中に出す（行と二重に出さない）。
+  const notice: Notice | undefined = previewing
+    ? undefined
+    : state.notices[entry.ref];
   const busy = state.busy.includes(entry.ref);
-  const showPreview =
-    !stopped && available.preview && state.preview?.ref !== entry.ref;
-  const showCancel = available.cancel;
+  const showPreview = !stopped && available.preview && !previewing;
   const showReconcile = available.reconcile;
   const showRetry = !stopped && available.retry;
   const showCheck = available.check;
+  // 使う回数の少ない操作（取り消す）は「…」のメニューへ（ADR 0213 の 2 段目）。押すと main が OS の確認ダイアログを出す。
+  const menu: RowMenuItem[] = available.cancel
+    ? [{ id: 'cancel', label: WORK_LABELS.cancel }]
+    : [];
   return (
-    <li className="flex flex-col gap-1.5 py-3">
+    <li
+      data-operation-row=""
+      className="flex flex-col gap-1.5 py-3 first:pt-0 last:pb-0"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-col gap-0.5">
           <span className="break-words text-sm font-semibold">
@@ -603,11 +757,11 @@ function OperationRow({
           <StatusText className="text-sm" line={operationStatus(entry)} />
         </div>
         {showPreview ||
-        showCancel ||
         showReconcile ||
         showRetry ||
-        showCheck ? (
-          <div className="flex flex-wrap items-center gap-2">
+        showCheck ||
+        menu.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-1">
             {showPreview ? (
               <Button
                 id={`preview-button-${entry.ref}`}
@@ -652,23 +806,24 @@ function OperationRow({
                 {busy ? WORK_LABELS.busy : WORK_LABELS.retry}
               </Button>
             ) : null}
-            {showCancel ? (
-              <Button
-                variant="secondary"
-                size="sm"
-                isDisabled={busy}
-                aria-label={actionLabel(WORK_LABELS.cancel, entry)}
-                onPress={() => actions.cancel(entry.ref)}
-              >
-                {WORK_LABELS.cancel}
-              </Button>
-            ) : null}
+            <RowMenu
+              label={ROW_MENU_LABELS.moreOf(rowTitle(entry))}
+              items={menu}
+              isDisabled={busy}
+              onAction={(id) => {
+                if (id === 'cancel') actions.cancel(entry.ref);
+              }}
+            />
           </div>
         ) : null}
       </div>
       {note === null ? null : (
-        <p className="max-w-prose text-sm leading-6 text-muted">{note}</p>
+        <div className="flex max-w-prose flex-col gap-0.5">
+          <p className="text-sm leading-6 text-muted">{note.lead}</p>
+          {note.detail === null ? null : <MoreText detail={note.detail} />}
+        </div>
       )}
+      <PreviewBody state={state} actions={actions} entry={entry} />
       {notice === undefined ? null : (
         <InlineNotice tone={notice.tone} text={notice.text} />
       )}
@@ -704,72 +859,143 @@ function OperationList({
   );
 }
 
+// 確認待ちの欄に一緒に入れる、記録しない会話の確認（ADR 0197。App が PrivateConfirmations を渡す）。
+export interface PrivateAttention {
+  // 承認を待つ確認の数（欄の見出しの件数に足す）。
+  readonly count: number;
+  // 描く物があるか（確認か、最後の結果）。
+  readonly shown: boolean;
+  readonly node: ReactNode;
+}
+
+// 処理中と終わった操作の履歴（ADR 0213 の 2 段目）。件数だけを見せて畳み、開くと一覧を出す。
+function OperationHistory({
+  state,
+  actions,
+  running,
+  finished,
+  hidden,
+  stopped,
+}: {
+  readonly state: WorkViewState;
+  readonly actions: WorkActions;
+  readonly running: readonly DesktopOperationEntry[];
+  readonly finished: readonly DesktopOperationEntry[];
+  readonly hidden: number;
+  readonly stopped: boolean;
+}) {
+  if (running.length === 0 && finished.length === 0) return null;
+  return (
+    <section
+      aria-labelledby={HISTORY_HEADING_ID}
+      data-operation-history=""
+      className="rounded-box border border-separator bg-surface px-4 sm:px-5"
+    >
+      <Disclosure>
+        <Disclosure.Heading>
+          <Disclosure.Trigger className="flex min-h-12 w-full items-center gap-2 rounded-part text-sm">
+            <span id={HISTORY_HEADING_ID} className="font-semibold">
+              {WORK_LABELS.history}
+            </span>
+            <span className="ml-auto flex items-center gap-2">
+              <span className="text-xs tabular-nums text-muted">
+                {historyCountText(running.length, finished.length + hidden)}
+              </span>
+              <Disclosure.Indicator />
+            </span>
+          </Disclosure.Trigger>
+        </Disclosure.Heading>
+        <Disclosure.Content>
+          <Disclosure.Body className="flex flex-col gap-4 pb-4">
+            {running.length === 0 ? null : (
+              <div className="flex flex-col">
+                <h4 className="text-xs font-semibold text-muted">
+                  {WORK_LABELS.running}
+                </h4>
+                <OperationList
+                  label={WORK_LABELS.running}
+                  entries={running}
+                  state={state}
+                  actions={actions}
+                  stopped={stopped}
+                />
+              </div>
+            )}
+            {finished.length === 0 ? null : (
+              <div className="flex flex-col">
+                <h4 className="text-xs font-semibold text-muted">
+                  {WORK_LABELS.finished}
+                </h4>
+                <OperationList
+                  label={WORK_LABELS.finished}
+                  entries={finished}
+                  state={state}
+                  actions={actions}
+                  stopped={stopped}
+                />
+                {hidden === 0 ? null : (
+                  <p className="text-xs text-muted">
+                    {hiddenFinishedNote(hidden)}
+                  </p>
+                )}
+              </div>
+            )}
+          </Disclosure.Body>
+        </Disclosure.Content>
+      </Disclosure>
+    </section>
+  );
+}
+
 function OperationSections({
   state,
   actions,
   operations,
   stopped,
-  previewEntry,
+  privateAttention,
 }: {
   readonly state: WorkViewState;
   readonly actions: WorkActions;
   readonly operations: readonly DesktopOperationEntry[];
   readonly stopped: boolean;
-  readonly previewEntry: DesktopOperationEntry | undefined;
+  readonly privateAttention: PrivateAttention | null;
 }) {
   const groups = groupOperations(operations);
+  const count = groups.attention.length + (privateAttention?.count ?? 0);
+  const privateShown = privateAttention?.shown === true;
   return (
     <>
-      <Preview state={state} actions={actions} entry={previewEntry} />
-      <Section id="attention-heading" title={WORK_LABELS.attention} focusable>
-        {groups.attention.length === 0 ? (
-          <p className="text-sm text-muted">
-            {operations.length === 0
-              ? WORK_LABELS.noOperations
-              : WORK_LABELS.noAttention}
-          </p>
-        ) : (
-          <OperationList
-            label={WORK_LABELS.attention}
-            entries={groups.attention}
-            state={state}
-            actions={actions}
-            stopped={stopped}
-          />
-        )}
-      </Section>
-      {groups.running.length === 0 ? null : (
-        <Section id="running-heading" title={WORK_LABELS.running}>
-          <OperationList
-            label={WORK_LABELS.running}
-            entries={groups.running}
-            state={state}
-            actions={actions}
-            stopped={stopped}
-          />
-        </Section>
-      )}
-      {groups.finished.length === 0 ? null : (
-        <Section id="finished-heading" title={WORK_LABELS.finished}>
-          <OperationList
-            label={WORK_LABELS.finished}
-            entries={groups.finished}
-            state={state}
-            actions={actions}
-            stopped={stopped}
-          />
-          {groups.hiddenFinished === 0 ? null : (
-            <p className="text-xs text-muted">
-              {hiddenFinishedNote(groups.hiddenFinished)}
-            </p>
+      {groups.attention.length === 0 && !privateShown ? null : (
+        <Section
+          id={ATTENTION_HEADING_ID}
+          title={attentionTitle(count)}
+          focusable
+        >
+          {privateShown ? privateAttention?.node : null}
+          {groups.attention.length === 0 ? null : (
+            <OperationList
+              label={WORK_LABELS.attention}
+              entries={groups.attention}
+              state={state}
+              actions={actions}
+              stopped={stopped}
+            />
           )}
         </Section>
       )}
+      <OperationHistory
+        state={state}
+        actions={actions}
+        running={groups.running}
+        finished={groups.finished}
+        hidden={groups.hiddenFinished}
+        stopped={stopped}
+      />
     </>
   );
 }
 
-// 確認を開いたら見出しへ、閉じたら元の行のボタン（なければ「確認が必要な操作」の見出し）へフォーカスを移す。
+// 確認を開いたら見出しへ、閉じたら元の行のボタン（なければ確認待ちの見出し、それもなければ会話の見出し）へフォーカスを移す。
 function useFocusRestore(openRef: string | null, loaded: boolean) {
   const lastRef = useRef<string | null>(null);
   const focusedRef = useRef<string | null>(null);
@@ -777,7 +1003,7 @@ function useFocusRestore(openRef: string | null, loaded: boolean) {
     if (openRef !== null && loaded && focusedRef.current !== openRef) {
       focusedRef.current = openRef;
       lastRef.current = openRef;
-      document.getElementById('preview-heading')?.focus();
+      document.getElementById(PREVIEW_HEADING_ID)?.focus();
       return;
     }
     if (openRef === null && lastRef.current !== null) {
@@ -786,14 +1012,14 @@ function useFocusRestore(openRef: string | null, loaded: boolean) {
       focusedRef.current = null;
       (
         document.getElementById(`preview-button-${previous}`) ??
-        document.getElementById('attention-heading')
+        document.getElementById(ATTENTION_HEADING_ID) ??
+        document.getElementById('conversation-heading')
       )?.focus();
     }
   }, [openRef, loaded]);
 }
 
-// 確認を開いている操作（一覧にあれば）と、確認を開いた・閉じたときのフォーカスの移動。WorkPanel と状態の層のパネルが
-// 呼び、結果を WorkOperations に渡す（フォーカスの移動は呼び出し側の画面が持つ。UI-04 のレビュー）。
+// 確認を開いている操作（一覧にあれば）と、確認を開いた・閉じたときのフォーカスの移動。
 export function usePreviewFocus(
   state: WorkViewState,
   operations: readonly DesktopOperationEntry[],
@@ -809,23 +1035,21 @@ export function usePreviewFocus(
   return previewEntry;
 }
 
-// 確認が必要な操作の一覧と、確認の欄（変更の確認）。従来の窓の WorkPanel と、3 つの窓の組み立ての状態の層のパネル
-// （UI-04、ADR 0032）が同じ部品を使う（承認・取消・再試行・照合は、どちらも main の OS の確認ダイアログで 1 回）。
-// 中枢に接続している間だけ描く（呼び出し側が決める）。
+// 確認待ちの欄（確認は押した行の中に開く）と、操作の履歴。中枢に接続している間だけ描く（呼び出し側が決める）。
+// 承認・取消・再試行・照合は main の OS の確認ダイアログで 1 回。
 export function WorkOperations({
   state,
   actions,
   operations,
   stopped,
-  previewEntry,
+  privateAttention = null,
 }: {
   readonly state: WorkViewState;
   readonly actions: WorkActions;
   readonly operations: readonly DesktopOperationEntry[];
   // この端末の入出力が止まっている（承認の準備・再試行を出さない。取消と照合は止まっていても使える）。
   readonly stopped: boolean;
-  // 確認を開いている操作（usePreviewFocus の戻り値）。
-  readonly previewEntry: DesktopOperationEntry | undefined;
+  readonly privateAttention?: PrivateAttention | null;
 }) {
   return (
     <OperationSections
@@ -833,7 +1057,7 @@ export function WorkOperations({
       actions={actions}
       operations={operations}
       stopped={stopped}
-      previewEntry={previewEntry}
+      privateAttention={privateAttention}
     />
   );
 }
@@ -847,6 +1071,7 @@ export function WorkPanel({
   household = null,
   storage = null,
   segment = null,
+  privateAttention = null,
 }: {
   readonly state: WorkViewState;
   readonly actions: WorkActions;
@@ -857,10 +1082,12 @@ export function WorkPanel({
   readonly stopped: boolean;
   // 家計の記録の候補を家計簿の入力欄で開く口（ADR 0171）。null なら候補を出さない。
   readonly household?: HouseholdCandidateLink | null;
-  // 保存モードの切り替えの欄（UI-05 の段階 6、ADR 0189）。null なら出さない。
-  readonly storage?: ReactNode;
+  // 入力欄の横の保存モードのメニュー（ADR 0189・0213 の決定 4）。null なら出さない。
+  readonly storage?: WorkStorage | null;
   // 「話を区切る」（UI-05 の段階 2-ii、ADR 0205）。private は記録しない会話の間（押せない）。null なら出さない。
   readonly segment?: 'available' | 'private' | null;
+  // 確認待ちの欄に一緒に入れる、記録しない会話の確認（ADR 0197）。
+  readonly privateAttention?: PrivateAttention | null;
 }) {
   const connected = link === 'connected';
   const blocked = !connected
@@ -888,7 +1115,7 @@ export function WorkPanel({
           actions={actions}
           operations={operations}
           stopped={stopped}
-          previewEntry={previewEntry}
+          privateAttention={privateAttention}
         />
       ) : null}
     </>

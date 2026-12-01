@@ -61,9 +61,9 @@ const messageFromOf = (
 // それ以外は共通の文言。
 const STATUS_REJECT_MESSAGES: Partial<Record<RejectReason, string>> = {
   core_rejected:
-    '中枢から自宅の登録の状態を受け取れませんでした。少し待ってから「読み取り直す」を押してください。',
+    '本体から自宅の登録の状態を受け取れませんでした。少し待ってから「読み取り直す」を押してください。',
   not_connected:
-    '中枢に接続していないため、自宅のネットワークを確かめられません。接続してから「読み取り直す」を押してください。',
+    '本体に接続していないため、自宅のネットワークを確かめられません。接続してから「読み取り直す」を押してください。',
 };
 const REGISTER_REJECT_MESSAGES: Partial<Record<RejectReason, string>> = {
   entry_not_found:
@@ -71,9 +71,9 @@ const REGISTER_REJECT_MESSAGES: Partial<Record<RejectReason, string>> = {
   outcome_unknown:
     '登録できたか確かめられませんでした。自動では送り直しません。「読み取り直す」で最終更新の時刻を確かめてください。',
   core_rejected:
-    '中枢が登録を受け付けませんでした。「読み取り直す」を押してから、もう一度登録してください。',
+    '本体が登録を受け付けませんでした。「読み取り直す」を押してから、もう一度登録してください。',
   not_connected:
-    '中枢に接続していないため、登録しませんでした。接続してから「読み取り直す」を押してください。',
+    '本体に接続していないため、登録しませんでした。接続してから「読み取り直す」を押してください。',
   device_locked:
     'ロックされたため、登録しませんでした。ロックを解除してから「読み取り直す」を押してください。',
 };

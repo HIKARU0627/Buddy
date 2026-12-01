@@ -61,8 +61,11 @@ export interface AdminConfirmText {
 // だけ。何と見比べるかと、Wi-Fi 名を確かめるかどうか、置き換えて元に戻せないことを書く。
 export function homeConfirmText(request: HomeConfirmRequest): AdminConfirmText {
   // 数字と単位の間・「MAC アドレス」の間は改行しない空白（U+00A0。画面の文言と同じ。UI レビュー M6）。
+  // 画面の言い方は ADR 0213 の用語集に合わせる（MAC アドレス → ルーターの識別番号、サブネット → ネットワークの範囲。U870）。
+  // ルーターのラベル・管理画面と見比べる行だけは、そこに書かれている名前（MAC アドレス）を括弧で添える。
   const nb = '\u00a0';
-  const macAddress = `MAC${nb}アドレス`;
+  const macAddress = 'ルーターの識別番号';
+  const subnet = 'ネットワークの範囲';
   const mask = '·';
   const mac = `${mask.repeat(2)}:${mask.repeat(2)}:${mask.repeat(2)}:${mask.repeat(2)}:${displayText(request.macTail, 5)}`;
   const ssid =
@@ -70,18 +73,18 @@ export function homeConfirmText(request: HomeConfirmRequest): AdminConfirmText {
       ? `確かめる（${request.ssidHint.first === null ? '' : displayText(request.ssidHint.first, 1)}${mask.repeat(request.ssidHint.length - (request.ssidHint.first === null ? 0 : 1))}・${request.ssidHint.length}${nb}文字）`
       : '確かめない（Wi-Fi 名は送りません）';
   const lines = [
-    `ルーターの ${macAddress}（最後の${nb}2${nb}組）: ${mac}`,
-    `ルーターのラベルや管理画面の ${macAddress}の、最後の${nb}2${nb}組と同じかを確かめてください。`,
-    `サブネット: ${displayText(request.subnet, 18)}`,
+    `${macAddress}（最後の${nb}2${nb}組）: ${mac}`,
+    `ルーターのラベルや管理画面にある識別番号（MAC${nb}アドレス）の、最後の${nb}2${nb}組と同じかを確かめてください。`,
+    `${subnet}: ${displayText(request.subnet, 18)}`,
     'ルーターの管理画面の、LAN 側のアドレスの範囲です。',
     `Wi-Fi 名（SSID）: ${ssid}`,
     ...(request.includeSsid
       ? []
       : [
-          `Wi-Fi 名は確かめず、ルーターの ${macAddress}・サブネット・Tailscale の直接経路で判定します。`,
+          `Wi-Fi 名は確かめず、${macAddress}・${subnet}・Tailscale の直接経路で判定します。`,
         ]),
     '',
-    '登録すると、ほかのマシンの端末は、このネットワークにつながっていて Tailscale で直接つながっているときだけ中枢に接続できます。',
+    '登録すると、ほかのマシンの端末は、このネットワークにつながっていて Tailscale で直接つながっているときだけ本体に接続できます。',
   ];
   if (request.ssidChange === 'removed')
     lines.push('登録し直すと、Wi-Fi 名は確かめなくなります。');
@@ -200,7 +203,7 @@ export function operationConfirmText(
     '',
     request.operationKind === 'task.create'
       ? '承認すると、Buddy の用事に登録します。'
-      : '承認すると、中枢がこの内容で実行します。メールを送ることはありません。',
+      : '承認すると、本体がこの内容で実行します。メールを送ることはありません。',
     '取り消せるのは、実行の前だけです。',
   );
   return {
@@ -290,9 +293,9 @@ export function budgetConfirmText(
           actual === null ? null : `入力した実費: ${actual}`,
           request.reconciliationId === null
             ? null
-            : `照合 ID: ${displayText(request.reconciliationId, 70)}`,
+            : `確かめる番号: ${displayText(request.reconciliationId, 70)}`,
           '',
-          '精算は一度だけで、元の月・元の枠に計上します。請求の照合で確かめた値だけを入力してください。',
+          '精算は一度だけで、元の月・元の枠に計上します。請求と見比べて確かめた値だけを入力してください。',
         ]),
         buttons: ['やめる', '精算する'],
       };
@@ -357,7 +360,7 @@ export function privateConfirmText(
     );
   lines.push(
     '',
-    '承認すると、この変更の最小の記録だけを残して、中枢が実行します。変更の内容は完了から 7 日、内容の照合値と結果の受領は 90 日残ります。',
+    '承認すると、この変更の最小の記録だけを残して、本体が実行します。変更の内容は完了から 7 日、内容を見比べるための値と結果の受領は 90 日残ります。',
     'メールを送ることはありません。',
   );
   return {
@@ -390,7 +393,7 @@ export function adminConfirmText(
       return {
         title: '申請の承認',
         message: `「${name}」（${platform}・${at} の申請）を承認しますか`,
-        detail: `確認コード: ${check ?? '-'}\n\n申請した端末の画面の確認コードと、8 桁すべて同じときだけ承認してください。承認すると、その端末はこの中枢に接続できるようになります。`,
+        detail: `確認コード: ${check ?? '-'}\n\n申請した端末の画面の確認コードと、8 桁すべて同じときだけ承認してください。承認すると、その端末はこの本体に接続できるようになります。`,
         buttons: ['やめる', '承認する'],
       };
     case 'reject':

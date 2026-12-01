@@ -95,3 +95,80 @@ export function QuitIcon() {
     </Icon>
   );
 }
+
+// 設定（つまみの並ぶ線。ADR 0213）。
+export function SettingsIcon() {
+  return (
+    <Icon>
+      <path d="M2.5 4.5h5.25M11.25 4.5h2.25M2.5 11.5h2.25M8.25 11.5h5.25" />
+      <circle cx="9.5" cy="4.5" r="1.75" />
+      <circle cx="6.5" cy="11.5" r="1.75" />
+    </Icon>
+  );
+}
+
+// 読み直す（回る矢印）。取得の状態の「読み直す」のアイコンボタン（ADR 0213）。
+export function RefreshIcon() {
+  return (
+    <Icon>
+      <path d="M13.25 8A5.25 5.25 0 1 1 11.7 4.3" />
+      <path d="M13.25 2.25v3h-3" />
+    </Icon>
+  );
+}
+
+// 先へ進む（右向きの山）。「設定で変える」などの移る操作（ADR 0213）。
+export function ForwardIcon() {
+  return (
+    <Icon>
+      <path d="M6 3.5 10.5 8 6 12.5" />
+    </Icon>
+  );
+}
+
+// 前へ戻る（左向きの山）。家計簿の月の切り替え（ADR 0213 の 2 段目）。
+export function BackIcon() {
+  return (
+    <Icon>
+      <path d="M10 3.5 5.5 8 10 12.5" />
+    </Icon>
+  );
+}
+
+// ほかの操作（横に並ぶ 3 つの点）。行と見出しの「…」のメニューを開くアイコンボタン（ADR 0213 の 2 段目）。
+export function MoreIcon() {
+  return (
+    <Icon>
+      <circle cx="3.5" cy="8" r="0.9" fill="currentColor" />
+      <circle cx="8" cy="8" r="0.9" fill="currentColor" />
+      <circle cx="12.5" cy="8" r="0.9" fill="currentColor" />
+    </Icon>
+  );
+}
+
+// 足す（十字）。家計簿の「記録を足す」（ADR 0213 の 2 段目）。
+export function AddIcon() {
+  return (
+    <Icon>
+      <path d="M8 3v10M3 8h10" />
+    </Icon>
+  );
+}
+
+// 開け閉めの向き（下向きの山）。小さな開閉のボタンに添える。開いているときは上向きにする（ADR 0213 の 2 段目）。
+export function ChevronDownIcon({ open = false }: { readonly open?: boolean }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={`size-3.5 shrink-0 ${open ? 'rotate-180' : ''}`}
+    >
+      <path d="M4 6.25 8 10.25 12 6.25" />
+    </svg>
+  );
+}

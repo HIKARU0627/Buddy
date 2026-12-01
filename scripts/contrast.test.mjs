@@ -377,6 +377,13 @@ const PAIRS = [
     ['--default', '--surface'],
     4.5,
   ],
+  // 会話の入力欄を面の色の地（primary）にした（ADR 0213。UI 監査の M10）。
+  [
+    '入力欄の placeholder --field-placeholder / --field-background（primary の TextArea）',
+    '--field-placeholder',
+    ['--field-background', '--surface'],
+    4.5,
+  ],
   [
     'InputOTP の桁 --field-foreground / --field-background',
     '--field-foreground',
@@ -387,6 +394,19 @@ const PAIRS = [
   [
     '記録しないモードの札の縁 --accent-soft-foreground / --surface（島の面）',
     '--accent-soft-foreground',
+    ['--surface'],
+    3,
+  ],
+  // 島の普段と違う状態の札（ADR 0213）。文字は Alert の題と同じ組（上で 4.5:1 を測る）。縁は島の面に対して 3:1。
+  [
+    '安全停止の札の縁 --danger-soft-foreground / --surface（島の面）',
+    '--danger-soft-foreground',
+    ['--surface'],
+    3,
+  ],
+  [
+    '予算の保留の札の縁 --warning-soft-foreground / --surface（島の面）',
+    '--warning-soft-foreground',
     ['--surface'],
     3,
   ],

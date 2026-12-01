@@ -215,7 +215,7 @@ test('refresh asks main for the list and shows it; a rejection says why without 
   assert.equal(store.snapshot().view?.entries.length, 1);
   assert.deepEqual(store.snapshot().notice, {
     tone: 'warning',
-    text: '中枢に接続していないため、自動実行の一覧を読めません。接続してから「読み直す」を押してください。',
+    text: '本体に接続していないため、自動実行の一覧を読めません。接続してから「読み直す」を押してください。',
     place: null,
   });
 });

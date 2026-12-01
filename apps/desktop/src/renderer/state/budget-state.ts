@@ -43,7 +43,7 @@ export const BUDGET_LABELS = {
   actual: '実費',
   over: '超過',
   month: '予算月',
-  reconciliation: '照合 ID',
+  reconciliation: '確かめる番号',
   actualInput: '実費',
   approve: '承認する',
   reject: '見送る',
@@ -250,7 +250,7 @@ export function budgetFailureText(
       return decision === 'reject' &&
         channel === 'desktop.budget_overage_decide'
         ? '見送れませんでした。表示が更新されるまで、お待ちください。'
-        : '中枢が受け付けませんでした。表示が更新されるまで、お待ちください。';
+        : '本体が受け付けませんでした。表示が更新されるまで、お待ちください。';
     case 'outcome_unknown':
       return '結果を確かめられませんでした。自動では送り直しません。表示が更新されるまで、お待ちください。';
     default:

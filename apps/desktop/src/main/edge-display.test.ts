@@ -154,7 +154,7 @@ test('the tray entries open or close the edge view and the widget port', () => {
       },
       {
         action: 'widget_open',
-        label: 'iCUE のウィジェットの口を開く…',
+        label: 'iCUE のウィジェットとの接続を開く…',
         enabled: true,
       },
     ],

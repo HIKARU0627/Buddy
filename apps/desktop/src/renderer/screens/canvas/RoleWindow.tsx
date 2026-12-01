@@ -183,7 +183,8 @@ function StatusWindow({ api }: { readonly api: BuddyDesktopApi }) {
     live,
     storageModeOf(state.status),
   );
-  const previewEntry = usePreviewFocus(work.state, operations);
+  // 確認を開いた・閉じたときのフォーカスの移動（確認は押した行の中に開く。ADR 0213 の 2 段目）。
+  usePreviewFocus(work.state, operations);
   const view = statusSummaryView(state.status, state.connection);
   const stopped =
     state.status?.visibility === 'shown' && state.status.stop_scope !== 'none';
@@ -280,7 +281,6 @@ function StatusWindow({ api }: { readonly api: BuddyDesktopApi }) {
               actions={work.actions}
               operations={operations}
               stopped={stopped}
-              previewEntry={previewEntry}
             />
           </>
         ) : null

@@ -35,7 +35,7 @@ export function EdgeWindow({ api }: { readonly api: BuddyDesktopApi }) {
   const { state, actions } = useDesktopState(api);
   const now = useNow();
   const viewport = useViewport();
-  const board = edgeBoard(state.status, state.connection, now);
+  const board = edgeBoard(state.status, state.connection);
   const live = board.kind === 'ready' && board.live;
   const candidates = useCandidateState(api, live);
   const household = useHouseholdState(api, live);

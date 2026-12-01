@@ -93,6 +93,7 @@ export const HOUSEHOLD_LABELS = {
   billDeleteSubmit: '消す',
   billUnknown: '消した結果を確認できませんでした',
   budgetTitle: '予算',
+  budgetSettingTitle: '分類ごとの予算',
   budgetEmpty: 'まだ予算を決めていません。',
   budgetEdit: '予算を決める',
   budgetSave: '予算を保存する',
@@ -307,7 +308,7 @@ export function importResultText(result: LastImport): string {
     parts.push(`記録できなかった行\u00a0${String(result.rejected)}\u00a0件`);
   const counts = `${parts.join('、')}。`;
   return result.outcome === 'stopped'
-    ? `途中で中枢に送れなくなったため止めました（${counts}）もう一度取り込むと、残りの行を記録します（記録済みの行は増えません）。`
+    ? `途中で本体に送れなくなったため止めました（${counts}）もう一度取り込むと、残りの行を記録します（記録済みの行は増えません）。`
     : `取り込みました（${counts}）`;
 }
 
@@ -464,6 +465,152 @@ export function dayText(entry: DesktopHouseholdEntry): string {
   return entry.occurred_time === null ? date : `${date} ${entry.occurred_time}`;
 }
 
+// --- 家計簿のページの並べ方（ADR 0213 の 2 段目。UI 監査の P5） ---
+
+// 画面の文言（ページの並べ方を変えたときに足したもの）。
+export const HOUSEHOLD_PAGE_LABELS = {
+  previousMonth: '前の月',
+  nextMonth: '次の月',
+  // 月の名前のボタン（押すと月ごとの合計の一覧から選べる）。
+  pickMonth: '月を選ぶ',
+  add: '記録を足す',
+  addManual: '手で入れる',
+  addManualNote: '現金の支出や収入など',
+  addReceipt: 'レシートの写真から',
+  addReceiptOn: '写真を外部のモデルへ送って読みます（設定で入）',
+  addReceiptOff:
+    'レシートの写真を外部へ送る設定が切のため使えません。設定で変えられます。',
+  addImport: 'ファイルを取り込む',
+  addImportNote: 'マネーフォワード ME の入出金履歴の CSV',
+  receiptReading: 'レシートの写真を外部のモデルで読んでいます…',
+  importDetail:
+    '取り込み済みの行と、利用通知で記録済みの利用は二重に記録しません。',
+  budgetLeft: '予算の残り',
+  budgetOver: '予算を超えた分類',
+  budgetOf: (total: string): string => `予算 ${total}`,
+  outlook: '見通し',
+  billsLead:
+    'カード会社のお知らせメールから読んだ、この月の引き落とし予定です。',
+  billsDetail:
+    '利用の記録を後からまとめて知らせるものなので、支出の合計・予算・定期の支出には入れていません。',
+  recurringLead: '毎月決まって払っている支出です。',
+  recurringDetail:
+    '直近 12 か月の記録から、3 か月以上続き、今月か先月にもある店を数えています。',
+  pageMenu: '家計簿のほかの操作',
+  exportOpen: '記録を書き出す…',
+  exportLead:
+    'ファイルには金額・店名・メモがそのまま（暗号化せず）入ります。書き出したファイルの保管は、ご自身で気をつけてください。',
+  exportDetail:
+    '家計簿の記録を CSV ファイルに書き出します。書くのは、選んだ場所だけです。',
+  exportClose: '閉じる',
+  entryMenu: (name: string): string => `ほかの操作（${name}）`,
+  categoryOf: (category: string, name: string): string =>
+    `分類: ${category}（変える。${name}）`,
+  settings: '家計簿の設定',
+} as const;
+
+// 月の切り替え（‹ 2026 年 12 月 ›）。月ごとの合計の一覧（新しい順）の中で、出している月の前（古い月）と次（新しい月）。
+// 一覧にない月・端の月は null（押せるボタンを置かない）。
+export function monthNeighbors(
+  months: readonly { readonly month: string }[],
+  selected: string | null,
+): { readonly previous: string | null; readonly next: string | null } {
+  const sorted = [...months.map((item) => item.month)].sort((a, b) =>
+    a < b ? 1 : a > b ? -1 : 0,
+  );
+  const index = selected === null ? -1 : sorted.indexOf(selected);
+  if (index < 0) return { previous: null, next: null };
+  return {
+    previous: sorted[index + 1] ?? null,
+    next: index === 0 ? null : (sorted[index - 1] ?? null),
+  };
+}
+
+// 予算の残り（予算を決めた分類だけで数える）と、予算を超えた分類。予算を決めていなければ null（「残り」を推測で出さない）。
+export interface BudgetOverview {
+  readonly budget_yen: number;
+  readonly spent_yen: number;
+  readonly remaining_yen: number;
+  // 超えた分類（多く超えた順）。
+  readonly over: readonly {
+    readonly category: string;
+    readonly budget_yen: number;
+    readonly spent_yen: number;
+    readonly remaining_yen: number;
+  }[];
+}
+
+export function budgetOverview(
+  uses: readonly {
+    readonly category: string;
+    readonly budget_yen: number;
+    readonly spent_yen: number;
+    readonly remaining_yen: number;
+  }[],
+): BudgetOverview | null {
+  if (uses.length === 0) return null;
+  const budget = uses.reduce((sum, use) => sum + use.budget_yen, 0);
+  const spent = uses.reduce((sum, use) => sum + use.spent_yen, 0);
+  return {
+    budget_yen: budget,
+    spent_yen: spent,
+    remaining_yen: budget - spent,
+    over: uses
+      .filter((use) => use.remaining_yen < 0)
+      .sort((a, b) => a.remaining_yen - b.remaining_yen),
+  };
+}
+
+// 「記録を足す」のメニューの項目。手で入れる・レシートの写真から（送る設定を読めていないときは出さない。切のときは押せず
+// 理由を補足に出す。入のときは外部へ送ることを補足で明示する）・ファイルを取り込む。並びは固定。
+export interface HouseholdMenuItem {
+  readonly id: string;
+  readonly label: string;
+  readonly description?: string;
+  readonly disabled?: boolean;
+  readonly danger?: boolean;
+}
+
+export function addMenuItems(
+  receipt: DesktopHouseholdView['receipt_reading'],
+): readonly HouseholdMenuItem[] {
+  const L = HOUSEHOLD_PAGE_LABELS;
+  return [
+    { id: 'manual', label: L.addManual, description: L.addManualNote },
+    ...(receipt === null || receipt === 'unavailable'
+      ? []
+      : [
+          receipt === 'on'
+            ? {
+                id: 'receipt',
+                label: L.addReceipt,
+                description: L.addReceiptOn,
+              }
+            : {
+                id: 'receipt',
+                label: L.addReceipt,
+                description: L.addReceiptOff,
+                disabled: true,
+              },
+        ]),
+    { id: 'import', label: L.addImport, description: L.addImportNote },
+  ];
+}
+
+// 記録の行の「…」のメニュー（中身を直す・削除する）。削除は選んでも行の中の確認を挟む。結果が分からない行・何かを送って
+// いる間は押せない。
+export function entryMenuItems(enabled: boolean): readonly HouseholdMenuItem[] {
+  return [
+    { id: 'edit', label: HOUSEHOLD_LABELS.editOpen, disabled: !enabled },
+    {
+      id: 'delete',
+      label: HOUSEHOLD_LABELS.delete,
+      danger: true,
+      disabled: !enabled,
+    },
+  ];
+}
+
 // --- 時刻の経過（最終取得） ---
 
 const MINUTE = 60_000;
@@ -558,9 +705,9 @@ export function householdFailureText(kind: Kind, reason: RejectReason): string {
       case 'outcome_unknown':
         return '写真を外部へ送ったかどうか、結果を確かめられませんでした。送っていれば費用がかかっています。自動では送り直しません。読み直すときは、もう一度写真を選んでください（もう一度費用がかかります）。';
       case 'core_rejected':
-        return '中枢が読み取りを受け付けませんでした。少し待ってから、もう一度写真を選んでください。';
+        return '本体が読み取りを受け付けませんでした。少し待ってから、もう一度写真を選んでください。';
       case 'input_stopped':
-        return '入出力を止めている間は、写真を外部へ送りません。再開してから、もう一度押してください。';
+        return '声と入力を止めている間は、写真を外部へ送りません。再開してから、もう一度押してください。';
       default:
         break;
     }
@@ -582,7 +729,7 @@ export function householdFailureText(kind: Kind, reason: RejectReason): string {
       case 'outcome_unknown':
         return '消した結果を確かめられませんでした。自動では送り直しません。「読み直す」で今の請求予定を確かめてください。';
       case 'core_rejected':
-        return '中枢が受け付けませんでした。読み直したので、今の請求予定を確かめてください。';
+        return '本体が受け付けませんでした。読み直したので、今の請求予定を確かめてください。';
       default:
         break;
     }
@@ -606,13 +753,13 @@ export function householdFailureText(kind: Kind, reason: RejectReason): string {
         return '中身を受け付けませんでした。金額・日付・分類と、店名やメモにカード番号・口座番号のような長い数字が入っていないかを確かめてください。';
       return kind === 'category'
         ? 'この分類には変えられませんでした。読み直したので、もう一度選んでください。'
-        : '中枢が受け付けませんでした。読み直したので、もう一度操作してください。';
+        : '本体が受け付けませんでした。読み直したので、もう一度操作してください。';
     case 'entry_not_found':
       return '表示が古くなっています。「読み直す」を押してから、もう一度操作してください。';
     case 'list_superseded':
       return '別の月を読み込んでいます。';
     case 'not_connected':
-      return '中枢に接続していないため、家計簿を読めません。接続してから「読み直す」を押してください。';
+      return '本体に接続していないため、家計簿を読めません。接続してから「読み直す」を押してください。';
     default:
       return REJECT_MESSAGES[reason];
   }

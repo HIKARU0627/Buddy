@@ -126,7 +126,10 @@ test('plan lines: directives are separate, kept operations are grouped by state,
     '承認待ちの操作 1 件',
     '送出中の操作 2 件',
   ]);
-  assert.equal(bandSummary(PLAN), '消える物 合計 6 件（記憶 2 件・指示 1 件）');
+  assert.equal(
+    bandSummary(PLAN),
+    '消えるもの 合計 6 件（記憶 2 件・指示 1 件）',
+  );
 
   // 指示の数は、本文を読めない指示も数える（U433、ADR 0185）。
   assert.equal(
@@ -144,7 +147,7 @@ test('plan lines: directives are separate, kept operations are grouped by state,
         ],
       },
     }),
-    '消える物 合計\u00a04\u00a0件（記憶\u00a02\u00a0件・指示\u00a02\u00a0件）',
+    '消えるもの 合計\u00a04\u00a0件（記憶\u00a02\u00a0件・指示\u00a02\u00a0件）',
   );
 });
 

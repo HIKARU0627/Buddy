@@ -33,8 +33,8 @@ test('the tray menu has show, local stop and client quit, but no resume or hub s
     TRAY_MENU.map((item) => [item.action, item.label]),
     [
       ['show_window', 'Buddy を表示'],
-      ['io_stop', 'この端末の入出力を停止'],
-      ['client_quit', 'Buddy を終了（中枢は止めません）'],
+      ['io_stop', 'この端末の声と入力を停止'],
+      ['client_quit', 'Buddy を終了（本体は止めません）'],
     ],
   );
 });
@@ -62,10 +62,10 @@ test('the tray tooltip hides content while locked or unknown', () => {
     budget_held: null,
     safety_stopped: null,
   } as const;
-  assert.equal(trayTooltip(shown), 'Buddy（この端末の入出力: 停止中）');
+  assert.equal(trayTooltip(shown), 'Buddy（この端末の声と入力: 停止中）');
   assert.equal(
     trayTooltip({ ...shown, stop_scope: 'none', input_permitted: true }),
-    'Buddy（この端末の入出力: 受付中）',
+    'Buddy（この端末の声と入力: 受付中）',
   );
 });
 

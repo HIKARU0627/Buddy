@@ -116,7 +116,7 @@ export function canvasWithheldLine(
   return {
     tone: 'warning',
     mark: 'circle',
-    text: '中枢との表示の確認が途切れたため、キャンバスの物を隠しています（確認し直せたら戻ります）。',
+    text: '本体との表示の確認が途切れたため、キャンバスの物を隠しています（確認し直せたら戻ります）。',
   };
 }
 

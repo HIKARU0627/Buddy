@@ -118,7 +118,7 @@ test('every operation state has its own sentence, symbol and tone, and no code o
   // 命令が届いたか分からない保留は、状態より優先して言う。
   assert.equal(
     operationStatus(entry({ delivery_unknown: true })).text,
-    '命令が届いたか確かめられていません',
+    '依頼が届いたか確かめられていません',
   );
 });
 
@@ -136,7 +136,7 @@ test('an unknown result offers reconcile, never a resend; a held command offers 
   });
   assert.match(
     operationNote(unknown) ?? '',
-    /自動では送り直しません。「照合」/u,
+    /自動では送り直しません。「結果を確かめる」/u,
   );
   // 結果不明の操作には、retry を許可していても再試行を出さない（再試行は、実行されなかったと確定したときだけ）。
   assert.equal(
@@ -398,7 +398,7 @@ test('a command response clears busy and says what was asked; reconcile is not a
   assert.deepEqual(reconciled.busy, []);
   assert.equal(
     reconciled.notices[id(1)]?.text,
-    '照合を依頼しました。結果が分かると、この行の状態が変わります。',
+    '結果の確認を頼みました。結果が分かると、この行の状態が変わります。',
   );
   const lost = applyCommandResponse(
     busy,
@@ -408,7 +408,7 @@ test('a command response clears busy and says what was asked; reconcile is not a
   );
   assert.match(
     lost.notices[id(1)]?.text ?? '',
-    /もう一度「照合」を押してください/u,
+    /もう一度「結果を確かめる」を押してください/u,
   );
 });
 
@@ -525,7 +525,7 @@ test('retry is offered only when the operation is known not to have run; reconci
     assert.equal(entryActions(other).retry, false, other.state);
   assert.equal(
     operationFailureText('desktop.operation_reconcile', 'core_rejected'),
-    '今は確かめられません。少し待ってから、もう一度「照合」を押してください。',
+    '今は確かめられません。少し待ってから、もう一度「結果を確かめる」を押してください。',
   );
   const sent: DesktopIpcRequest[] = [];
   const actions = workActions({
@@ -700,6 +700,6 @@ test('when the content of an operation cannot be read, the sentence says how to 
   ] as const)
     assert.equal(
       operationFailureText(channel, 'content_unavailable'),
-      '操作の内容を中枢から読めなかったため、確認へ進めません。中枢との接続を確かめて、少し待ってから、もう一度押してください。',
+      '操作の内容を本体から読めなかったため、確認へ進めません。本体との接続を確かめて、少し待ってから、もう一度押してください。',
     );
 });

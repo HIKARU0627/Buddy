@@ -3,9 +3,9 @@
 // 未登録・再登録が必要・登録の途中なら登録の画面、それ以外は端末の画面。中枢の画面の端末（main が中枢に確かめた
 // hub_screen）なら、端末の画面の本体を「端末の登録」「登録済みの端末」「自宅のネットワーク」「このマシンの接続」の Tabs にする。
 // ロック中・ロック状態不明では main が接続の内容を隠すので、端末の画面（内容を隠した状態帯）になる。
-// 登録済みの端末の画面は、機能をページに分け、左のサイドバーで切り替える（ADR 0204）: 会話（確認が必要な操作を含む）・
-// 気づき・自動実行・家計簿・記憶・端末と接続。選んでいるページはここが持つ（島の「確認が必要な操作を見る」と、会話からの
-// 家計の記録の候補が、ページを切り替えるため）。
+// 登録済みの端末の画面は、機能をページに分け、左のサイドバーで切り替える（ADR 0204・0213）: 会話（確認が必要な操作を
+// 含む）・気づき（気づき／Buddy がしたこと）・家計簿・記憶と、区切りの線の下に設定。選んでいるページはここが持つ（島の
+// 「確認が必要な操作を見る」と、会話からの家計の記録の候補と、各ページの「設定で変える」が、ページを切り替えるため）。
 // 画面を足すときは screens/<名前>/ に置き、ここで切り替える。
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert } from '@heroui/react';
@@ -22,7 +22,7 @@ import { ConnectionSection } from './screens/device/ConnectionSection.js';
 import { DeviceScreen } from './screens/device/DeviceScreen.js';
 import { HomeNetworkPanel } from './screens/hub/HomeNetworkPanel.js';
 import { ConnectionsPanel } from './screens/hub/ConnectionsPanel.js';
-import { HubTabs } from './screens/hub/HubPanels.js';
+import { HubSettings } from './screens/hub/HubPanels.js';
 import { PairingScreen } from './screens/pairing/PairingScreen.js';
 import { RoleWindow } from './screens/canvas/RoleWindow.js';
 import { EdgeWindow } from './screens/edge/EdgeWindow.js';
@@ -44,25 +44,42 @@ import { useMemoryState } from './state/use-memory-state.js';
 import { canStartAddFrom } from './state/household-state.js';
 import { inputFromCandidate } from './state/household-candidate.js';
 import { useConnectionsState } from './state/use-connections-state.js';
-import { CandidatesPanel } from './screens/candidates/CandidatesPanel.js';
-import { AutoActionsPanel } from './screens/auto-actions/AutoActionsPanel.js';
-import { HouseholdPanel } from './screens/household/HouseholdPanel.js';
+import { CandidateAlertSetting } from './screens/candidates/CandidatesPanel.js';
+import { InsightsPage } from './screens/candidates/InsightsPage.js';
+import {
+  BudgetSetting,
+  HouseholdPanel,
+  IntakeSetting,
+  ReceiptSetting,
+} from './screens/household/HouseholdPanel.js';
 import { MemoryPanel } from './screens/memory/MemoryPanel.js';
 import { MemorySettingsPanel } from './screens/memory/MemorySettingsPanel.js';
 import { WorkPanel } from './screens/work/WorkPanel.js';
-import { StopShortcutMark } from './components/StopShortcutMark.js';
 import {
-  AutoIcon,
   InsightIcon,
   LedgerIcon,
   MemoryIcon,
   TalkIcon,
 } from './components/NavIcons.js';
+import { SettingChips } from './components/SettingChips.js';
+import {
+  SETTINGS_LABELS,
+  SETTINGS_PAGE_ID,
+  SettingsCard,
+  openSettingsGroup,
+} from './screens/settings/SettingsPanel.js';
+import type {
+  SettingsGroup,
+  SettingsGroupId,
+} from './screens/settings/SettingsPanel.js';
+import { allowedKinds } from './state/memory-state.js';
 import { openAttention } from './components/StatusBand.js';
 import type { ShellPage } from './app/AppShell.js';
 import { groupOperations } from './state/work-state.js';
-import { StorageModeControl } from './components/StorageMode.js';
-import { PrivateConfirmations } from './components/PrivateConfirmations.js';
+import {
+  PrivateConfirmations,
+  privateConfirmationsShown,
+} from './components/PrivateConfirmations.js';
 import { usePrivateConfirmationState } from './state/use-private-confirmation-state.js';
 import { messageFor } from './state/desktop-state.js';
 import {
@@ -190,6 +207,108 @@ function ConnectedApp({ api }: { readonly api: BuddyDesktopApi }) {
     afterPage.current = null;
     run?.();
   }, [page]);
+  // 「設定で変える」: 設定のページへ移ってから、そのまとまりの見出しへ移る（ADR 0213）。
+  const openSettings = (group: SettingsGroupId): void => {
+    if (page === SETTINGS_PAGE_ID) openSettingsGroup(group);
+    else {
+      afterPage.current = () => openSettingsGroup(group);
+      setPage(SETTINGS_PAGE_ID);
+    }
+  };
+  const householdView = household.state.view;
+  const householdChips =
+    householdView === null || householdView.fetch === 'unavailable'
+      ? []
+      : [
+          ...(householdView.mail_intake === null
+            ? []
+            : [
+                {
+                  key: 'intake',
+                  label: '利用通知メールの取り込み',
+                  value: householdView.mail_intake === 'on' ? '入' : '切',
+                },
+              ]),
+          ...(householdView.receipt_reading === null
+            ? []
+            : [
+                {
+                  key: 'receipt',
+                  label: 'レシートの写真を外部へ送る',
+                  value:
+                    householdView.receipt_reading === 'on'
+                      ? '入'
+                      : householdView.receipt_reading === 'off'
+                        ? '切'
+                        : '使えません',
+                },
+              ]),
+        ];
+  const kinds = allowedKinds(memories.state);
+  const memoryChips =
+    kinds === null
+      ? []
+      : [
+          {
+            key: 'kinds',
+            label: '保存してよい記憶',
+            value: kinds.length === 0 ? 'なし' : `${kinds.length}\u00a0種類`,
+          },
+        ];
+  // 設定のページの前半のまとまり（ADR 0213 の決定 2）。設定の正本は中枢で、読めていない間は選択を置かない。
+  const settingsGroups: readonly SettingsGroup[] = workShown
+    ? [
+        {
+          id: 'records',
+          lead: SETTINGS_LABELS.storageNote,
+          content: (
+            <MemorySettingsPanel
+              state={memories.state}
+              actions={memories.actions}
+              level={3}
+            />
+          ),
+        },
+        {
+          id: 'notify',
+          content: (
+            <SettingsCard>
+              <CandidateAlertSetting
+                state={candidates.state}
+                actions={candidates.actions}
+              />
+            </SettingsCard>
+          ),
+        },
+        {
+          id: 'household',
+          content:
+            householdView === null || householdView.fetch === 'unavailable' ? (
+              <SettingsCard>
+                <p className="text-sm text-muted">
+                  {SETTINGS_LABELS.householdUnread}
+                </p>
+              </SettingsCard>
+            ) : (
+              <SettingsCard>
+                <IntakeSetting
+                  state={household.state}
+                  actions={household.actions}
+                />
+                <ReceiptSetting
+                  state={household.state}
+                  actions={household.actions}
+                />
+                <BudgetSetting
+                  state={household.state}
+                  actions={household.actions}
+                />
+              </SettingsCard>
+            ),
+        },
+      ]
+    : [];
+  const claimCount = hubScreen ? (hub.state.claims?.length ?? 0) : 0;
   const attentionCount = workShown
     ? groupOperations(connection?.operations ?? NO_OPERATIONS).attention
         .length + privateConfirmations.length
@@ -206,46 +325,51 @@ function ConnectedApp({ api }: { readonly api: BuddyDesktopApi }) {
             badge: attentionCount,
             badgeLabel: `確認が必要な操作 ${attentionCount}\u00a0件`,
             content: (
-              <>
-                <PrivateConfirmations
-                  entries={privateConfirmations}
-                  privateMode={storageMode === 'private'}
-                  state={privateDecisions.state}
-                  actions={privateDecisions.actions}
-                  stopped={stopped}
-                />
-                <WorkPanel
-                  state={work.state}
-                  actions={work.actions}
-                  operations={connection.operations}
-                  link={connection.link === 'connected' ? 'connected' : 'other'}
-                  stopped={stopped}
-                  // 「話を区切る」（UI-05 の段階 2-ii、ADR 0205）。記録しない会話の間は押せない（中枢も断る）。
-                  segment={storageMode === 'private' ? 'private' : 'available'}
-                  // 会話の一言からの家計の記録の候補を、家計簿の欄の手入力の欄に入れて開く（ADR 0171）。開けたら候補をしまう
-                  // （同じ候補から二度開かない）。記録は本人が欄で「足す」を押したときだけ作る。
-                  storage={
-                    <StorageModeControl
-                      view={storageModeControlView(state.status)}
-                      message={messageFor(state, [
-                        'desktop.storage_mode_change',
-                      ])}
-                      onChange={actions.changeStorageMode}
+              // 会話が主役。確認待ちの欄に、記録しない会話の確認（ADR 0197）を一緒に入れる（ADR 0213 の 2 段目）。
+              <WorkPanel
+                state={work.state}
+                actions={work.actions}
+                operations={connection.operations}
+                link={connection.link === 'connected' ? 'connected' : 'other'}
+                stopped={stopped}
+                // 「話を区切る」（UI-05 の段階 2-ii、ADR 0205）。記録しない会話の間は押せない（中枢も断る）。
+                segment={storageMode === 'private' ? 'private' : 'available'}
+                // 入力欄の横の保存モードのメニュー（ADR 0189・0213 の決定 4）。切り替えは本人がメニューで選んだときだけ。
+                storage={{
+                  view: storageModeControlView(state.status),
+                  message: messageFor(state, ['desktop.storage_mode_change']),
+                  onChange: actions.changeStorageMode,
+                }}
+                privateAttention={{
+                  count: privateConfirmations.length,
+                  shown: privateConfirmationsShown(
+                    privateConfirmations,
+                    storageMode === 'private',
+                    privateDecisions.state,
+                  ),
+                  node: (
+                    <PrivateConfirmations
+                      entries={privateConfirmations}
+                      privateMode={storageMode === 'private'}
+                      state={privateDecisions.state}
+                      actions={privateDecisions.actions}
+                      stopped={stopped}
+                      embedded
                     />
-                  }
-                  household={{
-                    canOpen: canStartAddFrom(household.state),
-                    open: (draft) => {
-                      if (
-                        household.actions.startAddFrom(
-                          inputFromCandidate(draft),
-                        )
-                      )
-                        work.actions.dismissHouseholdCandidate();
-                    },
-                  }}
-                />
-              </>
+                  ),
+                }}
+                // 会話の一言からの家計の記録の候補を、家計簿の欄の手入力の欄に入れて開く（ADR 0171）。開けたら候補をしまう
+                // （同じ候補から二度開かない）。記録は本人が欄で「足す」を押したときだけ作る。
+                household={{
+                  canOpen: canStartAddFrom(household.state),
+                  open: (draft) => {
+                    if (
+                      household.actions.startAddFrom(inputFromCandidate(draft))
+                    )
+                      work.actions.dismissHouseholdCandidate();
+                  },
+                }}
+              />
             ),
           },
           {
@@ -253,29 +377,34 @@ function ConnectedApp({ api }: { readonly api: BuddyDesktopApi }) {
             label: '気づき',
             icon: <InsightIcon />,
             content: (
-              <>
-                {/* 切断中も欄を出し、取得できていないことを示す（「気づきはありません」と言わない。設計 01）。 */}
-                <CandidatesPanel
-                  state={candidates.state}
-                  actions={candidates.actions}
-                  now={now}
-                />
-              </>
-            ),
-          },
-          {
-            id: 'auto',
-            label: '自動実行',
-            icon: <AutoIcon />,
-            content: (
-              <>
-                {/* 切断中も欄を出し、取得できていないことを示す（「自動で行った操作はありません」と言わない）。 */}
-                <AutoActionsPanel
-                  state={autoActions.state}
-                  actions={autoActions.actions}
-                  now={now}
-                />
-              </>
+              // 気づきと Buddy がしたこと（自動実行）を 1 つのページにまとめた（ADR 0213 の決定 3）。切断中も欄を出し、
+              // 取得できていないことを示す（「気づきはありません」と言わない。設計 01）。
+              <InsightsPage
+                candidates={candidates}
+                autoActions={autoActions}
+                now={now}
+                settingsChip={
+                  <SettingChips
+                    label="気づきの設定"
+                    items={
+                      candidates.state.view?.alert == null
+                        ? []
+                        : [
+                            {
+                              key: 'alert',
+                              label: 'OS の通知',
+                              value:
+                                candidates.state.view.alert.os_notification ===
+                                'on'
+                                  ? '入'
+                                  : '切',
+                            },
+                          ]
+                    }
+                    onOpenSettings={() => openSettings('notify')}
+                  />
+                }
+              />
             ),
           },
           {
@@ -289,6 +418,14 @@ function ConnectedApp({ api }: { readonly api: BuddyDesktopApi }) {
                   state={household.state}
                   actions={household.actions}
                   now={now}
+                  onOpenSettings={() => openSettings('household')}
+                  settingsChips={
+                    <SettingChips
+                      label="家計簿の設定"
+                      items={householdChips}
+                      onOpenSettings={() => openSettings('household')}
+                    />
+                  }
                 />
               </>
             ),
@@ -299,16 +436,19 @@ function ConnectedApp({ api }: { readonly api: BuddyDesktopApi }) {
             icon: <MemoryIcon />,
             content: (
               <>
-                {/* 保存してよい記憶の種類（ADR 0191）。忘却の欄の上。読めていない間は選択を置かない。 */}
-                <MemorySettingsPanel
-                  state={memories.state}
-                  actions={memories.actions}
-                />
-                {/* 切断中も欄を出し、取得できていないことを示す（「記憶はありません」と言わない）。 */}
+                {/* 切断中も欄を出し、取得できていないことを示す（「記憶はありません」と言わない）。保存してよい記憶の
+                    種類は設定のページへ移し、ここには今の値の札と「設定で変える」だけを置く（ADR 0213）。 */}
                 <MemoryPanel
                   state={memories.state}
                   actions={memories.actions}
                   now={now}
+                  settingsChips={
+                    <SettingChips
+                      label="記憶の設定"
+                      items={memoryChips}
+                      onOpenSettings={() => openSettings('records')}
+                    />
+                  }
                 />
               </>
             ),
@@ -332,18 +472,22 @@ function ConnectedApp({ api }: { readonly api: BuddyDesktopApi }) {
       now={now}
       role={
         mode === 'live'
-          ? '中枢の画面'
+          ? '本体の画面'
           : mode === 'paused'
-            ? '中枢の画面（接続を待っています）'
+            ? '本体の画面（接続を待っています）'
             : 'この端末'
       }
       onDismissRegistered={dismissRegistered}
       island={island}
-      stopShortcut={
-        <StopShortcutMark
-          mark={stopShortcutMark(api.stopShortcut)}
-          keys={stopShortcutKeys(navigator.userAgent)}
-        />
+      stopShortcut={{
+        mark: stopShortcutMark(api.stopShortcut),
+        keys: stopShortcutKeys(navigator.userAgent),
+      }}
+      settingsGroups={settingsGroups}
+      settingsBadge={
+        claimCount === 0
+          ? null
+          : { count: claimCount, label: `承認待ちの申請 ${claimCount}\u00a0件` }
       }
       pages={pages}
       {...(page === null ? {} : { page })}
@@ -359,7 +503,7 @@ function ConnectedApp({ api }: { readonly api: BuddyDesktopApi }) {
       }}
       hub={
         hubScreen && connection !== null ? (
-          <HubTabs
+          <HubSettings
             state={hub.state}
             actions={hub.actions}
             now={now}
@@ -375,7 +519,9 @@ function ConnectedApp({ api }: { readonly api: BuddyDesktopApi }) {
             thisDevice={
               <ConnectionSection
                 connection={connection}
-                title="このマシンと中枢の接続"
+                title="このマシンと本体の接続"
+                now={now}
+                level={3}
               />
             }
             home={

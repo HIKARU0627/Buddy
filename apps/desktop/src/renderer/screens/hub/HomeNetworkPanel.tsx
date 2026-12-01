@@ -33,12 +33,14 @@ import type { StatusLine } from '../../tones.js';
 const NB = '\u00a0';
 // 伏せた文字（指紋の格子の伏せ字と同じ U+00B7）。
 const MASK = '·';
-const MAC_ADDRESS = `ルーターの MAC${NB}アドレス`;
+// 画面の言い方（ADR 0213 の用語集。MAC アドレス → ルーターの識別番号、サブネット → ネットワークの範囲）。
+const MAC_ADDRESS = 'ルーターの識別番号';
+const SUBNET = 'ネットワークの範囲';
 
 export const HOME_LABELS = {
   tab: '自宅のネットワーク',
   intro:
-    'ほかのマシンの端末は、ここで登録した自宅のネットワークにつながっていて、Tailscale で直接つながっているときだけ中枢に接続できます。中枢と同じマシンの端末（この画面）は、この判定の対象になりません。',
+    'ほかのマシンの端末は、ここで登録した自宅のネットワークにつながっていて、Tailscale で直接つながっているときだけ本体に接続できます。本体と同じマシンの端末（この画面）は、この判定の対象になりません。',
   registrationTitle: '登録している自宅',
   currentTitle: 'このマシンが今つながっているネットワーク',
   reading: '読み取っています…',
@@ -47,7 +49,7 @@ export const HOME_LABELS = {
   reregister: '今のネットワークで登録し直す',
   unregisteredBody:
     'まだ自宅を登録していません。登録するまで、ほかのマシンの端末は接続できません。',
-  hashNote: `${MAC_ADDRESS}と Wi-Fi 名は、照合用の値（元の値に戻せない形）だけを中枢に保存しています。元の値は表示できません。`,
+  hashNote: `${MAC_ADDRESS}と Wi-Fi 名は、見比べるための値（元の値に戻せない形）だけを本体に保存しています。元の値は表示できません。`,
   readFailedTitle: 'このマシンのネットワークを読み取れませんでした',
   readFailedBody:
     'ネットワークにつながっているかを確かめてから、「読み取り直す」を押してください。',
@@ -55,14 +57,14 @@ export const HOME_LABELS = {
   includeSsid: 'Wi-Fi 名（SSID）も確かめる',
   includeSsidOn:
     '端末の Wi-Fi 名が、このネットワークの Wi-Fi 名と同じときだけ通します（有線の端末は Wi-Fi 名を比べません）。',
-  includeSsidOff: `切っても、${MAC_ADDRESS}・サブネット・Tailscale の直接経路は確かめます。`,
+  includeSsidOff: `切っても、${MAC_ADDRESS}・${SUBNET}・Tailscale の直接経路は確かめます。`,
   appliesOnReregister: '登録し直すときに反映されます。',
   ssidChecked: '確かめる（登録した Wi-Fi 名と比べます）',
-  ssidNotChecked: `確かめない（${MAC_ADDRESS}・サブネット・Tailscale の直接経路で判定します）`,
+  ssidNotChecked: `確かめない（${MAC_ADDRESS}・${SUBNET}・Tailscale の直接経路で判定します）`,
   doneTitle: '自宅のネットワークを登録しました。',
   // 中枢との接続を待つ間（中枢の画面の Tabs と同じく、表示を残して操作を止める）。
   paused:
-    '中枢との接続を待っています。接続が戻ると、読み取り直しと自宅の登録ができます。',
+    '本体との接続を待っています。接続が戻ると、読み取り直しと自宅の登録ができます。',
 } as const;
 
 // Wi-Fi 名が取れない理由（行の値。短く）。
@@ -80,13 +82,13 @@ function ssidGuidance(
   reason: NonNullable<DesktopHomeObservation['ssid_unavailable_reason']>,
   registrable: boolean,
 ): string | null {
-  const without = `このまま登録すると、Wi-Fi 名は確かめません（${MAC_ADDRESS}・サブネット・Tailscale の直接経路で判定します）。`;
+  const without = `このまま登録すると、Wi-Fi 名は確かめません（${MAC_ADDRESS}・${SUBNET}・Tailscale の直接経路で判定します）。`;
   if (reason === 'redacted')
     return `Wi-Fi 名を読み取るには、macOS のシステム設定の「プライバシーとセキュリティ」>「位置情報サービス」で Buddy を許可してから、「読み取り直す」を押してください。${registrable ? without : ''}`;
   if (reason === 'ambiguous')
     return `無線の接続が複数あるため、Wi-Fi 名を決められません。使わない Wi-Fi を切ってから、「読み取り直す」を押してください。${registrable ? without : ''}`;
   return registrable
-    ? `このマシンの Wi-Fi 名を読み取れないため、Wi-Fi 名なしで登録します。判定では、${MAC_ADDRESS}・サブネット・Tailscale の直接経路を確かめます。`
+    ? `このマシンの Wi-Fi 名を読み取れないため、Wi-Fi 名なしで登録します。判定では、${MAC_ADDRESS}・${SUBNET}・Tailscale の直接経路を確かめます。`
     : null;
 }
 
@@ -94,9 +96,9 @@ function ssidGuidance(
 function notRegistrableText(observation: DesktopHomeObservation): string {
   const missing = [
     observation.gateway_mac_tail === null ? MAC_ADDRESS : null,
-    observation.subnet === null ? 'サブネット' : null,
+    observation.subnet === null ? SUBNET : null,
   ].filter((name): name is string => name !== null);
-  return `${missing.join('と')}を読み取れないため、登録できません。登録には、${MAC_ADDRESS}とサブネットの両方が必要です。ネットワークにつながっているかを確かめてから、「読み取り直す」を押してください。`;
+  return `${missing.join('と')}を読み取れないため、登録できません。登録には、${MAC_ADDRESS}と${SUBNET}の両方が必要です。ネットワークにつながっているかを確かめてから、「読み取り直す」を押してください。`;
 }
 
 // 読み取った時刻と、何をどう伏せたか（伏せたものがあるときだけ。UI レビュー M5・L2）。
@@ -213,7 +215,7 @@ export function observationRows(
       ),
     ],
     [
-      'サブネット',
+      SUBNET,
       observation.subnet === null ? (
         <StatusText line={UNAVAILABLE} />
       ) : (
@@ -268,7 +270,7 @@ export function RegistrationSection({
               <Rows
                 rows={[
                   [
-                    'サブネット',
+                    SUBNET,
                     <span
                       key="subnet"
                       className="font-mono whitespace-nowrap tabular-nums"

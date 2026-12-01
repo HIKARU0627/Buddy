@@ -1,6 +1,7 @@
-// 会話・変更の確認・処理状況の画面の試験（B04-05、ADR 0024・0031）。サーバー描画（react-dom/server）で HTML にして、
-// 表示する内容・読み上げのラベル・ボタンを確かめる。押したときの要求は work-state.test.ts（actions）で確かめる。
-// 期待値の文言は手で書く。クリック・キーボードでの実際の操作は Electron の画面で確かめる。
+// 会話のページの試験（B04-05、ADR 0024・0031・0213 の 2 段目）。サーバー描画（react-dom/server）で HTML にして、
+// 表示する内容・読み上げのラベル・ボタンを確かめる。押したときの要求は work-state.test.ts（actions）で、「…」のメニューと
+// 保存モードのメニューを開いて選ぶ操作は WorkPanel.dom.test.tsx で確かめる。
+// 期待値の文言は手で書く。クリック・キーボードでの実際の操作は Electron の画面で確かめる（未実施）。
 import assert from 'node:assert/strict';
 import { test as nodeTest } from 'node:test';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -10,6 +11,7 @@ import type {
 } from '@buddy/contracts';
 import { AppProviders } from '../../app/AppProviders.js';
 import { INITIAL_WORK_STATE } from '../../state/work-state.js';
+import { storageModeControlView } from '../../state/storage-mode-state.js';
 import type { WorkActions, WorkViewState } from '../../state/work-state.js';
 import { WorkPanel } from './WorkPanel.js';
 import type { HouseholdCandidateLink } from './WorkPanel.js';
@@ -88,10 +90,13 @@ const render = (
     </AppProviders>,
   );
 
+// 見える文字（記号だけのボタンは [読み上げの名前]）。
 const buttons = (html: string): string[] =>
-  [...html.matchAll(/<button[^>]*>(.*?)<\/button>/gu)].map((match) =>
-    (match[1] ?? '').replace(/<[^>]+>/gu, '').trim(),
-  );
+  [...html.matchAll(/<button([^>]*)>(.*?)<\/button>/gu)].map((match) => {
+    const text = (match[2] ?? '').replace(/<[^>]+>/gu, '').trim();
+    if (text !== '') return text;
+    return `[${/aria-label="([^"]*)"/u.exec(match[1] ?? '')?.[1] ?? ''}]`;
+  });
 
 const roles = (html: string, role: string) =>
   [...html.matchAll(new RegExp(`role="${role}"[^>]*>(.*?)</p>`, 'gu'))].length;
@@ -99,14 +104,19 @@ const roles = (html: string, role: string) =>
 test('the conversation has a labelled field, one primary send button and its headings', () => {
   const html = render([]);
   assert.match(html, /<h2[^>]*>会話<\/h2>/u);
-  assert.match(html, /<h2[^>]*>確認が必要な操作<\/h2>/u);
+  // 確認が必要な操作がなければ、確認待ちの欄も履歴も出さない（会話が主役。ADR 0213 の 2 段目）。
+  assert.doesNotMatch(html, /確認待ち|操作の履歴/u);
   assert.match(html, /まだ会話はありません。/u);
-  assert.match(html, /<label[^>]*>話しかける<\/label>/u);
-  assert.match(html, /<textarea/u);
-  assert.match(html, /Ctrl か ⌘ を押しながら Enter でも送れます/u);
+  // 入力欄の名前は読み上げにだけ出し、入力の例と送り方はプレースホルダーに入れる（欄の下の説明は出さない）。
+  assert.match(html, /<label[^>]*sr-only[^>]*>話しかける<\/label>/u);
+  assert.match(
+    html,
+    /<textarea[^>]*placeholder="例: 今日の予定を見せて（⌘ か Ctrl ＋ Enter でも送れます）"/u,
+  );
+  assert.match(html, /aria-keyshortcuts="Control\+Enter Meta\+Enter"/u);
+  assert.doesNotMatch(html, /Ctrl か ⌘ を押しながら/u);
   assert.deepEqual(buttons(html), ['送る']);
   assert.equal([...html.matchAll(/button--primary/gu)].length, 1);
-  assert.match(html, /操作はまだありません。/u);
 });
 
 test('the conversation shows the history, a clarification label and no IDs', () => {
@@ -229,14 +239,22 @@ test('an unreadable household utterance says why and offers only closing', () =>
   assert.deepEqual(buttons(html), ['閉じる', '送る']);
 });
 
-test('a waiting operation shows its state with a symbol and the confirm and cancel buttons, and no resend', () => {
+test('a waiting operation shows its state with a symbol, the confirm button and a more menu, and no resend', () => {
   const html = render([entry()]);
+  assert.match(html, /<h2[^>]*>確認待ち（1\u00a0件）<\/h2>/u);
   assert.match(html, /用事の登録/u);
   assert.match(html, /<span[^>]*>○<\/span><span>承認待ち<\/span>/u);
-  assert.deepEqual(buttons(html), ['送る', '内容を確認', '取り消す']);
+  // 行の主な操作は「内容を確認」1 つ。取り消すは「…」のメニュー（DOM の試験で開いて確かめる）。
+  assert.deepEqual(buttons(html), [
+    '送る',
+    '内容を確認',
+    '[ほかの操作（用事の登録）]',
+  ]);
   // 見えるボタンは短く、読み上げの名前に対象（操作の内容）を含める。
   assert.match(html, /aria-label="内容を確認（用事の登録）"/u);
-  assert.match(html, /aria-label="取り消す（用事の登録）"/u);
+  assert.match(html, /aria-label="ほかの操作（用事の登録）"/u);
+  // 「内容を確認」がそのまま次の操作なので、承認を促す補足の文は出さない。
+  assert.doesNotMatch(html, /内容を確かめてから承認してください。/u);
   assert.doesNotMatch(html, /再送|再試行|もう一度送る/u);
   assert.doesNotMatch(html, /content_hash|operation_id|state_revision/u);
 });
@@ -246,27 +264,34 @@ test('an unknown result says it could not be confirmed, offers reconcile and nev
     entry({ state: 'unknown_held', allowed_actions: ['reconcile'] }),
   ]);
   assert.match(html, /結果を確認できませんでした/u);
-  assert.match(html, /自動では送り直しません。「照合」を押すと/u);
-  assert.deepEqual(buttons(html), ['送る', '照合']);
+  // 送り直さないことは要点の文に残し、ボタンが何をするかは「詳しく」の中。
+  assert.match(
+    html,
+    /<p class="text-sm leading-6 text-muted">実行されたかどうか分かりません。自動では送り直しません。<\/p>/u,
+  );
+  assert.match(html, /「結果を確かめる」を押すと、実行先の状態を確認します。/u);
+  assert.deepEqual(buttons(html), ['送る', '結果を確かめる', '詳しく']);
   assert.doesNotMatch(html, /再送|再試行|送り直す/u);
-  // 結果不明は「確認が必要な操作」に出す（処理中ではない）。
-  assert.doesNotMatch(html, /処理中の操作/u);
+  // 結果不明は確認待ちに出す（処理中ではない。操作の履歴は出さない）。
+  assert.match(html, /確認待ち（1\u00a0件）/u);
+  assert.doesNotMatch(html, /操作の履歴/u);
   // 状態の文言に理由のコード・API の名前が出ない。
   assert.doesNotMatch(html, /unknown_held|reconcil|dispatch/u);
 });
 
 test('a lost command shows a sentence and offers no button until the operation moves', () => {
   const html = render([entry({ delivery_unknown: true })]);
-  assert.match(html, /命令が届いたか確かめられていません/u);
+  assert.match(html, /依頼が届いたか確かめられていません/u);
   assert.match(
     html,
-    /命令が中枢に届いたか分かりません。自動では送り直しません。「状態を確かめる」を押すと/u,
+    />依頼が本体に届いたか分かりません。自動では送り直しません。<\/p>/u,
   );
-  // 読み取りだけで確かめるボタンだけ（命令の再送・取消・再試行は出さない）。
-  assert.deepEqual(buttons(html), ['送る', '状態を確かめる']);
+  assert.match(html, /「状態を確かめる」を押すと、本体の今の状態を読み取って/u);
+  // 読み取りだけで確かめるボタンだけ（命令の再送・取消・再試行は出さない。「…」のメニューもない）。
+  assert.deepEqual(buttons(html), ['送る', '状態を確かめる', '詳しく']);
 });
 
-test('running and finished operations use the sentence table; finished ones are limited', () => {
+test('running and finished operations are folded into the history with their counts; finished ones are limited', () => {
   const html = render([
     entry({ ref: id(2), state: 'preparing', allowed_actions: ['cancel'] }),
     entry({ ref: id(3), state: 'reconciling', allowed_actions: ['reconcile'] }),
@@ -278,10 +303,21 @@ test('running and finished operations use the sentence table; finished ones are 
       }),
     ),
   ]);
-  assert.match(html, /<h2[^>]*>処理中の操作<\/h2>/u);
+  // 畳んだ履歴の見出しに件数（処理中 2 件・終わった 7 件。出していない分も数える）。開くまで中身は隠れている。
+  const trigger =
+    /<button[^>]*aria-expanded="false"[^>]*><span id="operation-history-heading"[^>]*>操作の履歴<\/span>(.*?)<\/button>/u.exec(
+      html,
+    );
+  assert.ok(trigger);
+  assert.match(trigger[1] ?? '', /処理中 2\u00a0件・終わった 7\u00a0件/u);
+  assert.match(
+    html,
+    /role="group"[^>]*hidden=""[^>]*>.*<h4[^>]*>処理中<\/h4>/u,
+  );
+  assert.doesNotMatch(html, /確認待ち/u);
   assert.match(html, /実行を準備しています/u);
   assert.match(html, /結果を確認しています/u);
-  assert.match(html, /<h2[^>]*>終わった操作<\/h2>/u);
+  assert.match(html, /<h4[^>]*>終わった操作<\/h4>/u);
   assert.match(html, /完了しました/u);
   assert.match(
     html,
@@ -297,7 +333,14 @@ test('the confirmation shows kind, account, target, before and after, and impact
   const html = render([entry({ operation_kind: 'mail.labels.change' })], {
     state,
   });
-  assert.match(html, /<h2[^>]*>変更の確認<\/h2>/u);
+  assert.match(html, /<h3[^>]*>変更の確認<\/h3>/u);
+  // 確認は押した行の中に開く（一覧の上の離れた欄に出さない）。
+  const row = /<li data-operation-row=""[^>]*>(.*?)<\/li><\/ul>/u.exec(html);
+  assert.ok(row);
+  assert.match(
+    row[1] ?? '',
+    /メールのラベルの変更.*data-preview=.*変更の確認/u,
+  );
   assert.match(
     html,
     /<dt[^>]*>操作の種類<\/dt><dd[^>]*>メールのラベルの変更<\/dd>/u,
@@ -316,14 +359,29 @@ test('the confirmation shows kind, account, target, before and after, and impact
   assert.match(html, /<th[^>]*scope="row"[^>]*>付けるラベル<\/th>/u);
   assert.match(html, /付いていません/u);
   assert.match(html, /follow-up/u);
-  assert.match(html, /<h3[^>]*>影響<\/h3>/u);
+  assert.match(html, /<h4[^>]*>影響<\/h4>/u);
   assert.match(html, /メールは送りません。/u);
   assert.match(html, /取り消せるのは、実行の前だけです。/u);
   // 1 画面に primary は 1 つ: 確認を開いている間は「承認する」だけが primary で、「送る」は secondary。
   assert.equal([...html.matchAll(/button--primary/gu)].length, 1);
-  assert.deepEqual(buttons(html), ['送る', '承認する', '閉じる', '取り消す']);
+  assert.deepEqual(buttons(html), [
+    '送る',
+    '[ほかの操作（メールのラベルの変更）]',
+    '閉じる',
+    '承認する',
+  ]);
   assert.match(html, /<button[^>]*button--primary[^>]*>承認する<\/button>/u);
-  assert.match(html, /確認のダイアログが開きます/u);
+  // 承認の注記は承認のボタンの説明（aria-describedby）に入れる（いつも見える段落にはしない）。
+  const approve = /<button([^>]*)>承認する<\/button>/u.exec(html);
+  const described = /aria-describedby="([^"]+)"/u.exec(approve?.[1] ?? '')?.[1];
+  assert.ok(described);
+  assert.match(
+    html,
+    new RegExp(
+      `<p id="${described}" class="sr-only">「承認する」を押すと、確認のダイアログが開きます。そこで「承認する」を選ぶと、本体へ送ります。</p>`,
+      'u',
+    ),
+  );
   // 確認の中身に、ID・hash・版は出ない。
   assert.doesNotMatch(
     html,
@@ -365,28 +423,29 @@ test('a notice is shown under its row with a role, and a failure of sending is s
     draft: '今日の予定を見せて',
     turnNotice: {
       tone: 'warning',
-      text: '発言が中枢に届いたか確かめられませんでした。',
+      text: '発言が本体に届いたか確かめられませんでした。',
     },
   };
   const lostHtml = render([], { state: lost });
   assert.doesNotMatch(lostHtml, /aria-invalid="true"/u);
   assert.match(
     lostHtml,
-    /role="alert"[^>]*>.*発言が中枢に届いたか確かめられませんでした。/u,
+    /role="alert"[^>]*>.*発言が本体に届いたか確かめられませんでした。/u,
   );
 });
 
 test('while the input is stopped there is no field, no send button and no confirm button; cancel stays', () => {
   const html = render([entry()], { stopped: true });
-  assert.match(html, /入出力が止まっているため、発言と承認はできません。/u);
+  assert.match(html, /声と入力が止まっているため、発言と承認はできません。/u);
   assert.doesNotMatch(html, /<textarea/u);
-  assert.deepEqual(buttons(html), ['取り消す']);
+  // 承認の準備（内容を確認）は出さず、取り消すは「…」のメニューに残る（止まっていても取り消せる）。
+  assert.deepEqual(buttons(html), ['[ほかの操作（用事の登録）]']);
 });
 
 test('while not connected only the conversation history and a sentence remain', () => {
   const html = render([], { link: 'other' });
-  assert.match(html, /中枢に接続していないため、発言と承認はできません。/u);
-  assert.doesNotMatch(html, /<textarea|確認が必要な操作/u);
+  assert.match(html, /本体に接続していないため、発言と承認はできません。/u);
+  assert.doesNotMatch(html, /<textarea|確認待ち/u);
   assert.deepEqual(buttons(html), []);
 });
 
@@ -412,13 +471,17 @@ test('a not-executed operation offers retry; an unknown one never does', () => {
       allowed_actions: ['reconcile'],
     }),
   ]);
-  assert.deepEqual(buttons(html), ['送る', '照合', '再試行']);
+  const shown = buttons(html);
+  // 結果不明の行は「結果を確かめる」だけ。実行されなかった行（履歴の中）は「再試行」。
+  assert.deepEqual(shown.slice(0, 3), ['送る', '結果を確かめる', '詳しく']);
+  assert.equal(shown.filter((name) => name === '再試行').length, 1);
+  assert.equal(shown.at(-1), '再試行');
   assert.match(html, /変更は行われていません。「再試行」を押すと/u);
   const stopped = render(
     [entry({ ref: id(2), state: 'not_executed', allowed_actions: ['retry'] })],
     { stopped: true },
   );
-  assert.deepEqual(buttons(stopped), []);
+  assert.doesNotMatch(stopped, />再試行</u);
 });
 
 test('a row is titled by its content and every button names its target for a screen reader', () => {
@@ -437,10 +500,16 @@ test('a row is titled by its content and every button names its target for a scr
   assert.match(html, />用事の登録・期限 2030-10-06<\/span>/u);
   assert.match(html, />来週の打ち合わせ<\/span>/u);
   assert.match(html, /aria-label="内容を確認（牛乳を買う）"/u);
-  assert.match(html, /aria-label="取り消す（牛乳を買う）"/u);
-  assert.match(html, /aria-label="照合（来週の打ち合わせ）"/u);
+  assert.match(html, /aria-label="ほかの操作（牛乳を買う）"/u);
+  assert.match(html, /aria-label="結果を確かめる（来週の打ち合わせ）"/u);
   // 見える文字の名前は短いまま。
-  assert.deepEqual(buttons(html), ['送る', '内容を確認', '取り消す', '照合']);
+  assert.deepEqual(buttons(html), [
+    '送る',
+    '内容を確認',
+    '[ほかの操作（牛乳を買う）]',
+    '結果を確かめる',
+    '詳しく',
+  ]);
 });
 
 test('guidance for an unknown result and for a lost command is body-sized text, not a small supplement', () => {
@@ -449,7 +518,7 @@ test('guidance for an unknown result and for a lost command is body-sized text, 
   ]);
   assert.match(
     html,
-    /<p class="max-w-prose text-sm leading-6 text-muted">実行されたかどうか分かりません。/u,
+    /<div class="flex max-w-prose flex-col gap-0.5"><p class="text-sm leading-6 text-muted">実行されたかどうか分かりません。/u,
   );
   assert.match(html, /実行先の状態を確認します。変更は加えません。/u);
   assert.doesNotMatch(html, /text-xs[^>]*>実行されたかどうか/u);
@@ -490,12 +559,12 @@ test('the confirmation of a new draft keeps the body in its own full-width block
     /<dt[^>]*>下書きの保存先<\/dt><dd[^>]*>user@example.com（Gmail）<\/dd>/u,
   );
   assert.match(html, /<dt[^>]*>返信元のメール<\/dt>/u);
-  assert.match(html, /<h3[^>]*>新しく作成する内容<\/h3>/u);
+  assert.match(html, /<h4[^>]*>新しく作成する内容<\/h4>/u);
   // 新規作成は「変更前」の列を出さない。本文は表の外の全幅の欄に、通常の太さで出す。
   assert.doesNotMatch(html, />変更前</u);
   assert.match(
     html,
-    /<h4[^>]*>本文<\/h4><p class="max-w-prose whitespace-pre-wrap[^"]*">佐藤さん/u,
+    /<h5[^>]*>本文<\/h5><p class="max-w-prose whitespace-pre-wrap[^"]*">佐藤さん/u,
   );
   assert.doesNotMatch(html, /font-semibold[^>]*>佐藤さん/u);
 });
@@ -523,7 +592,11 @@ test('a confirmation that cannot identify the account or the mail offers no appr
   // 承認の操作がないので、primary は「送る」に戻る（1 画面に primary は 1 つ）。
   assert.equal([...html.matchAll(/button--primary/gu)].length, 1);
   assert.match(html, /<button[^>]*button--primary[^>]*>送る<\/button>/u);
-  assert.deepEqual(buttons(html), ['送る', '閉じる', '取り消す']);
+  assert.deepEqual(buttons(html), [
+    '送る',
+    '[ほかの操作（メールのラベルの変更）]',
+    '閉じる',
+  ]);
 });
 
 test('headings that receive focus are focusable but not in the tab order, and the latest answer is announced', () => {
@@ -543,7 +616,7 @@ test('headings that receive focus are focusable but not in the tab order, and th
   const html = render([entry({ operation_kind: 'mail.labels.change' })], {
     state,
   });
-  assert.match(html, /<h2 id="preview-heading" tabindex="-1"/u);
+  assert.match(html, /<h3 id="preview-heading" tabindex="-1"/u);
   assert.match(html, /<h2 id="attention-heading" tabindex="-1"/u);
   // 最新の追加分だけを読み上げる（履歴の全文ではない）。
   assert.match(
@@ -575,8 +648,25 @@ test('the schedule answer says what was counted and what this screen cannot show
 });
 
 // UI-05 の段階 6（ADR 0189）: 保存モードが変わった区切りの行は、発言と別の形（区切り線と記号と文言）で履歴に入り、
-// 「最新の回答」の読み上げに数えない。保存モードの欄は会話の欄の中（入力の上）に置かれ、primary は「送る」の 1 つのまま。
-test('storage boundaries appear as separator rows, not as replies, and the mode control sits in the conversation', () => {
+// 「最新の回答」の読み上げに数えない。保存モードは入力欄の下の 1 行の小さなメニュー（ADR 0213 の決定 4）で、入力欄の上の
+// 3 択は出さない。primary は「送る」の 1 つのまま。
+const storageView = (mode: 'normal' | 'private') =>
+  storageModeControlView({
+    visibility: 'shown',
+    lock_state: 'unlocked',
+    stop_scope: 'none',
+    input_permitted: true,
+    io_epoch: '1',
+    voice_state: null,
+    hub_connection: 'connected',
+    hub_last_confirmed_at: null,
+    display_target: null,
+    storage_mode: mode,
+    budget_held: false,
+    safety_stopped: false,
+  });
+
+test('storage boundaries appear as separator rows, not as replies, and the mode menu sits beside the send button', () => {
   const state: WorkViewState = {
     ...INITIAL_WORK_STATE,
     messages: [
@@ -605,7 +695,12 @@ test('storage boundaries appear as separator rows, not as replies, and the mode 
         operations={[]}
         link="connected"
         stopped={false}
-        storage={<div data-testid="storage-slot">保存モードの欄</div>}
+        segment="available"
+        storage={{
+          view: storageView('normal'),
+          message: null,
+          onChange: () => undefined,
+        }}
       />
     </AppProviders>,
   );
@@ -622,9 +717,92 @@ test('storage boundaries appear as separator rows, not as replies, and the mode 
     html,
     /<p role="status" aria-live="polite" class="sr-only">予定は 2\u00a0件です。<\/p>/u,
   );
-  // 保存モードの欄は会話の欄の中で、入力欄より前。
-  const slot = html.indexOf('data-testid="storage-slot"');
-  assert(slot > html.indexOf('>会話</h2>'));
-  assert(slot < html.indexOf('<textarea'));
+  // 入力欄の上の 3 択はもう出さない。保存モードのメニューは入力欄の後ろ、「送る」の前の 1 行にある。
+  assert.doesNotMatch(html, /data-storage-mode-control/u);
+  const menu = html.indexOf('data-storage-mode-menu="normal"');
+  assert(menu > html.indexOf('<textarea'));
+  assert(menu < html.indexOf('>送る</button>'));
+  assert.match(html, /aria-label="保存モード: 通常（7\u00a0日）（変える）"/u);
+  assert.deepEqual(buttons(html), [
+    '通常（7\u00a0日）',
+    '[会話のほかの操作]',
+    '送る',
+  ]);
   assert.equal([...html.matchAll(/button--primary/gu)].length, 1);
+  // 通常の間は記録しないの札も枠もない。
+  assert.match(html, /data-composer="normal"/u);
+  assert.doesNotMatch(html, /data-private-input-mark/u);
+  assert.doesNotMatch(html, /ring-accent-soft-foreground/u);
+});
+
+test('while private the input shows the private mark above it and a coloured frame, and the menu does not repeat the mark', () => {
+  const html = renderToStaticMarkup(
+    <AppProviders>
+      <WorkPanel
+        state={INITIAL_WORK_STATE}
+        actions={NO_ACTIONS}
+        operations={[]}
+        link="connected"
+        stopped={false}
+        segment="private"
+        storage={{
+          view: storageView('private'),
+          message: '保存モードを切り替えられませんでした。',
+          onChange: () => undefined,
+        }}
+      />
+    </AppProviders>,
+  );
+  assert.match(html, /data-composer="private"/u);
+  // 札（記号と文言。読み上げの名前「記録しないモード中」）は入力欄より前、枠は入力欄そのものに付く。
+  const mark = html.indexOf('data-private-input-mark="on"');
+  assert(mark > 0 && mark < html.indexOf('<textarea'));
+  assert.match(html, /aria-label="記録しないモード中"/u);
+  assert.match(
+    html,
+    /<textarea[^>]*class="[^"]*border-accent-soft-foreground ring-1 ring-accent-soft-foreground/u,
+  );
+  // 会話の欄の中の記録しないの札は 1 つだけ（メニューのボタンは「保存モード」とだけ出し、今の値は読み上げの名前に入れる）。
+  assert.equal(html.split('data-private-mark="on"').length - 1, 1);
+  assert.match(html, /aria-label="保存モード: 記録しない（変える）"/u);
+  assert.equal(buttons(html)[0], '保存モード');
+  // 切り替えの拒否の文言は、入力欄の下の 1 行のすぐ下に alert で出す。
+  assert.match(
+    html,
+    /role="alert"[^>]*>.*保存モードを切り替えられませんでした。/u,
+  );
+});
+
+test('the attention section counts the private confirmations it holds and shows them before the operations', () => {
+  const draw = (
+    operations: readonly DesktopOperationEntry[],
+    count: number,
+    shown: boolean,
+  ) =>
+    renderToStaticMarkup(
+      <AppProviders>
+        <WorkPanel
+          state={INITIAL_WORK_STATE}
+          actions={NO_ACTIONS}
+          operations={operations}
+          link="connected"
+          stopped={false}
+          privateAttention={{
+            count,
+            shown,
+            node: <div data-testid="private-slot">記録しない会話の確認</div>,
+          }}
+        />
+      </AppProviders>,
+    );
+  const html = draw([entry()], 2, true);
+  assert.match(html, /<h2[^>]*>確認待ち（3\u00a0件）<\/h2>/u);
+  const slot = html.indexOf('data-testid="private-slot"');
+  assert(slot > html.indexOf('確認待ち（3'));
+  assert(slot < html.indexOf('aria-label="確認待ち"'));
+  // 操作がなくても、記録しない会話の確認（か最後の結果）があれば欄を出す。出す物がなければ出さない。
+  const only = draw([], 0, true);
+  assert.match(only, /<h2[^>]*>確認待ち<\/h2>/u);
+  assert.match(only, /data-testid="private-slot"/u);
+  assert.doesNotMatch(draw([], 0, false), /確認待ち|private-slot/u);
 });

@@ -25,6 +25,7 @@ import { ConnectionsPanel } from './screens/hub/ConnectionsPanel.js';
 import { HubTabs } from './screens/hub/HubPanels.js';
 import { PairingScreen } from './screens/pairing/PairingScreen.js';
 import { RoleWindow } from './screens/canvas/RoleWindow.js';
+import { EdgeWindow } from './screens/edge/EdgeWindow.js';
 import {
   hubScreenMode,
   needsPairing,
@@ -406,6 +407,8 @@ export function App() {
   // 窓の役割（UI-02）。従来の窓は今の画面のまま。3 つの窓の試作は役割ごとの画面。知らない役割は何も描かない。
   const role = rendererWindowRole(api.windowRole);
   if (role === null) return null;
+  // Edge 表示（XENEON EDGE などの横長の画面のダッシュボード。ADR 0212）。
+  if (role === 'edge') return <EdgeWindow api={api} />;
   if (role !== 'legacy') return <RoleWindow api={api} role={role} />;
   return <ConnectedApp api={api} />;
 }

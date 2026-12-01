@@ -123,6 +123,17 @@ const ROLE_CHANNELS: Readonly<Record<string, readonly string[]>> = {
     'desktop.status_panel',
     'desktop.get_voice',
   ],
+  // Edge 表示（ADR 0212）は状態・接続・気づき・家計簿を読むことと、気づきの状態の変更・保存モードの切り替え・この端末の
+  // 停止だけ（main の EDGE_ROLE_CHANNELS と同じ表。一致は preload.test で確かめる）。
+  edge: [
+    'desktop.get_state',
+    'desktop.io_stop',
+    'desktop.get_connection',
+    'desktop.candidates_list',
+    'desktop.candidate_state',
+    'desktop.household_view',
+    'desktop.storage_mode_change',
+  ],
 };
 const ROLE_NOTIFICATIONS: Readonly<Record<string, readonly string[]>> = {
   // 従来の窓・状態の層・入力バーはキャンバスの記述を受けない（キャンバスの窓だけ。ADR 0032）。
@@ -149,7 +160,12 @@ const ROLE_NOTIFICATIONS: Readonly<Record<string, readonly string[]>> = {
     'desktop.connection_changed',
     'desktop.voice_changed',
   ],
+  edge: ['desktop.state_changed', 'desktop.connection_changed'],
 };
+
+// Edge 表示から Buddy の窓（従来の窓・状態の層のパネル）を出す合図（ADR 0212、U833）。契約の IPC ではないデスクトップの
+// 中の合図で、本文を持たない。main は送信元が Edge 表示の窓の主フレームのときだけ受ける。Edge 表示の窓にだけ公開する。
+const EDGE_SHOW_MAIN_CHANNEL = 'buddy-edge:show-main';
 
 // sandbox の preload の process は一部だけ（argv を読める）。
 declare const process: { readonly argv?: readonly string[] } | undefined;
@@ -220,4 +236,7 @@ contextBridge.exposeInMainWorld('buddyDesktop', {
   stopShortcut: stopShortcut(),
   invoke,
   onNotification,
+  ...(role === 'edge'
+    ? { showMainWindow: () => ipcRenderer.send(EDGE_SHOW_MAIN_CHANNEL) }
+    : {}),
 });

@@ -13,6 +13,8 @@ export interface BuddyDesktopApi {
   // 全体の停止のショートカットを登録できたか（UI-04。'registered'・'unavailable'）。停止のボタンの近くの印だけに使う。
   // 古い preload・試験の模擬では無い（印を出さない）。
   readonly stopShortcut?: string | null;
+  // Edge 表示（ADR 0212）だけ: Buddy の窓（従来の窓・状態の層のパネル）を出す合図。ほかの窓・古い preload では無い。
+  readonly showMainWindow?: () => void;
   invoke(request: DesktopIpcRequest): Promise<DesktopIpcResponse>;
   onNotification(
     listener: (notification: DesktopIpcNotification) => void,

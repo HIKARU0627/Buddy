@@ -74,3 +74,7 @@
 ## 証拠
 
 `apps/core/src/canvas-stream.ts`・`api-routes.ts`、`packages/domain` の `api.ts`・`conversation.ts`・`desktop.ts`・`voice.ts`・`voice-input.ts`・`voice-interaction.ts`、`packages/contracts/schemas/buddy.schema.json` は模擬証拠（B04・B05・B06・B07）の hash の対象。B06 は Linux の作業環境で作り直した（前の段階と同じ）。B04・B05・B07 は macOS の CI で作る証拠で、この作業では作り直していない（引き継ぎメモのとおり、もとから main の現行のソースと一致していない）。
+
+## 追記（2026-12-01、ADR 0213 の 2 段目）
+
+- 「話を区切る」を「送る」の横のボタンから、入力欄の下の「…」（会話のほかの操作）の項目に移した（UI 監査 M9: 「送る」と並んで何が起きるか分かりにくい）。項目の補足に「ここから新しい話として扱います。」を出し、記録しない会話の間は項目を押せず、理由（この ADR の文言のまま）を補足に出す。押している間は「…」を押せず、「区切っています…」を出す。押したときの要求は変えていない。U879。詳しくは [ADR 0213](0213-ui-simplification-stage1.md) の「2 段目」。

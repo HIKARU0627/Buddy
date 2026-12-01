@@ -26,6 +26,10 @@ import {
   manualEntryFromInput,
   monthText,
   yenText,
+  addMenuItems,
+  budgetOverview,
+  entryMenuItems,
+  monthNeighbors,
 } from './household-state.js';
 
 const id = (n: number) =>
@@ -980,4 +984,113 @@ test('cancelling closes the edit form, opening another action closes it, and a h
   );
   await settle();
   assert.deepEqual(store.snapshot(), INITIAL_HOUSEHOLD_STATE);
+});
+
+// --- 家計簿のページの並べ方（ADR 0213 の 2 段目） ---
+
+test('the month switcher finds the older and newer month among the listed months, and nothing past the ends', () => {
+  const months = [
+    { month: '2030-09' },
+    { month: '2030-11' },
+    { month: '2030-10' },
+  ];
+  assert.deepEqual(monthNeighbors(months, '2030-10'), {
+    previous: '2030-09',
+    next: '2030-11',
+  });
+  assert.deepEqual(monthNeighbors(months, '2030-11'), {
+    previous: '2030-10',
+    next: null,
+  });
+  assert.deepEqual(monthNeighbors(months, '2030-09'), {
+    previous: null,
+    next: '2030-10',
+  });
+  // 一覧にない月・選んでいない間は、どちらへも移らない（端末の時計で月を作らない）。
+  assert.deepEqual(monthNeighbors(months, '2029-01'), {
+    previous: null,
+    next: null,
+  });
+  assert.deepEqual(monthNeighbors(months, null), {
+    previous: null,
+    next: null,
+  });
+});
+
+test('the budget left counts only the categories with a budget, and lists the categories over budget worst first', () => {
+  assert.equal(budgetOverview([]), null);
+  const overview = budgetOverview([
+    {
+      category: 'food',
+      budget_yen: 40000,
+      spent_yen: 32100,
+      remaining_yen: 7900,
+    },
+    {
+      category: 'daily_goods',
+      budget_yen: 10000,
+      spent_yen: 12800,
+      remaining_yen: -2800,
+    },
+    {
+      category: 'social',
+      budget_yen: 5000,
+      spent_yen: 15400,
+      remaining_yen: -10400,
+    },
+  ]);
+  assert.ok(overview);
+  assert.equal(overview.budget_yen, 55000);
+  assert.equal(overview.spent_yen, 60300);
+  assert.equal(overview.remaining_yen, -5300);
+  assert.deepEqual(
+    overview.over.map((use) => use.category),
+    ['social', 'daily_goods'],
+  );
+  // ちょうど使い切った分類は超えていない。
+  assert.deepEqual(
+    budgetOverview([
+      { category: 'food', budget_yen: 1000, spent_yen: 1000, remaining_yen: 0 },
+    ])?.over,
+    [],
+  );
+});
+
+test('the ways to add a record follow the receipt setting: on says the photo goes outside, off cannot be chosen, unread is left out', () => {
+  const brief = (items: ReturnType<typeof addMenuItems>) =>
+    items.map((item) => [item.id, item.disabled === true]);
+  assert.deepEqual(brief(addMenuItems('on')), [
+    ['manual', false],
+    ['receipt', false],
+    ['import', false],
+  ]);
+  assert.equal(
+    addMenuItems('on')[1]?.description,
+    '写真を外部のモデルへ送って読みます（設定で入）',
+  );
+  assert.deepEqual(brief(addMenuItems('off')), [
+    ['manual', false],
+    ['receipt', true],
+    ['import', false],
+  ]);
+  assert.equal(
+    addMenuItems('off')[1]?.description,
+    'レシートの写真を外部へ送る設定が切のため使えません。設定で変えられます。',
+  );
+  for (const reading of [null, 'unavailable'] as const)
+    assert.deepEqual(brief(addMenuItems(reading)), [
+      ['manual', false],
+      ['import', false],
+    ]);
+});
+
+test('the row more menu offers editing and a dangerous delete, both unavailable while something is sent', () => {
+  assert.deepEqual(entryMenuItems(true), [
+    { id: 'edit', label: '中身を直す', disabled: false },
+    { id: 'delete', label: '削除する', danger: true, disabled: false },
+  ]);
+  assert.deepEqual(
+    entryMenuItems(false).map((item) => item.disabled),
+    [true, true],
+  );
 });

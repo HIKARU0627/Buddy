@@ -1,5 +1,6 @@
 // 記録しない会話の独立した確認の欄（ADR 0197、U503）を happy-dom に React で実際に描いて確かめる。
-// 確かめること: 見出し「記録しない会話の確認」と記録しない間の印・会話の内容は保存しない旨、行は何をどう変えるか（件名・
+// 確かめること: 見出し「記録しない会話の確認」と会話の内容は保存しない旨（見出しの横の記録しないの札は ADR 0213 の 2 段目で
+// やめた。記録しないの印は島の札と入力欄の札の 2 つ）、会話のページの「確認待ち」の欄の中に置く形（見出しを 1 段下げる）、行は何をどう変えるか（件名・
 // 差出人・付ける／外すラベル）だけ、「承認する」「断る」は参照と決定だけで 1 回呼ぶ、送っている間・保留・停止中・対象を
 // 確かめられない行では承認を押せない（断るは押せる）、結果の文言、確認も結果もなければ何も描かない、島を広げる数え方。
 // 期待値は手で書いた。本物のブラウザ・Electron の窓ではない。
@@ -89,8 +90,9 @@ test('the section says it is a private conversation, shows only what to change, 
       `#${section.getAttribute('aria-labelledby') ?? ''}`,
     );
     assert.equal(heading?.textContent, '記録しない会話の確認');
-    // 記録しない間の印（記号と文言）と、会話の内容は保存しない旨。
-    assert.ok(view.host.querySelector('[data-private-mark="on"]'));
+    // 見出しで記録しない会話の確認だと分かり、会話の内容は保存しない旨を出す。見出しの横の札は出さない（ADR 0213 の 2 段目）。
+    assert.equal(view.host.querySelector('[data-private-mark="on"]'), null);
+    assert.equal(heading?.tagName, 'H2');
     assert.match(section.textContent ?? '', /会話の内容は保存しません。/u);
     const row = view.host.querySelector(`[data-private-confirmation="${REF}"]`);
     assert.ok(row);
@@ -109,6 +111,29 @@ test('the section says it is a private conversation, shows only what to change, 
       [REF, 'approve'],
       [REF, 'decline'],
     ]);
+    // 会話のページの「確認待ち」の欄の中に置く形: 欄の面を重ねず、見出しを 1 段下げる。中身（何をどう変えるか・承認する
+    // と断る）は同じ。
+    await view.draw(
+      <PrivateConfirmations
+        privateMode
+        entries={[entry()]}
+        state={IDLE}
+        actions={{ decide: () => undefined }}
+        stopped={false}
+        embedded
+      />,
+    );
+    const group = view.host.querySelector('[data-private-confirmations-group]');
+    assert.ok(group);
+    assert.equal(
+      view.host.querySelector(`#${group.getAttribute('aria-labelledby') ?? ''}`)
+        ?.tagName,
+      'H3',
+    );
+    assert.equal(view.host.querySelector('h2'), null);
+    assert.match(group.textContent ?? '', /会話の内容は保存しません。/u);
+    assert.ok(view.button('approve'));
+    assert.ok(view.button('decline'));
   } finally {
     view.cleanup();
   }

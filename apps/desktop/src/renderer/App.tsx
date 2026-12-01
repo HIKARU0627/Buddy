@@ -76,8 +76,10 @@ import { allowedKinds } from './state/memory-state.js';
 import { openAttention } from './components/StatusBand.js';
 import type { ShellPage } from './app/AppShell.js';
 import { groupOperations } from './state/work-state.js';
-import { StorageModeControl } from './components/StorageMode.js';
-import { PrivateConfirmations } from './components/PrivateConfirmations.js';
+import {
+  PrivateConfirmations,
+  privateConfirmationsShown,
+} from './components/PrivateConfirmations.js';
 import { usePrivateConfirmationState } from './state/use-private-confirmation-state.js';
 import { messageFor } from './state/desktop-state.js';
 import {
@@ -323,46 +325,51 @@ function ConnectedApp({ api }: { readonly api: BuddyDesktopApi }) {
             badge: attentionCount,
             badgeLabel: `確認が必要な操作 ${attentionCount}\u00a0件`,
             content: (
-              <>
-                <PrivateConfirmations
-                  entries={privateConfirmations}
-                  privateMode={storageMode === 'private'}
-                  state={privateDecisions.state}
-                  actions={privateDecisions.actions}
-                  stopped={stopped}
-                />
-                <WorkPanel
-                  state={work.state}
-                  actions={work.actions}
-                  operations={connection.operations}
-                  link={connection.link === 'connected' ? 'connected' : 'other'}
-                  stopped={stopped}
-                  // 「話を区切る」（UI-05 の段階 2-ii、ADR 0205）。記録しない会話の間は押せない（中枢も断る）。
-                  segment={storageMode === 'private' ? 'private' : 'available'}
-                  // 会話の一言からの家計の記録の候補を、家計簿の欄の手入力の欄に入れて開く（ADR 0171）。開けたら候補をしまう
-                  // （同じ候補から二度開かない）。記録は本人が欄で「足す」を押したときだけ作る。
-                  storage={
-                    <StorageModeControl
-                      view={storageModeControlView(state.status)}
-                      message={messageFor(state, [
-                        'desktop.storage_mode_change',
-                      ])}
-                      onChange={actions.changeStorageMode}
+              // 会話が主役。確認待ちの欄に、記録しない会話の確認（ADR 0197）を一緒に入れる（ADR 0213 の 2 段目）。
+              <WorkPanel
+                state={work.state}
+                actions={work.actions}
+                operations={connection.operations}
+                link={connection.link === 'connected' ? 'connected' : 'other'}
+                stopped={stopped}
+                // 「話を区切る」（UI-05 の段階 2-ii、ADR 0205）。記録しない会話の間は押せない（中枢も断る）。
+                segment={storageMode === 'private' ? 'private' : 'available'}
+                // 入力欄の横の保存モードのメニュー（ADR 0189・0213 の決定 4）。切り替えは本人がメニューで選んだときだけ。
+                storage={{
+                  view: storageModeControlView(state.status),
+                  message: messageFor(state, ['desktop.storage_mode_change']),
+                  onChange: actions.changeStorageMode,
+                }}
+                privateAttention={{
+                  count: privateConfirmations.length,
+                  shown: privateConfirmationsShown(
+                    privateConfirmations,
+                    storageMode === 'private',
+                    privateDecisions.state,
+                  ),
+                  node: (
+                    <PrivateConfirmations
+                      entries={privateConfirmations}
+                      privateMode={storageMode === 'private'}
+                      state={privateDecisions.state}
+                      actions={privateDecisions.actions}
+                      stopped={stopped}
+                      embedded
                     />
-                  }
-                  household={{
-                    canOpen: canStartAddFrom(household.state),
-                    open: (draft) => {
-                      if (
-                        household.actions.startAddFrom(
-                          inputFromCandidate(draft),
-                        )
-                      )
-                        work.actions.dismissHouseholdCandidate();
-                    },
-                  }}
-                />
-              </>
+                  ),
+                }}
+                // 会話の一言からの家計の記録の候補を、家計簿の欄の手入力の欄に入れて開く（ADR 0171）。開けたら候補をしまう
+                // （同じ候補から二度開かない）。記録は本人が欄で「足す」を押したときだけ作る。
+                household={{
+                  canOpen: canStartAddFrom(household.state),
+                  open: (draft) => {
+                    if (
+                      household.actions.startAddFrom(inputFromCandidate(draft))
+                    )
+                      work.actions.dismissHouseholdCandidate();
+                  },
+                }}
+              />
             ),
           },
           {

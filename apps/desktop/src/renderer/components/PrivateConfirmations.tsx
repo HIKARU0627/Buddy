@@ -1,8 +1,9 @@
 // 記録しない会話の独立した確認の欄（ADR 0197、U503。ADR 0045 の確認の画面、設計 01 承認画面）。状態の層のパネルと従来の窓の
 // 「確認が必要な操作」と同じ場所に出す。何を出すかは純粋な関数（state/private-confirmation-state.ts）が決め、ここは描くだけ。
 //
-// - 見出し「記録しない会話の確認」と、記録しない間の印（PrivateModeMark。記号と文言）で、記録しない会話の間の確認だと分かる
-//   ようにする。1 行目の文で、会話の内容は保存しないことと、承認で最小の記録だけが残ることを伝える。
+// - 見出し「記録しない会話の確認」で、記録しない会話の間の確認だと分かるようにする。1 行目の文で、会話の内容は保存しない
+//   ことと、承認で最小の記録だけが残ることを伝える。見出しの横の記録しないの札は ADR 0213 の 2 段目でやめた（記録しないの
+//   印は島の札と入力欄の札の 2 つ）。従来の窓では会話のページの「確認待ち」の欄の中に置く（embedded）。
 // - 行は何をどう変えるか（メールのラベルの変更・対象の件名と差出人・付ける／外すラベル）だけ。確認の ID・内容の hash・
 //   区切りの世代は持たない。
 // - 「承認する」（primary）は本人が押すと main が OS の確認ダイアログを 1 回だけ出す。音声・島・キャンバスからは押せない。
@@ -26,7 +27,6 @@ import type {
 } from '../state/private-confirmation-state.js';
 import { InlineNotice } from './InlineNotice.js';
 import { Section } from './Section.js';
-import { PrivateModeMark } from './StorageMode.js';
 import { StatusText } from './StatusText.js';
 
 export const PRIVATE_CONFIRMATION_HEADING_ID = 'private-confirmation-heading';
@@ -37,6 +37,7 @@ export function PrivateConfirmations({
   state,
   actions,
   stopped,
+  embedded = false,
 }: {
   readonly entries: readonly DesktopPrivateConfirmationEntry[];
   // 状態欄の保存モードが記録しない（中枢の値）か。
@@ -45,17 +46,14 @@ export function PrivateConfirmations({
   readonly actions: PrivateConfirmationActions;
   // この端末の入出力が止まっている（承認を出さない）。
   readonly stopped: boolean;
+  // 従来の窓の会話のページの「確認待ち」の欄の中に置く（見出しを 1 段下げ、欄の面を重ねない。ADR 0213 の 2 段目）。
+  readonly embedded?: boolean;
 }) {
   const L = PRIVATE_CONFIRMATION_LABELS;
   const rows = privateConfirmationRows(entries);
-  if (!privateMode) return null;
-  if (rows.length === 0 && state.notice === null) return null;
-  return (
-    <Section
-      id={PRIVATE_CONFIRMATION_HEADING_ID}
-      title={L.title}
-      action={rows.length === 0 ? undefined : <PrivateModeMark />}
-    >
+  if (!privateConfirmationsShown(entries, privateMode, state)) return null;
+  const content = (
+    <>
       {rows.length === 0 ? null : (
         <p className="max-w-prose text-sm leading-6 text-muted">{L.lead}</p>
       )}
@@ -143,6 +141,37 @@ export function PrivateConfirmations({
       {state.notice === null ? null : (
         <InlineNotice tone={state.notice.tone} text={state.notice.text} />
       )}
+    </>
+  );
+  if (embedded)
+    return (
+      <section
+        aria-labelledby={PRIVATE_CONFIRMATION_HEADING_ID}
+        data-private-confirmations-group=""
+        className="flex flex-col gap-2"
+      >
+        <h3
+          id={PRIVATE_CONFIRMATION_HEADING_ID}
+          className="text-sm font-semibold"
+        >
+          {L.title}
+        </h3>
+        {content}
+      </section>
+    );
+  return (
+    <Section id={PRIVATE_CONFIRMATION_HEADING_ID} title={L.title}>
+      {content}
     </Section>
   );
+}
+
+// 何かを描くか（記録しない会話の間で、確認か最後の結果があるとき）。会話のページの「確認待ち」の欄を出すかに使う。
+export function privateConfirmationsShown(
+  entries: readonly DesktopPrivateConfirmationEntry[],
+  privateMode: boolean,
+  state: PrivateConfirmationViewState,
+): boolean {
+  if (!privateMode) return false;
+  return entries.length > 0 || state.notice !== null;
 }

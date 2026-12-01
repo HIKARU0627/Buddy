@@ -1,6 +1,8 @@
-// 家計簿の欄（HouseholdPanel。ADR 0162）の試験。サーバー描画（react-dom/server）で、頭の取得状態と最終取得、
-// 月の合計と分類ごとの支出、記録の行（日付・店名・金額・支払い手段・出所）と分類の選択（向きが同じ分類だけ）、削除の
-// 確かめ、月ごとの合計の一覧、未取得を「記録はありません」と言わないこと、内部の ID を出さないことを確かめる。
+// 家計簿のページ（HouseholdPanel。ADR 0162・0213 の 2 段目）の試験。サーバー描画（react-dom/server）で、頭の取得状態と
+// 最終取得、月の切り替えと主な操作「記録を足す」、月の合計と予算の残り（超えた分類だけ警告）、記録の行（日付・店名・
+// 金額・支払い手段・出所）と分類の札（押すとメニュー）と行の「…」、削除の確かめ（FRAME_DANGER）、見通し（請求予定・
+// 定期の支出）、書き出しの面の注意、未取得を「記録はありません」と言わないこと、内部の ID を出さないことを確かめる。
+// メニューを開いて選ぶ操作は HouseholdPanel.dom.test.tsx で確かめる。
 // 期待値は手で書く（基準の時刻は 2030-11-05T03:00:00Z）。実際の見た目・クリックは Electron の画面で確かめる（未実施）。
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -123,12 +125,16 @@ const ACTIONS: HouseholdActions = {
 const render = (node: ReactNode) =>
   renderToStaticMarkup(<AppProviders>{node}</AppProviders>);
 
-const panel = (state: Partial<HouseholdViewState>) =>
+const panel = (
+  state: Partial<HouseholdViewState>,
+  options: { readonly exportOpen?: boolean } = {},
+) =>
   render(
     <HouseholdPanel
       state={{ ...INITIAL_HOUSEHOLD_STATE, ...state }}
       actions={ACTIONS}
       now={NOW}
+      {...(options.exportOpen === true ? { exportOpen: true } : {})}
     />,
   );
 
@@ -146,11 +152,19 @@ const settings = (state: Partial<HouseholdViewState>) => {
 
 const text = (html: string) => html.replace(/<[^>]+>/gu, ' ');
 // 空白（改行しない空白を含む）は 1 つの空白にそろえる。
+// 見える文字（記号だけのボタンは [読み上げの名前]）。
 const buttons = (html: string) =>
-  [...html.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/gu)].map((match) =>
-    text(match[1] ?? '')
+  [...html.matchAll(/<button([^>]*)>([\s\S]*?)<\/button>/gu)].map((match) => {
+    const shown = text(match[2] ?? '')
       .replace(/\s+/gu, ' ')
-      .trim(),
+      .trim();
+    if (shown !== '') return shown;
+    return `[${/aria-label="([^"]*)"/u.exec(match[1] ?? '')?.[1] ?? ''}]`;
+  });
+// 読み上げの名前の一覧（属性の並びに依らない）。
+const labels = (html: string) =>
+  [...html.matchAll(/<button[^>]*aria-label="([^"]*)"[^>]*>/gu)].map(
+    (match) => match[1] ?? '',
   );
 const options = (html: string) =>
   [...html.matchAll(/<option[^>]*>([^<]*)<\/option>/gu)].map(
@@ -189,6 +203,18 @@ test('the month shows its totals, the spending by category and the rows', () => 
   assert.match(plain, /5\u00a0分前に取得/u);
   assert.doesNotMatch(plain, /取得できています/u);
   assert.match(plain, /2030\u00a0年\u00a011\u00a0月（今月）/u);
+  // 月の切り替えは上（‹ 月 ›）。前の月（10 月）はあり、次の月（今月より先）はない。
+  assert(labels(html).includes('前の月（2030\u00a0年\u00a010\u00a0月）'));
+  assert(!labels(html).some((label) => label.startsWith('次の月')));
+  assert(
+    html.indexOf('data-month-switcher') < html.indexOf('aria-label="記録"'),
+  );
+  // 主な操作は「記録を足す」1 つ（primary。このページの primary はこれだけ）。
+  assert.equal([...html.matchAll(/button--primary/gu)].length, 1);
+  assert.match(
+    html,
+    /<button[^>]*button--primary[^>]*>.*?記録を足す<\/button>/u,
+  );
   assert.match(plain, /支出 +1,280\u00a0円/u);
   assert.match(plain, /収支 +198,720\u00a0円/u);
   assert.match(plain, /食費 +1,280\u00a0円/u);
@@ -198,17 +224,33 @@ test('the month shows its totals, the spending by category and the rows', () => 
   );
   assert.match(plain, /合成のカード ・ 利用通知メール/u);
   assert.match(plain, /合成の給与 +収入 200,000\u00a0円/u);
-  // 支出の行は支出の分類だけ、収入の行は収入だけを選べる（選べるのが 1 つなら選択を止める）。
-  const all = options(html);
-  assert.equal(all.filter((label) => label === '食費').length, 1);
-  assert.equal(all.filter((label) => label === '収入').length, 1);
-  // 支出の行の分類 18 と収入の行の分類 1 に、書き出しの期間の選択肢 4 つ（ADR 0172）を足した数。
-  assert.equal(all.length, 18 + 1 + 4);
-  assert.match(html, /<select[^>]*disabled=""[^>]*>[^]*?<option[^>]*>収入/u);
-  // 削除のボタンが行ごとにある。月の一覧に今月と 10 月がある。
-  assert.equal(buttons(html).filter((label) => label === '削除する').length, 2);
-  assert(buttons(html).includes('2030 年 10 月'));
-  assert(buttons(html).includes('2030 年 11 月（今月）'));
+  // 分類はいつも出す選択欄ではなく、行の札。支出の行は押すとメニューで変えられ、収入の行（選べるのが 1 つ）は札だけ。
+  assert.equal(options(html).length, 0);
+  assert(
+    labels(html).includes(
+      '分類: 食費（変える。11\u00a0月\u00a03\u00a0日 12:34 合成の食堂）',
+    ),
+  );
+  assert.match(html, /<span data-category-chip="fixed"[^>]*>収入<\/span>/u);
+  // 中身を直す・削除するは行の「…」（いつも出すボタンにしない）。
+  assert.equal(buttons(html).filter((label) => label === '削除する').length, 0);
+  assert.equal(
+    buttons(html).filter((label) => label === '中身を直す').length,
+    0,
+  );
+  assert(
+    labels(html).includes(
+      'ほかの操作（11\u00a0月\u00a03\u00a0日 12:34 合成の食堂）',
+    ),
+  );
+  assert(
+    labels(html).includes('ほかの操作（11\u00a0月\u00a01\u00a0日 合成の給与）'),
+  );
+  // 月ごとの合計の一覧は月の名前のメニュー（いつも出す一覧にしない）。
+  assert(
+    labels(html).includes('2030\u00a0年\u00a011\u00a0月（今月）（月を選ぶ）'),
+  );
+  assert.doesNotMatch(plain, /月ごとの合計/u);
   // 内部の参照・ID は文字として出さない。
   assert.doesNotMatch(plain, /00000000-0000-4000/u);
 });
@@ -248,7 +290,17 @@ test('the deletion asks once in the screen; an unknown result disables the row',
     panel({ view: view([entry(0, { delivery_unknown: true })]), seq: 2 }),
   );
   assert.match(unknown, /変更の結果を確認できませんでした/u);
-  assert.doesNotMatch(unknown, /削除する/u);
+  assert.doesNotMatch(unknown, /削除する|ほかの操作/u);
+  // 確かめている間は、その行の「…」を出さない（確かめの中のボタンだけ）。確かめの枠は危険を示す色。
+  assert.match(
+    asking,
+    /role="group" aria-label="削除する" class="[^"]*border-danger-soft-foreground/u,
+  );
+  assert(
+    !labels(asking).includes(
+      'ほかの操作（11\u00a0月\u00a03\u00a0日 12:34 合成の食堂）',
+    ),
+  );
 });
 
 test('a stale read, unreadable records and truncation are said', () => {
@@ -291,10 +343,12 @@ test('the intake line lives in the settings: it says whether card notices are re
   assert.doesNotMatch(unknown, /取り込んでいます|止めています/u);
 });
 
-test('the import block offers to pick a file and shows the last result', () => {
+test('importing a file is one of the ways to add records, and the last result is shown with its note', () => {
   const none = panel({ view: view([entry(0)]), seq: 2 });
-  assert(buttons(none).includes('ファイルを選んで取り込む'));
-  assert.match(text(none), /入出金履歴の CSV を取り込みます/u);
+  // 取り込みは「記録を足す」のメニューの項目（家計簿の欄にいつも出すボタン・説明にしない）。
+  assert.equal(buttons(none).includes('ファイルを選んで取り込む'), false);
+  assert.doesNotMatch(text(none), /入出金履歴の CSV を取り込みます/u);
+  assert(buttons(none).includes('記録を足す'));
   const done = text(
     panel({
       view: view([entry(0)], {
@@ -312,14 +366,31 @@ test('the import block offers to pick a file and shows the last result', () => {
     }),
   );
   assert.match(done, /取り込みました（新しく記録\u00a03\u00a0件/u);
-  // 読めていなければ取り込みの欄を出さない。
-  assert.doesNotMatch(text(panel({})), /ファイルを選んで取り込む/u);
+  assert.match(done, /二重に記録しません/u);
+  // 取り込んでいる間はそう出す。読めていなければ「記録を足す」を出さない。
+  assert.match(
+    text(panel({ view: view([entry(0)]), seq: 2, busy: 'import' })),
+    /取り込んでいます…/u,
+  );
+  assert.equal(buttons(panel({})).includes('記録を足す'), false);
 });
 
-test('the export block warns that the file is plain text, offers the periods, and shows the last result', () => {
-  const none = panel({ view: view([entry(0)]), seq: 2 });
+test('the export panel opens from the heading menu, always warns that the file is plain text, offers the periods, and shows the last result', () => {
+  // 閉じている間は見出しの「…」だけ（書き出しのボタン・期間の選択を出さない）。
+  const closed = panel({ view: view([entry(0)]), seq: 2 });
+  assert(labels(closed).includes('家計簿のほかの操作'));
+  assert.equal(buttons(closed).includes('保存先を選んで書き出す'), false);
+  const none = panel({ view: view([entry(0)]), seq: 2 }, { exportOpen: true });
   assert(buttons(none).includes('保存先を選んで書き出す'));
-  assert.match(text(none), /金額・店名・メモがそのまま（暗号化せず）入ります/u);
+  // 暗号化せずに入ることは、書き出しの面にいつも出す（「詳しく」に畳まない。記号 ⚠ と文言）。
+  const warning = /<p data-export-warning=""[^>]*>(.*?)<\/p>/u.exec(none);
+  assert.ok(warning);
+  assert.match(
+    text(warning[1] ?? ''),
+    /金額・店名・メモがそのまま（暗号化せず）入ります/u,
+  );
+  assert.match(warning[1] ?? '', /<svg/u);
+  assert.equal(options(none).length, 4);
   for (const label of [
     '今出している月だけ',
     '直近 12\u00a0か月',
@@ -328,42 +399,52 @@ test('the export block warns that the file is plain text, offers the periods, an
   ])
     assert.match(text(none), new RegExp(label, 'u'));
   const saved = text(
-    panel({
-      view: view([entry(0)], {
-        last_export: {
-          outcome: 'saved',
-          months: 12,
-          entries: 40,
-          truncated_months: 0,
-          unreadable: 0,
-        },
-      }),
-      seq: 2,
-    }),
+    panel(
+      {
+        view: view([entry(0)], {
+          last_export: {
+            outcome: 'saved',
+            months: 12,
+            entries: 40,
+            truncated_months: 0,
+            unreadable: 0,
+          },
+        }),
+        seq: 2,
+      },
+      { exportOpen: true },
+    ),
   );
   assert.match(
     saved,
     /書き出しました（12\u00a0か月分、記録\u00a040\u00a0件）/u,
   );
   const incomplete = text(
-    panel({
-      view: view([entry(0)], {
-        last_export: {
-          outcome: 'incomplete',
-          months: 3,
-          entries: 9,
-          truncated_months: 1,
-          unreadable: 0,
-        },
-      }),
-      seq: 2,
-    }),
+    panel(
+      {
+        view: view([entry(0)], {
+          last_export: {
+            outcome: 'incomplete',
+            months: 3,
+            entries: 9,
+            truncated_months: 1,
+            unreadable: 0,
+          },
+        }),
+        seq: 2,
+      },
+      { exportOpen: true },
+    ),
   );
   assert.match(incomplete, /欠けたファイルになるので書き出しませんでした/u);
-  // 書き出し中は表示が変わり、読めていなければ欄を出さない。
+  // 書き出し中は面を閉じない（開いた形で始めなくても出す）。表示が変わり、注意も出したまま。
   const busy = panel({ view: view([entry(0)]), seq: 2, busy: 'export' });
   assert.match(busy, /書き出しています…/u);
-  assert.doesNotMatch(text(panel({})), /保存先を選んで書き出す/u);
+  assert.match(busy, /data-export-warning=""/u);
+  // 読めていなければ面も見出しの「…」も出さない。
+  const unread = panel({}, { exportOpen: true });
+  assert.doesNotMatch(text(unread), /保存先を選んで書き出す/u);
+  assert(!labels(unread).includes('家計簿のほかの操作'));
 });
 
 test('the recurring block lists fixed costs with the monthly estimate, and says when there are none', () => {
@@ -387,6 +468,9 @@ test('the recurring block lists fixed costs with the monthly estimate, and says 
     }),
   );
   assert.match(html, /定期の支出（固定費の目安）/u);
+  // 見通しのまとまりの中。説明は要点の 1 文と「詳しく」。
+  assert.match(html, /見通し/u);
+  assert.match(html, /毎月決まって払っている支出です。/u);
   assert.match(html, /月の固定費の目安 +3,000\u00a0円/u);
   assert.match(html, /合成モバイル（通信費）/u);
   assert.match(html, /12\u00a0か月中\u00a04\u00a0か月/u);
@@ -436,6 +520,9 @@ test('the bills block shows the month bills by company, amount and debit day apa
     }),
   );
   assert.match(html, /請求予定/u);
+  assert.match(html, /見通し/u);
+  // 要点の 1 文はいつも出し、支出の合計に入れない理由は「詳しく」の中（隠れていても文はある）。
+  assert.match(html, /この月の引き落とし予定です。/u);
   assert.match(html, /支出の合計・予算・定期の支出には入れていません/u);
   assert.match(html, /請求予定の合計 +15,345\u00a0円/u);
   assert.match(
@@ -485,11 +572,12 @@ test('each bill row has a delete button that asks once in the screen; an unknown
     view: view([entry(0)], { bills: bills([bill(80), bill(81)]) }),
     seq: 2,
   });
-  // 記録の「削除する」とは別に、請求予定の行ごとに「消す」がある。
-  assert.equal(buttons(plain).filter((label) => label === '消す').length, 2);
-  assert.match(
-    plain,
-    /aria-label="消す（合成カード80 引き落とし\u00a011\u00a0月\u00a010\u00a0日）"/u,
+  // 請求予定の行ごとに「…」があり、その中に「消す」（いつも出すボタンにしない）。
+  assert.equal(buttons(plain).filter((label) => label === '消す').length, 0);
+  assert(
+    labels(plain).includes(
+      'ほかの操作（合成カード80 引き落とし\u00a011\u00a0月\u00a010\u00a0日）',
+    ),
   );
   assert.doesNotMatch(text(plain), /この請求予定を消しますか。/u);
   // 押すと、その行の中で一度だけ問う。問っている行の「消す」は確かめの中のボタンだけになる。
@@ -504,7 +592,17 @@ test('each bill row has a delete button that asks once in the screen; an unknown
   );
   assert.deepEqual(
     buttons(asking).filter((label) => label === 'やめる' || label === '消す'),
-    ['やめる', '消す', '消す'],
+    ['やめる', '消す'],
+  );
+  // 確かめの枠は危険を示す色（FRAME_DANGER）。問っている行の「…」は出さない。
+  assert.match(
+    asking,
+    /role="group" aria-label="消す" class="[^"]*border-danger-soft-foreground/u,
+  );
+  assert(
+    !labels(asking).includes(
+      'ほかの操作（合成カード80 引き落とし\u00a011\u00a0月\u00a010\u00a0日）',
+    ),
   );
   // 送っている間は「消しています…」で、押せない。
   const sending = panel({
@@ -520,36 +618,54 @@ test('each bill row has a delete button that asks once in the screen; an unknown
     seq: 2,
   });
   assert.match(text(unknown), /消した結果を確認できませんでした/u);
-  assert.equal(buttons(unknown).filter((label) => label === '消す').length, 0);
+  assert(!labels(unknown).some((label) => label.includes('合成カード80')));
   // 請求予定の ID・内容版は画面に来ない（参照だけ）。
   assert.doesNotMatch(plain, /content_revision|bill_id/u);
 });
 
-test('the budget block compares the month spending with the budget, and the editor lists the expense categories', () => {
-  const html = text(
+test('the month shows the budget left and warns only for the categories over budget; the editor lists the expense categories', () => {
+  const over = panel({
+    view: view([entry(0)], {
+      budget: {
+        items: [
+          { category: 'food', budget_yen: 1000 },
+          { category: 'utilities', budget_yen: 12000 },
+        ],
+        total_budget_yen: 13000,
+      },
+    }),
+    seq: 2,
+  });
+  const html = text(over);
+  // 予算の残りは予算を決めた分類だけで数える（13,000 − 1,280 = 11,720）。
+  assert.match(html, /予算の残り +11,720\u00a0円 +予算 13,000\u00a0円/u);
+  // 超えた分類だけ ⚠ で出す（食費は 280 円の超過。水道・光熱費は超えていないので警告しない）。
+  const warned = /<ul aria-label="予算を超えた分類"[^>]*>(.*?)<\/ul>/u.exec(
+    over,
+  );
+  assert.ok(warned);
+  assert.match(
+    text(warned[1] ?? ''),
+    /食費が予算を超えています +1,280\u00a0円 \/ 1,000\u00a0円/u,
+  );
+  assert.doesNotMatch(warned[1] ?? '', /水道・光熱費/u);
+  // 分類ごとの支出には、予算のある分類に予算を添える。
+  assert.match(html, /食費 +1,280\u00a0円 +\/ 1,000\u00a0円/u);
+  assert.match(over, /data-category="food" data-over="true"/u);
+  // 合計で予算を超えたときは残りの代わりに超過を出す。
+  const totalOver = text(
     panel({
       view: view([entry(0)], {
         budget: {
-          items: [
-            { category: 'food', budget_yen: 1000 },
-            { category: 'utilities', budget_yen: 12000 },
-          ],
-          total_budget_yen: 13000,
+          items: [{ category: 'food', budget_yen: 1000 }],
+          total_budget_yen: 1000,
         },
       }),
       seq: 2,
     }),
   );
-  assert.match(html, /予算の合計 +13,000\u00a0円/u);
-  assert.match(
-    html,
-    /食費 +1,280\u00a0円 \/ 1,000\u00a0円（280\u00a0円の超過）/u,
-  );
-  assert.match(
-    html,
-    /水道・光熱費 +0\u00a0円 \/ 12,000\u00a0円（残り 12,000\u00a0円）/u,
-  );
-  // 家計簿の欄には予算を決めるボタンを置かず、「設定で変える」だけ（ADR 0213）。
+  assert.match(totalOver, /予算の残り +280\u00a0円の超過/u);
+  // 予算を決めていなければ「残り」を出さない（推測で見せない）。家計簿の欄には予算を決めるボタンを置かない（ADR 0213）。
   const withLink = render(
     <HouseholdPanel
       state={{
@@ -559,11 +675,10 @@ test('the budget block compares the month spending with the budget, and the edit
       }}
       actions={ACTIONS}
       now={NOW}
-      onOpenSettings={noop}
     />,
   );
   assert.equal(buttons(withLink).includes('予算を決める'), false);
-  assert(buttons(withLink).includes('設定で変える'));
+  assert.doesNotMatch(text(withLink), /予算の残り/u);
   const empty = settings({
     view: view([entry(0)], { budget: { items: [], total_budget_yen: 0 } }),
     seq: 2,
@@ -600,21 +715,28 @@ test('the budget block compares the month spending with the budget, and the edit
   assert(buttons(editing).includes('予算を保存する'));
   // 読めていなければ出さない。
   assert.doesNotMatch(text(panel({ view: view([entry(0)]), seq: 2 })), /予算/u);
+  assert.doesNotMatch(text(panel({})), /予算/u);
   assert.doesNotMatch(
     text(settings({ view: view([entry(0)]), seq: 2 })),
     /予算/u,
   );
 });
 
-test('the add block offers to add a record and the form lists the fields', () => {
+test('the one primary "add a record" opens the manual form, and the form lists the fields', () => {
   const closed = panel({ view: view([entry(0)]), seq: 2 });
-  assert(buttons(closed).includes('記録を手で足す'));
+  assert(buttons(closed).includes('記録を足す'));
+  assert.equal(buttons(closed).includes('記録を手で足す'), false);
   const open = panel({ view: view([entry(0)]), seq: 2, adding: true });
   for (const id of ['amount', 'date', 'time', 'merchant', 'memo', 'payment'])
     assert.match(open, new RegExp(`id="household-add-${id}"`, 'u'));
   assert.match(open, /id="household-add-direction"/u);
   assert(buttons(open).includes('足す'));
   assert.match(text(open), /カード番号・口座番号は入れないでください/u);
+  // 欄を開いている間は「記録を足す」を押せない（二つ目の欄を開かない）。
+  assert.match(
+    open,
+    /<button[^>]*disabled[^>]*data-household-add=""|<button[^>]*data-household-add=""[^>]*disabled/u,
+  );
 });
 
 test('the add form opened from a conversation candidate holds its values and says nothing is recorded yet', () => {
@@ -736,9 +858,13 @@ test('rows that look like the same purchase from two sources are marked, and the
   assert.doesNotMatch(single, /重なっているかもしれません/u);
 });
 
-test('each row offers to edit its content; the edit form is opened in the row with the current values and a fixed direction', () => {
+test('each row offers to edit its content from its more menu; the edit form is opened in the row with the current values and a fixed direction', () => {
   const closed = panel({ view: view([entry(0)]), seq: 2 });
-  assert(buttons(closed).includes('中身を直す'));
+  assert(
+    labels(closed).includes(
+      'ほかの操作（11\u00a0月\u00a03\u00a0日 12:34 合成の食堂）',
+    ),
+  );
   assert.doesNotMatch(closed, /household-edit-/u);
   const open = panel({ view: view([entry(0)]), seq: 2, editing: id(0) });
   const prefix = `household-edit-${id(0)}`;
@@ -779,18 +905,14 @@ test('the edit form shows the sending state, and a row whose result is unknown o
     view: view([entry(0, { delivery_unknown: true })]),
     seq: 2,
   });
-  assert(!buttons(unknown).includes('中身を直す'));
-  // 送っている間は、ほかの行の「中身を直す」を押せない。
+  assert(!labels(unknown).some((label) => label.startsWith('ほかの操作（11')));
+  // 送っている間は、ほかの行の分類を変えられない（札だけになる）。「…」の項目が押せないことは DOM の試験で確かめる。
   const other = panel({
     view: view([entry(0), entry(1, { amount_yen: 300 })]),
     seq: 2,
     busy: id(0),
   });
-  assert.equal(
-    (other.match(/<button[^>]*disabled[^>]*>\s*中身を直す/gu) ?? []).length +
-      (other.match(/<button[^>]*isDisabled[^>]*>\s*中身を直す/gu) ?? []).length,
-    2,
-  );
+  assert.equal((other.match(/data-category-chip="fixed"/gu) ?? []).length, 2);
 });
 
 // --- レシートの写真の読み取り（ADR 0177） ---
@@ -814,7 +936,8 @@ test('the receipt setting lives in the settings; while off it offers only to tur
   // 切のときの説明は要点の 1 文と「詳しく」（ADR 0213）。
   assert.match(text(off), /利用料がかかります/u);
   assert.match(off, /data-more-text=""/u);
-  // 家計簿の欄は、切の間は読み取りのボタンも設定の切り替えも出さない。
+  // 家計簿の欄は、読み取りのボタンも設定の切り替えも出さない（読み取りは「記録を足す」のメニューの項目。切の間は押せず、
+  // 理由を補足に出す。household-state の試験と DOM の試験）。
   const offPanel = panel({ view: view([entry(0)]), seq: 2 });
   assert.equal(buttons(offPanel).includes('送る設定にする'), false);
   assert.equal(buttons(offPanel).includes('写真を選んで読む'), false);
@@ -825,13 +948,23 @@ test('the receipt setting lives in the settings; while off it offers only to tur
   assert.match(text(on), /レシートの写真を外部のモデルへ送る設定: 入/u);
   assert.match(text(on), /選んだ写真 1\s枚だけを外部のモデルへ送ります/u);
   assert(buttons(on).includes('送らない設定にする'));
-  // 読み取りは家計簿の欄の操作（設定ではない）。
+  // 読み取りは家計簿の欄の操作（設定ではない）。「記録を足す」のメニューから読み、読んでいる間は外部のモデルで読んで
+  // いることをボタンの横に出す。
   const onPanel = panel({
     view: view([entry(0)], { receipt_reading: 'on' }),
     seq: 2,
   });
-  assert(buttons(onPanel).includes('写真を選んで読む'));
+  assert(buttons(onPanel).includes('記録を足す'));
   assert.equal(buttons(onPanel).includes('送らない設定にする'), false);
+  const reading = panel({
+    view: view([entry(0)], { receipt_reading: 'on' }),
+    seq: 2,
+    busy: 'receipt',
+  });
+  assert.match(
+    reading,
+    /<span role="status"[^>]*>レシートの写真を外部のモデルで読んでいます…<\/span>/u,
+  );
   const unavailable = settings({
     view: view([entry(0)], { receipt_reading: 'unavailable' }),
     seq: 2,

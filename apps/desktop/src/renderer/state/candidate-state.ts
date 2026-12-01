@@ -56,6 +56,11 @@ export const CANDIDATE_LABELS = {
   snoozeTomorrow: '明日（同じ時刻）',
   snoozeNextWeek: '来週（同じ時刻）',
   snoozeAt: '日時を指定',
+  // 行の「…」のメニュー（ADR 0213 の 2 段目）。主な操作「開く」以外をここへ入れる。
+  menuTomorrow: '明日に再通知',
+  menuNextWeek: '来週に再通知',
+  menuAt: '日時を指定して再通知…',
+  sameTime: '同じ時刻',
   snoozeAtInput: '再通知する日時',
   snoozeSubmit: 'この日時に再通知',
   cancel: 'やめる',
@@ -195,6 +200,46 @@ export function rowActions(
   return (['open', 'snooze', 'dismiss'] as const).filter(
     (event) => candidateTransition(entry.state, event) !== null,
   );
+}
+
+// 行の「…」のメニューの項目（ADR 0213 の 2 段目。UI 監査の M2）。行に見せる主な操作は「開く」1 つで、再通知（明日・来週・
+// 日時を指定）と「今回は扱わない」はここに入れる。明日・来週には再通知する日時（本人のタイムゾーン）を補足に添え、分から
+// なければ「同じ時刻」とだけ書く（端末の OS のタイムゾーンで代用しない）。結果が分からない行には出さない（行の表示は
+// 変えない）。並びは固定（位置で覚えられるように）。
+export interface CandidateMenuItem {
+  readonly id: 'snooze_tomorrow' | 'snooze_next_week' | 'snooze_at' | 'dismiss';
+  readonly label: string;
+  readonly description?: string;
+}
+
+export function candidateMenuItems(
+  entry: DesktopCandidateEntry,
+  now: number,
+  zone: string | null,
+): readonly CandidateMenuItem[] {
+  if (entry.delivery_unknown) return [];
+  const allowed = rowActions(entry);
+  const items: CandidateMenuItem[] = [];
+  if (allowed.includes('snooze')) {
+    const tomorrow = snoozePreview('tomorrow', now, zone);
+    const nextWeek = snoozePreview('next_week', now, zone);
+    items.push(
+      {
+        id: 'snooze_tomorrow',
+        label: CANDIDATE_LABELS.menuTomorrow,
+        description: tomorrow ?? CANDIDATE_LABELS.sameTime,
+      },
+      {
+        id: 'snooze_next_week',
+        label: CANDIDATE_LABELS.menuNextWeek,
+        description: nextWeek ?? CANDIDATE_LABELS.sameTime,
+      },
+      { id: 'snooze_at', label: CANDIDATE_LABELS.menuAt },
+    );
+  }
+  if (allowed.includes('dismiss'))
+    items.push({ id: 'dismiss', label: CANDIDATE_LABELS.dismiss });
+  return items;
 }
 
 export interface CandidateSection {

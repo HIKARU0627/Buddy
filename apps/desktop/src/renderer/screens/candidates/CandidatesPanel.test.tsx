@@ -93,6 +93,12 @@ const ENTRIES = [
   }),
 ];
 
+// 読み上げの名前で探したボタンの開始タグ（属性の並びに依らずに確かめる）。
+const buttonTag = (html: string, label: string): string =>
+  [...html.matchAll(/<button[^>]*>/gu)]
+    .map((match) => match[0])
+    .find((tag) => tag.includes(`aria-label="${label}"`)) ?? '';
+
 const noop = () => undefined;
 const ACTIONS: CandidateActions = {
   refresh: noop,
@@ -201,18 +207,23 @@ test('rows are grouped under the headings with the deadline, kind, state and not
   assert.equal(words.split('根拠を見る').length - 1, ENTRIES.length);
 });
 
-test('buttons follow the state: new can be opened; acted has only the evidence', () => {
+test('buttons follow the state: the row shows only "open" and the more menu; acted has only the evidence (ADR 0213 stage 2)', () => {
   const html = panel({ view: view(ENTRIES), seq: 2 });
   assert.match(html, /aria-label="開く（参加可否の返信：10\/10まで）"/u);
   assert.doesNotMatch(html, /aria-label="開く（過去の依頼）"/u);
-  assert.match(html, /aria-label="今回は扱わない（過去の依頼）"/u);
-  assert.match(html, /aria-label="再通知（過去の依頼）"/u);
-  // 根拠を見る（ADR 0201）は状態を変えないので、対応済みの行にも出す。
-  assert.match(html, /aria-label="根拠を見る（見積の提出）"/u);
-  assert.doesNotMatch(
-    html,
-    /aria-label="(開く|今回は扱わない|再通知)（見積の提出）"/u,
-  );
+  // 再通知と「今回は扱わない」は行の「…」のメニュー（開いた中身は candidate-state の試験と DOM の試験で確かめる）。
+  assert.match(html, /aria-label="ほかの操作（過去の依頼）"/u);
+  assert.doesNotMatch(html, /aria-label="(今回は扱わない|再通知)（/u);
+  assert.doesNotMatch(html, />今回は扱わない<|>再通知</u);
+  // 根拠を見る（ADR 0201）は行の小さな開閉で、状態を変えないので対応済みの行にも出す（閉じた形）。
+  const toggle = buttonTag(html, '根拠を見る（見積の提出）');
+  assert.match(toggle, /data-evidence-toggle="closed"/u);
+  assert.match(toggle, /aria-expanded="false"/u);
+  assert.doesNotMatch(html, /aria-label="(開く|ほかの操作)（見積の提出）"/u);
+  // 1 行に見えるボタンは多くて 3 つ（根拠・開く・…）。変更前は 4 つが同じ重さで並んでいた（UI 監査の M2）。
+  const row = /<li data-kind="schedule_overlap"[^>]*>(.*?)<\/li>/u.exec(html);
+  assert.ok(row);
+  assert.equal((row[1] ?? '').split('<button').length - 1, 3);
 });
 
 test('a row with an unknown outcome shows the hold and no buttons', () => {
@@ -247,10 +258,19 @@ test('the evidence of the open row shows the quotes it was given, and an unconfi
   assert.match(confirmed.body, /元の情報から取り直した根拠です/u);
   assert.match(confirmed.body, /「合成の打ち合わせ」/u);
   assert.match(confirmed.body, /「合成の通院」/u);
+  // 開いている間は、行の開閉が「根拠を閉じる」になり、開いた根拠の欄を指す（根拠の欄の中に別の閉じるボタンは置かない）。
+  const toggle = buttonTag(
+    confirmed.html,
+    '根拠を閉じる（予定の重複：定例と面談）',
+  );
+  assert.match(toggle, /aria-expanded="true"/u);
+  const controls = /aria-controls="([^"]+)"/u.exec(toggle)?.[1];
+  assert.ok(controls);
   assert.match(
     confirmed.html,
-    /aria-label="根拠を閉じる（予定の重複：定例と面談）"/u,
+    new RegExp(`<div id="${controls}" data-evidence="confirmed"`, 'u'),
   );
+  assert.equal(confirmed.html.split('>根拠を閉じる').length - 1, 1);
   assert.match(confirmed.html, /data-evidence="confirmed"/u);
   // 引用を照合できなかった・一部未読・抄録。
   const noQuote = shown({
@@ -310,17 +330,19 @@ test('without the person zone the list is flat and says why', () => {
   assert.doesNotMatch(words, /今日（/u);
 });
 
-test('the snooze choices show the times in the person zone', () => {
-  const words = text(
-    panel({
-      view: view(ENTRIES),
-      seq: 2,
-      snooze: { ref: id(1), input: '', problem: null },
-    }),
-  );
-  assert.match(words, /明日（同じ時刻） 10\/10 12:00/u);
-  assert.match(words, /来週（同じ時刻） 10\/16 12:00/u);
+test('choosing a date and time to snooze opens only the date-time field in the row, in the person zone', () => {
+  const html = panel({
+    view: view(ENTRIES),
+    seq: 2,
+    snooze: { ref: id(1), input: '', problem: null },
+  });
+  const words = text(html);
   assert.match(words, /再通知する日時（Asia\/Tokyo）/u);
+  assert.match(html, /type="datetime-local"/u);
+  // 明日・来週はメニューから直接選ぶので、この欄には出さない（時刻はメニューの補足。candidate-state の試験）。
+  assert.doesNotMatch(words, /明日（同じ時刻）|来週（同じ時刻）/u);
+  assert.match(html, /data-snooze-at=""/u);
+  assert.match(words, /この日時に再通知/u);
 });
 
 // OS の通知の入・切（ADR 0196）。読めていない間は選択を置かず「切」と言わない。入・切は選択の状態で示し、版は出さない。

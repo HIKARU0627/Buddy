@@ -130,3 +130,7 @@ Core では、保存の口を `household-receipt-setting.ts`（`ReceiptSettingSt
 0016 の `household_entries` は、同じ出所の鍵（source_key）または同じ ID（entry_id）で `INSERT OR REPLACE` を打つと、消した印（state = 'deleted'）の行を新しい有効な行で置き換えられた。`recursive_triggers` が 0 のため、置き換えで衝突した行の削除では `household_entries_no_delete` が動かないからである。保存層は普通の `INSERT` しか使わないので今の経路では起きないが、DB の最終ガードとして、マイグレーション 0023（DB の版 23）で `household_entries_no_replace`（entry_id か source_key が既にあれば INSERT を拒む BEFORE INSERT の trigger）を足した。表は作り直さず trigger を足すだけなので、既存の行は変わらず、表の数（STRICT の表は 64）と分類も変わらない。
 
 ほかの家計簿の表は塞がない。行の削除を拒む trigger を持つのは `household_entries` と `household_bills`（0022 で塞いだ）だけである。`household_category_rules`・`household_settings`・`household_budgets` は削除を拒む trigger を持たず、置き換えで消えて困る印の行もない。`household_mail_checks`・`household_mail_baselines` は trigger を持たず、取得し直せる source_cache である。なお `household_category_rules` の「本人の規則を取込みの規則で置き換えない」と、`household_settings`・`household_budgets` の「版を 1 ずつだけ進める」は更新の trigger であり、`INSERT OR REPLACE` でも避けられる。ただし保存層はこれらの表へ普通の `INSERT` と `UPDATE` しか使わず、置き換えても出所の鍵のような作り直しを止める印は失われないので、今回は扱わない。
+
+## 追記（2026-12-01、ADR 0213 の 2 段目）
+
+- 請求予定の行の「消す」を、行の「…」の項目（danger の形）にした。選ぶと行の中で一度確かめ（FRAME_DANGER の枠）、確かめている行の「…」は出さない。結果が分からない行には出さない。レシートの写真の読み取りは「記録を足す」のメニューの項目にし、送る設定が入のときは項目の補足で外部へ送ることを明示し、切のときは押せず理由を出す（入にするときの OS の確認ダイアログは main のまま）。詳しくは [ADR 0213](0213-ui-simplification-stage1.md) の「2 段目」。

@@ -281,10 +281,10 @@ test('an unknown result says it could not be confirmed, offers reconcile and nev
 
 test('a lost command shows a sentence and offers no button until the operation moves', () => {
   const html = render([entry({ delivery_unknown: true })]);
-  assert.match(html, /命令が届いたか確かめられていません/u);
+  assert.match(html, /依頼が届いたか確かめられていません/u);
   assert.match(
     html,
-    />命令が本体に届いたか分かりません。自動では送り直しません。<\/p>/u,
+    />依頼が本体に届いたか分かりません。自動では送り直しません。<\/p>/u,
   );
   assert.match(html, /「状態を確かめる」を押すと、本体の今の状態を読み取って/u);
   // 読み取りだけで確かめるボタンだけ（命令の再送・取消・再試行は出さない。「…」のメニューもない）。

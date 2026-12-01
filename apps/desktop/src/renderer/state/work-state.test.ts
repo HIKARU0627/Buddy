@@ -118,7 +118,7 @@ test('every operation state has its own sentence, symbol and tone, and no code o
   // 命令が届いたか分からない保留は、状態より優先して言う。
   assert.equal(
     operationStatus(entry({ delivery_unknown: true })).text,
-    '命令が届いたか確かめられていません',
+    '依頼が届いたか確かめられていません',
   );
 });
 

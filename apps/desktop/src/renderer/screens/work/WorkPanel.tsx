@@ -692,9 +692,9 @@ export function operationNoteParts(
 ): { readonly lead: string; readonly detail: string | null } | null {
   if (entry.delivery_unknown)
     return {
-      lead: '命令が本体に届いたか分かりません。自動では送り直しません。',
+      lead: '依頼が本体に届いたか分かりません。自動では送り直しません。',
       detail:
-        '「状態を確かめる」を押すと、本体の今の状態を読み取って確かめます（命令は送りません）。',
+        '「状態を確かめる」を押すと、本体の今の状態を読み取って確かめます（依頼を送り直すことはありません）。',
     };
   if (entry.state === 'unknown_held')
     return {

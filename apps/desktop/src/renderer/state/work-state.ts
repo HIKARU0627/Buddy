@@ -155,7 +155,7 @@ export function operationStatus(entry: DesktopOperationEntry): StatusLine {
     return {
       tone: 'warning',
       mark: 'warning',
-      text: '命令が届いたか確かめられていません',
+      text: '依頼が届いたか確かめられていません',
     };
   switch (entry.state) {
     case 'awaiting_approval':
@@ -209,7 +209,7 @@ export function operationStatus(entry: DesktopOperationEntry): StatusLine {
 // 状態の補足（次に何をするか）。なければ null。
 export function operationNote(entry: DesktopOperationEntry): string | null {
   if (entry.delivery_unknown)
-    return '命令が本体に届いたか分かりません。自動では送り直しません。「状態を確かめる」を押すと、本体の今の状態を読み取って確かめます（命令は送りません）。';
+    return '依頼が本体に届いたか分かりません。自動では送り直しません。「状態を確かめる」を押すと、本体の今の状態を読み取って確かめます（依頼を送り直すことはありません）。';
   switch (entry.state) {
     case 'awaiting_approval':
       return entry.approval_state === 'expired' ||

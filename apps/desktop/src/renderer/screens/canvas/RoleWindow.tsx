@@ -62,7 +62,7 @@ import {
   statusSummaryView,
   transparentSurfaceFor,
 } from '../../state/window-role-state.js';
-import type { RendererWindowRole } from '../../state/window-role-state.js';
+import type { CanvasWindowRole } from '../../state/window-role-state.js';
 import {
   canSubmit,
   clarificationAfter,
@@ -379,7 +379,7 @@ export function RoleWindow({
   role,
 }: {
   readonly api: BuddyDesktopApi;
-  readonly role: Exclude<RendererWindowRole, 'legacy'>;
+  readonly role: CanvasWindowRole;
 }) {
   // 描く前に地を決める（透明な窓に、テーマの地の色の四角が一瞬でも出ないように）。
   useLayoutEffect(() => {

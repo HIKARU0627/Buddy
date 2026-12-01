@@ -32,3 +32,19 @@ export { claimSecretHash, generateClaimSecret, pairBridge } from './pairing.js';
 export type { HomeFingerprint, PairingDeps, PairingResult } from './pairing.js';
 export { createBridgeServer } from './server.js';
 export type { AuditEntry, BridgeServer, BridgeServerDeps } from './server.js';
+export { createBridgeActions } from './actions.js';
+export type { BridgeActions, Reply } from './actions.js';
+export { normalizePublicBaseUrl } from './config.js';
+export { createConnectorServer } from './connector-server.js';
+export type {
+  ConnectorServer,
+  ConnectorServerDeps,
+} from './connector-server.js';
+export {
+  connectorStatePath,
+  createFileConnectorStore,
+  createMemoryConnectorStore,
+} from './connector-store.js';
+export type { ConnectorState, ConnectorStore } from './connector-store.js';
+export { createMcpHandler } from './mcp.js';
+export { createOAuthServer, issueConnectCode, revokeGrants } from './oauth.js';

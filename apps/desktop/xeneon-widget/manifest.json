@@ -1,0 +1,14 @@
+{
+  "author": "Buddy",
+  "id": "local.buddy.edge.summary",
+  "name": "Buddy",
+  "description": "同じ PC の Buddy から、気づきの件数・今月の支出と予算の残り・状態を読んで表示します。",
+  "version": "1.0.0",
+  "preview_icon": "icon.svg",
+  "min_app_version": "5.52",
+  "min_framework_version": "1.9.0",
+  "os": [{ "platform": "windows" }],
+  "supported_devices": [{ "type": "dashboard_lcd" }],
+  "interactive": true,
+  "permissions": [{ "type": "url", "domain": "127.0.0.1", "port": 47815 }]
+}

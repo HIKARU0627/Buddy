@@ -74,7 +74,7 @@
 | #364 | 0201        | 気づきの根拠を許可範囲から取り直す「根拠を見る」（マイグレーション 0026）             |
 | #365 | 0202        | Windows の中枢の鍵を DPAPI で保護し、既定のデータディレクトリを改める（U700〜U705）   |
 
-## 2026-11-29 の作業（ブランチ `claude/optimistic-franklin-u0xltm`。PR は未作成）
+## 2026-11-29 の作業（PR #371 でマージ済み）
 
 本人の依頼（Issue を見て自律的に進める）で、次の 7 件を別々の worktree で作り、このブランチへ取り込んだ。どれも模擬の試験だけで、実機・実 API・実請求は未実施。
 
@@ -90,6 +90,15 @@
 
 - 全試験を `node scripts/run-tests.mjs --shard n/4` で 4 つに分けて流し、失敗 0（この環境は 4 コアで、全体を一度に流すと b04・canvas-vertical などが負荷で時間切れになることがある。単独では通る）。
 - B06 の模擬証拠は統合した木で Linux で作り直した。B04・B05・B07 は macOS の CI の artifact から取り込み直す必要がある（今回の変更で hash の対象がさらに変わった）。
+
+## 2026-12-01 の作業（Claude Duet・Muse のコネクターと XENEON EDGE）
+
+本人の依頼（2026-12-01）: 「Claude Duet のコネクターで利用できる」「Muse のコネクターで利用できる」「Xeneon Edge で使いやすい」「見た目（UI）にも重点を置く」。どれも模擬の試験と Chromium での描画の確認だけで、実際の Claude・Muse・Tailscale Funnel・XENEON EDGE・iCUE では未確認。
+
+| 内容                                                                                                                                                                                                                                                                                                                                                                                            | ADR  | 未決事項                                                                                                                           |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| ブリッジ（`apps/bridge`）に MCP の端点（`POST /mcp`、Streamable HTTP の JSON の応答、SDK なし）と、本人だけの OAuth 2.1 の認可サーバー（DCR・PKCE S256・refresh の回転）・許可の画面・MCP Apps を足した。既定で閉じ、公開の基点の URL（Tailscale Funnel を想定）を設定したときだけ開く。本人の確認は CLI の `connector code` の 1 回限りの接続コード。手順書は `docs/bridge/connector-setup.md` | 0211 | U810〜U826（本人に確かめる: U810 公開の入口・U811 本人の確認の方式・U812 書き込みのツール・U819 Muse の戻り先・U820 外へ渡る範囲） |
+| デスクトップの Edge 表示（役割 `edge` の窓。トレイの「Edge に表示」で開く）と iCUE のウィジェット（`apps/desktop/xeneon-widget/`）。ウィジェットは 127.0.0.1:47815 の読み取りの口（既定で閉じ、トークンは hash で保持）から要約だけを読む。手順書は `docs/ui/xeneon-edge.md`                                                                                                                    | 0212 | U830〜U847（本人に確かめる: U830・U834・U837・U841・U845）                                                                         |
 
 ## 作業中の PR
 
@@ -179,5 +188,5 @@ CI が通ればマージしてよいと本人から許可を受けている。�
 - コミットの前に `pnpm run security:staged`、push の前に `pnpm run security:scan`。
 - 公開物の検査は、`example.com`・`example.org`・`example.net`・`example.invalid` 以外のメールアドレスの形を拒む。試験の送り主は合成の一覧を引数で渡している（`checkHouseholdNoticeSender` の第 2 引数、`createHouseholdMailIntake` の `issuers`）。検査を避ける書き方はしない。
 - マイグレーションを足すときは、`packages/storage/src/migrations.test.ts` の一覧・hash・表の数、`packages/domain/src/backup-plan.ts` の表の分類、`packages/storage/src/policy.ts`、`tests/fixtures/backup-restore-cases.json`、`packages/storage/migrations/README.md` をそろえ、試験の中の DB の版（`store-binding`・`db-worker`・`backup-ops`・`backup-store`・`operation-retention`・`voice-store`・`restore-aftermath-store`・`apps/core` の `backup`・`restore`・`forget-ledger` の試験、`tests/integration/b05-expectations.json`・`b06-expectations.json`・`b07-expectations.json`（b06 は模擬の証拠 `evidence-b06-simulated.json` も作り直す）、`packages/storage/src/household-store.test.ts` の版の試験）を上げる。除外する表なら `backup-store.test.ts` と `apps/core/src/backup.test.ts` の除外の一覧も直す。
-- 次の ADR の番号は 0211（0209 は空き）、次の未決事項の番号は U810（U750〜U754・U779〜U789・U804〜U809・U411〜U429・U441〜U459・U509〜U519・U535〜U539・U551〜U559・U566〜U579・U598〜U599・U613〜U619・U631〜U639・U644〜U659・U677〜U679・U690〜U699・U706〜U719・U729〜U739 は空き）。記憶の保存の経路は ADR 0191（自動の抽出からの保存は未作成）、記録しない会話の独立した確認は ADR 0192（製品では口を閉じたまま。画面の経路は U503）。
+- 次の ADR の番号は 0213（0209 は空き。UI の簡素化に 0213 を予約）、次の未決事項の番号は U875（U860〜U874 は UI の簡素化に予約。U827〜U829・U848〜U859・U750〜U754・U779〜U789・U804〜U809・U411〜U429・U441〜U459・U509〜U519・U535〜U539・U551〜U559・U566〜U579・U598〜U599・U613〜U619・U631〜U639・U644〜U659・U677〜U679・U690〜U699・U706〜U719・U729〜U739 は空き）。記憶の保存の経路は ADR 0191（自動の抽出からの保存は未作成）、記録しない会話の独立した確認は ADR 0192（製品では口を閉じたまま。画面の経路は U503）。
 - この環境の既定の Node.js が 22 のときは、24 系を PATH の先頭に置いてから pnpm を使う（`pnpm install` が版の違いで止まる）。clone の履歴が浅いと push の前の検査（`pnpm run security:scan`）が止まるので、`git fetch --unshallow` で全履歴を取ってから検査する。

@@ -699,6 +699,25 @@ export default tseslint.config(
     },
   },
   {
+    // iCUE のウィジェット（ADR 0212）: iCUE の Chromium で動く素の JS（モジュールにしない・依存なし）。ブラウザーの大域変数
+    // だけを使う。受け取った文字を HTML として解釈しない（試験 xeneon-widget.test でも確かめる）。
+    files: ['apps/desktop/xeneon-widget/**/*.js'],
+    languageOptions: { globals: globals.browser, sourceType: 'script' },
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        {
+          property: 'innerHTML',
+          message: 'textContent で描いてください。',
+        },
+        {
+          property: 'outerHTML',
+          message: 'textContent で描いてください。',
+        },
+      ],
+    },
+  },
+  {
     files: ['packages/platform/**/*.ts'],
     languageOptions: { globals: globals.node },
     rules: {

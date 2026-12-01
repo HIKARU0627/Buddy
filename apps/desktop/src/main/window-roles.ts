@@ -19,7 +19,28 @@ import { isTrustedSender, type SenderFacts } from './window-policy.js';
 // 従来の窓（legacy）は、今の 1 つの窓（B03・B04 の画面）。今と同じく全チャネル・全通知を使う。
 // ただし UI-02 で足したキャンバスを前に出すチャネル、UI-04 で足した状態の層のパネルのチャネル、UI-06 で足したキャンバスの
 // ユーザーの操作のチャネルは使わない（従来の窓の組み立てにはキャンバスも状態の層もない）。
-export type UiWindowRole = DesktopWindowRole | 'legacy';
+// Edge 表示（edge。ADR 0212）は、XENEON EDGE などの横長の画面に本人が開くダッシュボードの窓。役割の表は契約（domain の
+// DESKTOP_WINDOW_ROLES）に足さず、デスクトップの中の表（EDGE_ROLE_CHANNELS）で絞る（U831）。
+export type UiWindowRole = DesktopWindowRole | 'legacy' | 'edge';
+
+// Edge 表示が使えるチャネル（ADR 0212）。状態・接続・気づき・家計簿を読むことと、気づきの「開く・再通知・今回は扱わない」、
+// 保存モード（記録しないモード）の切り替え、この端末の停止だけ。承認・取消・照合・再開・登録・失効・終了・忘却・家計の
+// 記録の変更・連携・音声の「続ける」と同意は渡さない（確認の入口は従来の窓と状態の層のパネルのまま。U832）。
+export const EDGE_ROLE_CHANNELS: readonly string[] = [
+  'desktop.get_state',
+  'desktop.io_stop',
+  'desktop.get_connection',
+  'desktop.candidates_list',
+  'desktop.candidate_state',
+  'desktop.household_view',
+  'desktop.storage_mode_change',
+];
+
+// Edge 表示が受ける通知。状態欄と接続の状態だけ（電源とロックの記録・キャンバスの記述・音声の状態は受けない）。
+export const EDGE_ROLE_NOTIFICATIONS: readonly string[] = [
+  'desktop.state_changed',
+  'desktop.connection_changed',
+];
 
 const LEGACY_EXCLUDED_CHANNELS: readonly string[] = [
   'desktop.canvas_summon',
@@ -78,6 +99,7 @@ export function channelAllowedForWindow(
   channel: string,
 ): boolean {
   if (role === null) return false;
+  if (role === 'edge') return EDGE_ROLE_CHANNELS.includes(channel);
   if (role === 'legacy')
     return (
       (DESKTOP_IPC_CHANNELS as readonly string[]).includes(channel) &&
@@ -102,6 +124,7 @@ export function notificationAllowedForWindow(
 ): boolean {
   // 従来の窓はキャンバスの記述（UI-03）と作業領域の外の幅（UI-06）を受けない（キャンバスの窓だけ）。
   // 音声の状態（B05-06）も受けない（状態の層だけ）。
+  if (role === 'edge') return EDGE_ROLE_NOTIFICATIONS.includes(channel);
   if (role === 'legacy')
     return (
       (DESKTOP_NOTIFICATION_CHANNELS as readonly string[]).includes(channel) &&
@@ -475,7 +498,12 @@ export function titleBarOverlayFor(dark: boolean): {
   };
 }
 
-// 役割ごとの窓の作り方。platform は process.platform、display は主の画面。
+// Edge 表示の窓の地の色（読み込む前の一瞬に白・黒が光らないよう、配色に合わせる。HeroUI の地の色に近い値）。
+export function edgeBackgroundFor(dark: boolean): string {
+  return dark ? '#0a0a0b' : '#f4f4f5';
+}
+
+// 役割ごとの窓の作り方。platform は process.platform、display は主の画面（Edge 表示は Edge の画面）。
 export function uiWindowSpec(
   role: UiWindowRole,
   platform: string,
@@ -598,6 +626,39 @@ export function uiWindowSpec(
         showOnStart: true,
       };
     }
+    case 'edge':
+      // Edge の画面いっぱいの、枠のない窓（ADR 0212）。作業領域ではなく画面全体を覆う（Edge にタスクバーを出さない設定が
+      // 多い。出していれば上に重なる）。OS の全画面（macOS の別の Space）にはしない。最前面にはしない（ほかの窓を Edge へ
+      // 動かせる）。タスクバーには出さない（トレイから開く・閉じる）。画面共有から守らない（本人の机の上の表示で、本文は
+      // 出さない）。
+      return {
+        role,
+        options: {
+          ...display.bounds,
+          show: false,
+          title: 'Buddy Edge',
+          frame: false,
+          resizable: false,
+          movable: false,
+          minimizable: false,
+          maximizable: false,
+          fullscreenable: false,
+          skipTaskbar: true,
+          hasShadow: false,
+          autoHideMenuBar: true,
+          ...(platform === 'darwin'
+            ? { roundedCorners: false, enableLargerThanScreen: true }
+            : { thickFrame: false }),
+          backgroundColor: edgeBackgroundFor(false),
+          webPreferences: prefs,
+        },
+        contentProtection: false,
+        allWorkspaces: null,
+        alwaysOnTopLevel: null,
+        maximize: false,
+        focusOnShow: false,
+        showOnStart: false,
+      };
     case 'island':
       // 作業領域の上の中央に置く島。前面を奪わず、キー入力も受けない（focusable: false。押すとキーの前面の窓
       // （パネル・入力バー）を前面から外さない）。キーボードからは全体のショートカット（停止・パネル）で同じ操作ができる。

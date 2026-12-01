@@ -12,8 +12,12 @@ import { ioLine } from './status-lines.js';
 import { groupOperations } from './work-state.js';
 import type { CanvasWithheldReason } from './desktop-state.js';
 
+// edge は Edge 表示（XENEON EDGE などの横長の画面のダッシュボード。ADR 0212）。
 export type RendererWindowRole =
-  'legacy' | 'canvas' | 'status' | 'input' | 'island';
+  'legacy' | 'canvas' | 'status' | 'input' | 'island' | 'edge';
+
+// キャンバス表示の 4 つの窓（RoleWindow が描く）。
+export type CanvasWindowRole = Exclude<RendererWindowRole, 'legacy' | 'edge'>;
 
 const ROLES: readonly RendererWindowRole[] = [
   'legacy',
@@ -21,6 +25,7 @@ const ROLES: readonly RendererWindowRole[] = [
   'status',
   'input',
   'island',
+  'edge',
 ];
 
 // preload が渡した窓の役割。値がない（古い preload）なら従来の窓、知らない値なら null（何も描かない）。
@@ -32,7 +37,7 @@ export function rendererWindowRole(value: unknown): RendererWindowRole | null {
 // 窓を開いたときに送る要求。役割の表（DESKTOP_ROLE_CHANNELS）にあるチャネルだけ（ほかは main が拒否する）。
 // 島（ADR 0181 の段階 4）も、確認が必要な操作の数と専用の記号のために、接続の状態と音声の状態を読む。
 export function initialChannelsFor(
-  role: Exclude<RendererWindowRole, 'legacy'>,
+  role: CanvasWindowRole,
 ): readonly DesktopIpcRequest['channel'][] {
   return role === 'status' || role === 'island'
     ? ['desktop.get_state', 'desktop.get_connection', 'desktop.get_voice']
@@ -131,8 +136,6 @@ export function canSummonCanvas(status: DesktopStatusBar | null): boolean {
 
 // 窓の地を透明にする役割（上の中央の島と入力バー。ADR 0181 の段階 4・U399 の暫定 (a)）。main は同じ役割の窓を透明で作り、
 // styles.css が html の data-window-surface で地を消す。キャンバスと状態の層のパネルは地を描く。
-export function transparentSurfaceFor(
-  role: Exclude<RendererWindowRole, 'legacy'>,
-): boolean {
+export function transparentSurfaceFor(role: CanvasWindowRole): boolean {
   return role === 'island' || role === 'input';
 }

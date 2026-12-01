@@ -40,14 +40,14 @@ test('the tray shows the new count only when there is one to show', () => {
   assert.equal(candidateTrayTitle(null), '');
   assert.equal(candidateTrayTitle(0), '');
   assert.equal(candidateTrayTitle(3), ' 3');
-  const base = 'Buddy（この端末の入出力: 受付中）';
+  const base = 'Buddy（この端末の声と入力: 受付中）';
   assert.equal(candidateTrayTooltip(base, null), base);
   assert.equal(
     candidateTrayTooltip(base, 0),
-    'Buddy（この端末の入出力: 受付中）・新しい気づき 0 件',
+    'Buddy（この端末の声と入力: 受付中）・新しい気づき 0 件',
   );
   assert.equal(
     candidateTrayTooltip(base, 3),
-    'Buddy（この端末の入出力: 受付中）・新しい気づき 3 件',
+    'Buddy（この端末の声と入力: 受付中）・新しい気づき 3 件',
   );
 });

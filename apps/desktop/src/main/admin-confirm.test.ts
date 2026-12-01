@@ -32,7 +32,7 @@ test('the private confirmation dialog says it is a private conversation and show
       '付けるラベル: B06-SYNTH-label',
       '外すラベル: B06-SYNTH-old',
       '',
-      '承認すると、この変更の最小の記録だけを残して、中枢が実行します。変更の内容は完了から 7 日、内容の照合値と結果の受領は 90 日残ります。',
+      '承認すると、この変更の最小の記録だけを残して、本体が実行します。変更の内容は完了から 7 日、内容を見比べるための値と結果の受領は 90 日残ります。',
       'メールを送ることはありません。',
     ].join('\n'),
   );
@@ -53,6 +53,8 @@ test('the confirmation shows the device name, OS, time and claim check, with can
   );
   assert.match(text.detail, /^確認コード: 0a1b 2c3d\n\n/u);
   assert.match(text.detail, /8 桁すべて同じときだけ承認してください。/u);
+  // 画面の言い方は「本体」（ADR 0213 の用語集。U870）。
+  assert.match(text.detail, /その端末はこの本体に接続できるようになります。$/u);
   // 0 番（既定・取り消し）は「やめる」。
   assert.deepEqual(text.buttons, ['やめる', '承認する']);
   assert.deepEqual(
@@ -112,19 +114,24 @@ test('the home registration confirmation shows only masked values and what to co
   assert.deepEqual(text.buttons, ['やめる', '登録する']);
   assert.match(
     text.detail,
-    /^ルーターの MAC\u00a0アドレス（最後の\u00a02\u00a0組）: ··:··:··:··:53:01\n/u,
+    /^ルーターの識別番号（最後の\u00a02\u00a0組）: ··:··:··:··:53:01\n/u,
   );
   assert.match(
     text.detail,
-    /ルーターのラベルや管理画面の MAC\u00a0アドレスの、最後の\u00a02\u00a0組と同じかを確かめてください。/u,
+    /\nルーターのラベルや管理画面にある識別番号（MAC\u00a0アドレス）の、最後の\u00a02\u00a0組と同じかを確かめてください。\n/u,
   );
-  assert.match(text.detail, /\nサブネット: 192\.0\.2\.0\/24\n/u);
+  assert.match(text.detail, /\nネットワークの範囲: 192\.0\.2\.0\/24\n/u);
   assert.match(
     text.detail,
     /Wi-Fi 名（SSID）: 確かめる（合····・5\u00a0文字）/u,
   );
-  assert.match(text.detail, /Tailscale で直接つながっているときだけ/u);
+  assert.match(
+    text.detail,
+    /Tailscale で直接つながっているときだけ本体に接続できます。/u,
+  );
   assert.doesNotMatch(text.detail, /置き換わり|登録し直すと|確かめず/u);
+  // 内部の言葉（中枢・サブネット）を出さない（ADR 0213 の用語集。U870）。
+  assert.doesNotMatch(text.detail, /中枢|サブネット/u);
   // 数字と単位の間に普通の空白を残さない（U+00A0）。
   assert.doesNotMatch(text.detail, /\d (?:組|文字)|MAC アドレス/u);
 });
@@ -141,7 +148,7 @@ test('without the Wi-Fi name the confirmation says it is not sent and what is st
   );
   assert.match(
     text.detail,
-    /Wi-Fi 名は確かめず、ルーターの MAC\u00a0アドレス・サブネット・Tailscale の直接経路で判定します。/u,
+    /Wi-Fi 名は確かめず、ルーターの識別番号・ネットワークの範囲・Tailscale の直接経路で判定します。/u,
   );
   assert.doesNotMatch(text.detail, /合/u);
 });
@@ -209,7 +216,10 @@ test(
     ]);
     // 本文は先頭の 200 文字だけ（末尾に「…」）。
     assert.equal(lines[7], `本文: ${'あ'.repeat(200)}…`);
-    assert.match(text.detail, /メールを送ることはありません。/u);
+    assert.match(
+      text.detail,
+      /\n承認すると、本体がこの内容で実行します。メールを送ることはありません。\n/u,
+    );
     assert.match(text.detail, /取り消せるのは、実行の前だけです。$/u);
     const task = adminConfirmText({
       action: 'approve_operation',
@@ -359,9 +369,9 @@ test('the manual settlement confirmation shows the typed actual cost and reconci
       'モデル: synthetic.live.v1',
       '保持している最大負担 M: XTS 40.00',
       '入力した実費: XTS 3.50',
-      '照合 ID: manual:invoice-a',
+      '確かめる番号: manual:invoice-a',
       '',
-      '精算は一度だけで、元の月・元の枠に計上します。請求の照合で確かめた値だけを入力してください。',
+      '精算は一度だけで、元の月・元の枠に計上します。請求と見比べて確かめた値だけを入力してください。',
     ].join('\n'),
   );
   assert.deepEqual(text.buttons, ['やめる', '精算する']);
@@ -413,9 +423,9 @@ test('items that look the same carry their order in the confirmation, in the sam
       'モデル: synthetic.text.v1',
       '保持している最大負担 M: XTS\u00a040.00',
       '入力した実費: XTS\u00a03.50',
-      '照合 ID: manual:invoice-a',
+      '確かめる番号: manual:invoice-a',
       '',
-      '精算は一度だけで、元の月・元の枠に計上します。請求の照合で確かめた値だけを入力してください。',
+      '精算は一度だけで、元の月・元の枠に計上します。請求と見比べて確かめた値だけを入力してください。',
     ].join('\n'),
   );
 });

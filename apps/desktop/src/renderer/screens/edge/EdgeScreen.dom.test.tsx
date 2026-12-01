@@ -197,7 +197,7 @@ test('offline, loading and unread tiles say why, never "none"', () => {
     [
       { kind: 'offline' },
       { kind: 'offline' },
-      '中枢に接続していないため、読めません',
+      '本体に接続していないため、読めません',
     ],
     [{ kind: 'loading' }, { kind: 'loading' }, '読み込んでいます…'],
     [
@@ -303,7 +303,7 @@ test('the ready board shows counts and totals and passes the presses through', a
   // 今の値を押しても送らない。
   await act(async () => modes[0]?.click());
   await act(async () => modes[2]?.click());
-  await act(async () => view.button('この端末の入出力を止める')?.click());
+  await act(async () => view.button('この端末の声と入力を止める')?.click());
   await act(async () => view.button('Buddy の窓を開く')?.click());
   await act(async () => view.button('Edge の表示を閉じる')?.click());
   assert.deepEqual(calls, [
@@ -342,7 +342,7 @@ test('a stopped device has no stop button, an over budget shows the overrun, and
     host.querySelector('main')?.getAttribute('data-edge-layout'),
     'portrait',
   );
-  assert.equal(view.button('この端末の入出力を止める'), undefined);
+  assert.equal(view.button('この端末の声と入力を止める'), undefined);
   assert.equal(view.button('Buddy の窓を開く'), undefined);
   const text = host.textContent ?? '';
   assert.ok(text.includes('止めています。再開は Buddy の窓で行います'));

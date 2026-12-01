@@ -1,5 +1,5 @@
-// 保存してよい記憶の種類の欄（#180 の Q10・U432、ADR 0191。設計 03 忘却と再取り込み、ADR 0024・0181・0183）。標準の端末画面
-// （従来の窓）の本体の「記憶と忘却」の欄の上に置く。
+// 保存してよい記憶の種類の欄（#180 の Q10・U432、ADR 0191。設計 03 忘却と再取り込み、ADR 0024・0181・0183）。設定のページの
+// 「記録と記憶」に置く（ADR 0213。記憶のページには今の値の札と「設定で変える」だけを残した）。
 // - 6 種類（好み・目標・人・習慣・言葉の使い方・進み具合）を枠で囲んだ行に並べ、行ごとの選択（Checkbox）で許可する。選んだら
 //   すぐ中枢へ送る（変えた後の種類の全部。版は main が持つ）。送っている間は全部の選択を止める。
 // - 設定の正本は中枢。中枢から読めていない間は選択を置かず、読めていないことを書く（「何も許可していない」と言わない）。
@@ -59,9 +59,12 @@ function KindRow({
 export function MemorySettingsPanel({
   state,
   actions,
+  level = 2,
 }: {
   readonly state: MemoryViewState;
   readonly actions: MemoryActions;
+  // 見出しの段（設定のページでは 3。ADR 0213）。
+  readonly level?: 2 | 3;
 }) {
   const settings = allowedKinds(state);
   const notice =
@@ -73,6 +76,7 @@ export function MemorySettingsPanel({
     <Section
       id="memory-settings-heading"
       title={MEMORY_SETTINGS_LABELS.section}
+      level={level}
     >
       <p className="max-w-prose text-sm leading-6">
         {MEMORY_SETTINGS_LABELS.lead}

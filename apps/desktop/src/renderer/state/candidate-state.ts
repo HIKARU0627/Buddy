@@ -70,9 +70,11 @@ export const CANDIDATE_LABELS = {
     'タイムゾーンを確かめられないため、見出しで分けずに表示しています。',
   alert: '新しい気づきを OS の通知で知らせる',
   alertDescription:
-    '入にすると、Buddy が前面にないときに、音なしの通知「新しい気づきが N 件あります」を出し、トレイ（macOS はメニューバー）に新着の件数を出します。題・差出人・本文は通知に出しません。画面がロックされている間は出しません。すべての端末で同じ設定です。',
+    '入にすると、Buddy が前面にないときに、新しい気づきの件数だけを音なしで知らせます。',
+  alertDetail:
+    '通知は「新しい気づきが N 件あります」だけで、トレイ（macOS はメニューバー）にも新着の件数を出します。題・差出人・本文は通知に出しません。画面がロックされている間は出しません。すべての端末で同じ設定です。',
   alertUnavailable:
-    'OS の通知の設定をまだ読めていません。「読み直す」を押してください。',
+    'OS の通知の設定をまだ読めていません。気づきのページで読み直してください。',
   alertBusy: '設定を送っています…',
   autoActions: 'この気づきから自動で行った操作',
   autoActionsStale:
@@ -256,9 +258,12 @@ export function candidateSections(view: DesktopCandidateView): {
 export interface CandidateNotice {
   readonly tone: 'warning' | 'success';
   readonly text: string;
-  // 出す場所。null は欄の頭（読み直し）、それ以外は行の参照。
+  // 出す場所。null は欄の頭（読み直し）、ALERT_PLACE は OS の通知の設定（設定のページ。ADR 0213）、それ以外は行の参照。
   readonly ref: string | null;
 }
+
+// OS の通知の設定の知らせを出す場所（行の参照とは重ならない。行の参照は main が作る不透明な値）。
+export const ALERT_PLACE = 'alert-setting';
 
 export interface SnoozeDraft {
   readonly ref: string;
@@ -384,14 +389,18 @@ export function applyAlertResponse(
       notice: {
         tone: 'warning',
         text: candidateAlertFailureText(response.reason),
-        ref: null,
+        ref: ALERT_PLACE,
       },
     };
   if (!('candidates' in response)) return { ...state, alertBusy: false };
   return {
     ...withView(state, response.candidates),
     alertBusy: false,
-    notice: { tone: 'success', text: ALERT_SUCCESS_TEXT[value], ref: null },
+    notice: {
+      tone: 'success',
+      text: ALERT_SUCCESS_TEXT[value],
+      ref: ALERT_PLACE,
+    },
   };
 }
 
@@ -408,11 +417,11 @@ export function candidateFailureText(reason: RejectReason): string {
     case 'outcome_unknown':
       return '結果を確かめられませんでした。自動では送り直しません。一覧が更新されるまで、お待ちください。';
     case 'core_rejected':
-      return '中枢が受け付けませんでした。一覧を読み直してから、もう一度操作してください。';
+      return '本体が受け付けませんでした。一覧を読み直してから、もう一度操作してください。';
     case 'invalid_request':
       return '再通知の日時は、今より後の日時を選んでください。';
     case 'not_connected':
-      return '中枢に接続していないため、気づきを読めません。接続してから「読み直す」を押してください。';
+      return '本体に接続していないため、気づきを読めません。接続してから「読み直す」を押してください。';
     default:
       return REJECT_MESSAGES[reason];
   }
@@ -432,9 +441,11 @@ function withView(
     // 一覧から消えた行の入力・文言は捨てる。
     snooze:
       state.snooze !== null && refs.has(state.snooze.ref) ? state.snooze : null,
+    // OS の通知の設定の知らせ（ALERT_PLACE）は行ではないので残す。
     notice:
       state.notice !== null &&
       state.notice.ref !== null &&
+      state.notice.ref !== ALERT_PLACE &&
       !refs.has(state.notice.ref) &&
       state.notice.tone === 'warning'
         ? null

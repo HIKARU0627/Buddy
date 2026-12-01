@@ -19,7 +19,12 @@ import type {
   HouseholdActions,
   HouseholdViewState,
 } from '../../state/household-state.js';
-import { HouseholdPanel } from './HouseholdPanel.js';
+import {
+  BudgetSetting,
+  HouseholdPanel,
+  IntakeSetting,
+  ReceiptSetting,
+} from './HouseholdPanel.js';
 
 const id = (n: number) =>
   `00000000-0000-4000-8000-${n.toString(16).padStart(12, '0')}`;
@@ -127,6 +132,18 @@ const panel = (state: Partial<HouseholdViewState>) =>
     />,
   );
 
+// 設定のページに置く家計簿の設定（ADR 0213）。利用通知の取り込み・レシートの写真を外部へ送る・分類ごとの予算。
+const settings = (state: Partial<HouseholdViewState>) => {
+  const full = { ...INITIAL_HOUSEHOLD_STATE, ...state };
+  return render(
+    <>
+      <IntakeSetting state={full} actions={ACTIONS} />
+      <ReceiptSetting state={full} actions={ACTIONS} />
+      <BudgetSetting state={full} actions={ACTIONS} />
+    </>,
+  );
+};
+
 const text = (html: string) => html.replace(/<[^>]+>/gu, ' ');
 // 空白（改行しない空白を含む）は 1 つの空白にそろえる。
 const buttons = (html: string) =>
@@ -168,8 +185,9 @@ test('the month shows its totals, the spending by category and the rows', () => 
     seq: 2,
   });
   const plain = text(html);
-  assert.match(plain, /取得できています/u);
-  assert.match(plain, /最終取得 5\u00a0分前/u);
+  // 取得できているときは経過と読み直すボタンだけ（ADR 0213）。
+  assert.match(plain, /5\u00a0分前に取得/u);
+  assert.doesNotMatch(plain, /取得できています/u);
   assert.match(plain, /2030\u00a0年\u00a011\u00a0月（今月）/u);
   assert.match(plain, /支出 +1,280\u00a0円/u);
   assert.match(plain, /収支 +198,720\u00a0円/u);
@@ -249,18 +267,26 @@ test('a stale read, unreadable records and truncation are said', () => {
   assert.match(html, /一部の記録を読み込めていません/u);
 });
 
-test('the intake line says whether card notices are read and offers to stop or resume', () => {
-  const on = panel({ view: view([entry(0)]), seq: 2 });
+test('the intake line lives in the settings: it says whether card notices are read and offers to stop or resume', () => {
+  // 家計簿の欄には置かない（ADR 0213）。
+  assert.doesNotMatch(
+    text(panel({ view: view([entry(0)]), seq: 2 })),
+    /取り込みを止める/u,
+  );
+  const on = settings({ view: view([entry(0)]), seq: 2 });
   assert.match(text(on), /カードの利用通知メールを取り込んでいます。/u);
   assert(buttons(on).includes('取り込みを止める'));
   assert.doesNotMatch(text(on), /止めていた間に届いた通知は読みません/u);
-  const off = panel({ view: view([entry(0)], { mail_intake: 'off' }), seq: 2 });
+  const off = settings({
+    view: view([entry(0)], { mail_intake: 'off' }),
+    seq: 2,
+  });
   assert.match(text(off), /取り込みを止めています。/u);
   assert(buttons(off).includes('取り込みを再開する'));
   assert.match(text(off), /止めていた間に届いた通知は読みません/u);
   // 読めていなければ入・切を出さない。
   const unknown = text(
-    panel({ view: view([entry(0)], { mail_intake: null }), seq: 2 }),
+    settings({ view: view([entry(0)], { mail_intake: null }), seq: 2 }),
   );
   assert.doesNotMatch(unknown, /取り込んでいます|止めています/u);
 });
@@ -523,13 +549,43 @@ test('the budget block compares the month spending with the budget, and the edit
     html,
     /水道・光熱費 +0\u00a0円 \/ 12,000\u00a0円（残り 12,000\u00a0円）/u,
   );
-  const empty = panel({
+  // 家計簿の欄には予算を決めるボタンを置かず、「設定で変える」だけ（ADR 0213）。
+  const withLink = render(
+    <HouseholdPanel
+      state={{
+        ...INITIAL_HOUSEHOLD_STATE,
+        view: view([entry(0)], { budget: { items: [], total_budget_yen: 0 } }),
+        seq: 2,
+      }}
+      actions={ACTIONS}
+      now={NOW}
+      onOpenSettings={noop}
+    />,
+  );
+  assert.equal(buttons(withLink).includes('予算を決める'), false);
+  assert(buttons(withLink).includes('設定で変える'));
+  const empty = settings({
     view: view([entry(0)], { budget: { items: [], total_budget_yen: 0 } }),
     seq: 2,
   });
   assert.match(text(empty), /まだ予算を決めていません。/u);
   assert(buttons(empty).includes('予算を決める'));
-  const editing = panel({
+  // 設定のページでは今の予算を分類ごとに出す。
+  assert.match(
+    text(
+      settings({
+        view: view([entry(0)], {
+          budget: {
+            items: [{ category: 'food', budget_yen: 1000 }],
+            total_budget_yen: 1000,
+          },
+        }),
+        seq: 2,
+      }),
+    ),
+    /分類ごとの予算 .*食費 +1,000\u00a0円/su,
+  );
+  const editing = settings({
     view: view([entry(0)], {
       budget: {
         items: [{ category: 'food', budget_yen: 1000 }],
@@ -544,6 +600,10 @@ test('the budget block compares the month spending with the budget, and the edit
   assert(buttons(editing).includes('予算を保存する'));
   // 読めていなければ出さない。
   assert.doesNotMatch(text(panel({ view: view([entry(0)]), seq: 2 })), /予算/u);
+  assert.doesNotMatch(
+    text(settings({ view: view([entry(0)]), seq: 2 })),
+    /予算/u,
+  );
 });
 
 test('the add block offers to add a record and the form lists the fields', () => {
@@ -743,23 +803,36 @@ const RECEIPT_CANDIDATE = {
   payment: '現金',
 };
 
-test('the receipt block shows the setting; while off it offers only to turn it on, and nothing when unavailable', () => {
-  const off = panel({ view: view([entry(0)]), seq: 2 });
+test('the receipt setting lives in the settings; while off it offers only to turn it on, and nothing when unavailable', () => {
+  const off = settings({ view: view([entry(0)]), seq: 2 });
   assert.match(
     text(off),
     /レシートの写真を外部のモデルへ送る設定: 切（写真を外部へ送りません）/u,
   );
   assert(buttons(off).includes('送る設定にする'));
   assert.equal(buttons(off).includes('写真を選んで読む'), false);
-  const on = panel({
+  // 切のときの説明は要点の 1 文と「詳しく」（ADR 0213）。
+  assert.match(text(off), /利用料がかかります/u);
+  assert.match(off, /data-more-text=""/u);
+  // 家計簿の欄は、切の間は読み取りのボタンも設定の切り替えも出さない。
+  const offPanel = panel({ view: view([entry(0)]), seq: 2 });
+  assert.equal(buttons(offPanel).includes('送る設定にする'), false);
+  assert.equal(buttons(offPanel).includes('写真を選んで読む'), false);
+  const on = settings({
     view: view([entry(0)], { receipt_reading: 'on' }),
     seq: 2,
   });
   assert.match(text(on), /レシートの写真を外部のモデルへ送る設定: 入/u);
   assert.match(text(on), /選んだ写真 1\s枚だけを外部のモデルへ送ります/u);
   assert(buttons(on).includes('送らない設定にする'));
-  assert(buttons(on).includes('写真を選んで読む'));
-  const unavailable = panel({
+  // 読み取りは家計簿の欄の操作（設定ではない）。
+  const onPanel = panel({
+    view: view([entry(0)], { receipt_reading: 'on' }),
+    seq: 2,
+  });
+  assert(buttons(onPanel).includes('写真を選んで読む'));
+  assert.equal(buttons(onPanel).includes('送らない設定にする'), false);
+  const unavailable = settings({
     view: view([entry(0)], { receipt_reading: 'unavailable' }),
     seq: 2,
   });

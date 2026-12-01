@@ -183,9 +183,9 @@ test('the eight items of ADR 0014 keep a fixed order, and each carries a mark an
   assert.deepEqual(
     items.map((item) => [item.label, item.line.text, item.shape]),
     [
-      ['入出力', '受付中', 'value'],
+      ['声と入力', '受付中', 'value'],
       // 中枢の項目は接続の状態だけ。時刻は最終確認の項目に分ける。
-      ['中枢', '接続中', 'value'],
+      ['本体', '接続中', 'value'],
       [
         '最終確認',
         new Date('2026-10-23T02:59:30Z').toTimeString().slice(0, 8),
@@ -352,7 +352,7 @@ test('the open panel: the IO line with stop and the close button, eight tiles an
     [...html.matchAll(/data-item="([a-z_]+)"/gu)].map((match) => match[1]),
     STATUS_ITEM_KEYS,
   );
-  assert.match(html, /aria-label="入出力: 受付中"/u);
+  assert.match(html, /aria-label="声と入力: 受付中"/u);
   assert.match(html, /aria-label="保存モード: 未受信"/u);
   assert.doesNotMatch(html, /aria-label="[^"]*—/u);
   // 値のある項目は実線、未受信は点線の枠（形で分ける）。
@@ -379,9 +379,9 @@ test('the open panel: the IO line with stop and the close button, eight tiles an
     '',
     '内容を確認',
     '取り消す',
-    '照合',
+    '結果を確かめる',
   ]);
-  assert.match(html, /aria-label="この端末の入出力を停止"/u);
+  assert.match(html, /aria-label="この端末の声と入力を停止"/u);
   // 確認が必要（承認待ち・結果不明）と処理中を分けて並べる（WorkPanel と同じ部品）。
   assert.match(html, /確認が必要な操作/u);
   assert.match(html, /処理中の操作/u);
@@ -397,7 +397,7 @@ test('while locked the panel keeps the stop and the tile positions, and shows no
   // 隠している項目は、未受信の点線とは別の形（記号のない灰色の面）。
   assert.equal((html.match(/data-shape="hidden"/gu) ?? []).length, 8);
   assert.doesNotMatch(html, /border-dashed/u);
-  assert.match(html, /aria-label="入出力: 隠しています"/u);
+  assert.match(html, /aria-label="声と入力: 隠しています"/u);
   assert.doesNotMatch(html, /牛乳を買う|確認が必要な操作|受付中/u);
 });
 

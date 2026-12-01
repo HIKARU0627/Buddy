@@ -93,6 +93,7 @@ export const HOUSEHOLD_LABELS = {
   billDeleteSubmit: '消す',
   billUnknown: '消した結果を確認できませんでした',
   budgetTitle: '予算',
+  budgetSettingTitle: '分類ごとの予算',
   budgetEmpty: 'まだ予算を決めていません。',
   budgetEdit: '予算を決める',
   budgetSave: '予算を保存する',
@@ -307,7 +308,7 @@ export function importResultText(result: LastImport): string {
     parts.push(`記録できなかった行\u00a0${String(result.rejected)}\u00a0件`);
   const counts = `${parts.join('、')}。`;
   return result.outcome === 'stopped'
-    ? `途中で中枢に送れなくなったため止めました（${counts}）もう一度取り込むと、残りの行を記録します（記録済みの行は増えません）。`
+    ? `途中で本体に送れなくなったため止めました（${counts}）もう一度取り込むと、残りの行を記録します（記録済みの行は増えません）。`
     : `取り込みました（${counts}）`;
 }
 
@@ -558,9 +559,9 @@ export function householdFailureText(kind: Kind, reason: RejectReason): string {
       case 'outcome_unknown':
         return '写真を外部へ送ったかどうか、結果を確かめられませんでした。送っていれば費用がかかっています。自動では送り直しません。読み直すときは、もう一度写真を選んでください（もう一度費用がかかります）。';
       case 'core_rejected':
-        return '中枢が読み取りを受け付けませんでした。少し待ってから、もう一度写真を選んでください。';
+        return '本体が読み取りを受け付けませんでした。少し待ってから、もう一度写真を選んでください。';
       case 'input_stopped':
-        return '入出力を止めている間は、写真を外部へ送りません。再開してから、もう一度押してください。';
+        return '声と入力を止めている間は、写真を外部へ送りません。再開してから、もう一度押してください。';
       default:
         break;
     }
@@ -582,7 +583,7 @@ export function householdFailureText(kind: Kind, reason: RejectReason): string {
       case 'outcome_unknown':
         return '消した結果を確かめられませんでした。自動では送り直しません。「読み直す」で今の請求予定を確かめてください。';
       case 'core_rejected':
-        return '中枢が受け付けませんでした。読み直したので、今の請求予定を確かめてください。';
+        return '本体が受け付けませんでした。読み直したので、今の請求予定を確かめてください。';
       default:
         break;
     }
@@ -606,13 +607,13 @@ export function householdFailureText(kind: Kind, reason: RejectReason): string {
         return '中身を受け付けませんでした。金額・日付・分類と、店名やメモにカード番号・口座番号のような長い数字が入っていないかを確かめてください。';
       return kind === 'category'
         ? 'この分類には変えられませんでした。読み直したので、もう一度選んでください。'
-        : '中枢が受け付けませんでした。読み直したので、もう一度操作してください。';
+        : '本体が受け付けませんでした。読み直したので、もう一度操作してください。';
     case 'entry_not_found':
       return '表示が古くなっています。「読み直す」を押してから、もう一度操作してください。';
     case 'list_superseded':
       return '別の月を読み込んでいます。';
     case 'not_connected':
-      return '中枢に接続していないため、家計簿を読めません。接続してから「読み直す」を押してください。';
+      return '本体に接続していないため、家計簿を読めません。接続してから「読み直す」を押してください。';
     default:
       return REJECT_MESSAGES[reason];
   }

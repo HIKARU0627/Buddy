@@ -168,9 +168,10 @@ async function render(api: BuddyDesktopApi) {
   };
 }
 
+// 文字のないボタン（読み直すのアイコンボタン。ADR 0213）は読み上げの名前で探す。
 const buttons = (root: Element, name: RegExp) =>
   [...root.querySelectorAll('button')].filter((button) =>
-    name.test(button.textContent),
+    name.test(button.textContent || (button.getAttribute('aria-label') ?? '')),
   );
 
 const settle = () =>
@@ -355,7 +356,7 @@ test('a 503 from the hub to the plan disables forgetting on the screen until the
   for (const button of buttons(screen.container, /忘却の計画を作る/u))
     assert.equal(button.disabled, true);
   const note = screen.container.querySelector('#memory-forget-gate-note');
-  assert.match(note?.textContent ?? '', /中枢が今は忘却を受け付けていません/u);
+  assert.match(note?.textContent ?? '', /本体が今は忘却を受け付けていません/u);
   // 本人が「読み直す」を押すと、中枢の今の値（open）に戻る。
   await act(async () => buttons(screen.container, /^読み直す$/u)[0]?.click());
   await settle();

@@ -5,10 +5,10 @@
 import { fingerprintGroups } from '../format.js';
 import { FRAME_CLASS } from '../shapes.js';
 
-export const FINGERPRINT_HEADING = '中枢の証明書の指紋（SHA-256・64\u00a0桁）';
+export const FINGERPRINT_HEADING = '本体の証明書の指紋（SHA-256・64\u00a0桁）';
 export const MASKED_GROUP = '····';
 export const MASKED_LABEL =
-  '最後の 4\u00a0桁は伏せています（中枢の画面で読みます）';
+  '最後の 4\u00a0桁は伏せています（本体の画面で読みます）';
 
 export function FingerprintGrid({
   fingerprint,

@@ -89,7 +89,6 @@ export type EdgeBoard =
 export function edgeBoard(
   status: DesktopStatusBar | null,
   connection: DesktopConnectionView | null,
-  now: number,
 ): EdgeBoard {
   if (status === null) return { kind: 'starting' };
   if (status.visibility !== 'shown')
@@ -105,7 +104,7 @@ export function edgeBoard(
     kind: 'ready',
     live,
     io: ioLine(status),
-    hub: hubLine(status, connection, now),
+    hub: hubLine(status, connection),
     stopped: status.stop_scope !== 'none',
   };
 }

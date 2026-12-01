@@ -100,7 +100,7 @@ test('the current value line uses a square for private, a dot otherwise, and wor
   assert.deepEqual(storageModeLine(null), {
     tone: 'neutral',
     mark: 'none',
-    text: '今の保存モードを中枢から受け取っていません。',
+    text: '今の保存モードを本体から受け取っていません。',
   });
 });
 
@@ -143,7 +143,7 @@ test('the switch request carries only the chosen mode; refusals say what happene
   assert.deepEqual(built?.payload, { storage_mode: 'private' });
   assert.match(
     rejectMessage('desktop.storage_mode_change', 'core_rejected'),
-    /^保存モードを切り替えられませんでした。中枢が受け付けなかったため、保存モードは変わっていません。/u,
+    /^保存モードを切り替えられませんでした。本体が受け付けなかったため、保存モードは変わっていません。/u,
   );
   assert.match(
     rejectMessage('desktop.storage_mode_change', 'outcome_unknown'),

@@ -231,7 +231,7 @@ test('the island draws the IO line, the panel button with the count and three pr
   assert.doesNotMatch(panelButton, /aria-expanded/u);
   // 停止: 見える文字は「■ 停止」、読み上げの名前は「入出力を停止」（U396）。停止の重さ（danger-soft）。
   const stopButton = buttons[1] ?? '';
-  assert.match(stopButton, /aria-label="入出力を停止"/u);
+  assert.match(stopButton, /aria-label="声と入力を停止"/u);
   assert.match(stopButton, /button--danger-soft/u);
   // 専用の記号 3 つは決まった順。値がまだないので点線の枠。
   assert.deepEqual(
@@ -256,7 +256,7 @@ test('the island while stopped has no stop; while locked it hides the content bu
   // 止まった後は停止を出さない（ADR 0024 UI レビュー 2 回目 1）。再開はパネルから。
   assert.equal(visibleText(stopped), '■ 停止中 0');
   assert.equal((stopped.match(/<button\b/gu) ?? []).length, 1);
-  assert.doesNotMatch(stopped, /aria-label="入出力を停止"/u);
+  assert.doesNotMatch(stopped, /aria-label="声と入力を停止"/u);
   const locked = islandOf({ visibility: 'hidden', lock_state: 'locked' }, null);
   assert.equal(
     visibleText(locked),
@@ -268,7 +268,7 @@ test('the island while stopped has no stop; while locked it hides the content bu
     locked,
     /<button[^>]*aria-label="状態のパネルを出す（Buddy の状態: ロック中。/u,
   );
-  assert.match(locked, /aria-label="入出力を停止"/u);
+  assert.match(locked, /aria-label="声と入力を停止"/u);
   assert.doesNotMatch(locked, /data-privacy|tabular-nums/u);
   assert.doesNotMatch(locked, /<button[^>]*\bdisabled/u);
   // 受け取る前も同じく停止を出す。
@@ -607,7 +607,7 @@ test('the withheld canvas shows one sentence with the warning circle in the shar
   assert.deepEqual(line, {
     tone: 'warning',
     mark: 'circle',
-    text: '中枢との表示の確認が途切れたため、キャンバスの物を隠しています（確認し直せたら戻ります）。',
+    text: '本体との表示の確認が途切れたため、キャンバスの物を隠しています（確認し直せたら戻ります）。',
   });
   assert(line !== null);
   const html = render(
@@ -626,7 +626,7 @@ test('the withheld canvas shows one sentence with the warning circle in the shar
   const text = html.replace(/<[^>]+>/gu, '');
   assert.equal(
     text,
-    '○中枢との表示の確認が途切れたため、キャンバスの物を隠しています（確認し直せたら戻ります）。',
+    '○本体との表示の確認が途切れたため、キャンバスの物を隠しています（確認し直せたら戻ります）。',
   );
   assert.equal(text.match(/。/gu)?.length, 1);
   // ロック中・停止中（shown が false）は理由も描かない。
@@ -635,5 +635,5 @@ test('the withheld canvas shows one sentence with the warning circle in the shar
       <CanvasWithheld line={line} />
     </CanvasGround>,
   );
-  assert.doesNotMatch(hidden, /中枢との表示の確認/u);
+  assert.doesNotMatch(hidden, /本体との表示の確認/u);
 });

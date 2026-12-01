@@ -25,24 +25,24 @@ export const REJECT_MESSAGES: Readonly<Record<RejectReason, string>> = {
     'ロック中、またはロック状態を確かめられないため、受け付けませんでした。',
   screen_operation_required:
     'このウィンドウを一度クリックして前面にしてから、もう一度押してください。',
-  not_stopped: 'この端末の入出力は止まっていません。',
-  core_required: '来客モード・全体停止の解除は、中枢で行います。',
+  not_stopped: 'この端末の声と入力は止まっていません。',
+  core_required: '来客モード・全体停止の解除は、本体で行います。',
   io_epoch_mismatch:
     '画面の状態が古いため再開しませんでした。表示が更新されたら、もう一度押してください。',
   pairing_step_mismatch:
     '登録の手順と合わない操作でした。画面の表示を確かめてください。',
   secure_storage_unavailable:
     'この端末では安全な保存が使えないため、登録できません。',
-  hub_screen_required: 'この操作は、中枢と同じマシンの画面でだけ行えます。',
-  not_connected: '中枢に接続していないため、操作できません。',
+  hub_screen_required: 'この操作は、本体と同じマシンの画面でだけ行えます。',
+  not_connected: '本体に接続していないため、操作できません。',
   entry_not_found:
     '一覧が古くなっています。一覧を取り直してから、もう一度操作してください。',
   core_rejected:
-    '中枢が受け付けませんでした（期限切れ・決め済みなど）。一覧を取り直してください。',
+    '本体が受け付けませんでした（期限切れ・決め済みなど）。一覧を取り直してください。',
   outcome_unknown:
     '結果を確かめられませんでした。自動では送り直しません。一覧を取り直して確かめてください。',
   fingerprint_tail_mismatch:
-    '入力した 4\u00a0桁が、この端末が受け取った中枢の証明書と合いません。申請はまだ送っていません。打ち間違いでなければ、別の機器につながっているおそれがあります。中枢の画面の下線の 4\u00a0桁を確かめ、合わなければ「一致しない（やめる）」を押してください。',
+    '入力した 4\u00a0桁が、この端末が受け取った本体の証明書と合いません。申請はまだ送っていません。打ち間違いでなければ、別の機器につながっているおそれがあります。本体の画面の下線の 4\u00a0桁を確かめ、合わなければ「一致しない（やめる）」を押してください。',
   confirmation_declined: '確認で「やめる」を選んだため、送りませんでした。',
   confirmation_pending:
     '別の確認を表示しています。そちらを閉じてから、もう一度押してください。',
@@ -54,9 +54,9 @@ export const REJECT_MESSAGES: Readonly<Record<RejectReason, string>> = {
   preview_stale:
     '確かめた後に、内容か状態が変わりました。承認していません。内容をもう一度確かめてください。',
   content_unavailable:
-    '操作の内容を中枢から読めなかったため、確認へ進めません。中枢との接続を確かめて、少し待ってから、もう一度押してください。',
+    '操作の内容を本体から読めなかったため、確認へ進めません。本体との接続を確かめて、少し待ってから、もう一度押してください。',
   input_stopped:
-    'この端末の入出力が止まっているため、受け付けませんでした。再開してから、もう一度お願いします。',
+    'この端末の声と入力が止まっているため、受け付けませんでした。再開してから、もう一度お願いします。',
   voice_unavailable:
     '今は声の会話を始められません。少し待ってから、もう一度押してください。',
   canvas_conflict:
@@ -64,7 +64,7 @@ export const REJECT_MESSAGES: Readonly<Record<RejectReason, string>> = {
   undo_target_changed:
     '対象がその後に変わっていたため、自動では元に戻しませんでした。必要なら、元のアプリで直してください。',
   forget_unavailable:
-    '中枢が今は忘却を受け付けていません。何も消していません。',
+    '本体が今は忘却を受け付けていません。何も消していません。',
 };
 
 // 操作ごとに言い方を変える拒否（何が拒否されたかと、次の行動）。
@@ -81,21 +81,21 @@ export function rejectMessage(
   // 保存モードの切り替え（UI-05 の段階 6、ADR 0189）。何が起きたかと、表示の確かめ方。
   if (channel === 'desktop.storage_mode_change') {
     if (reason === 'core_rejected')
-      return '保存モードを切り替えられませんでした。中枢が受け付けなかったため、保存モードは変わっていません。少し待ってから、もう一度押してください。';
+      return '保存モードを切り替えられませんでした。本体が受け付けなかったため、保存モードは変わっていません。少し待ってから、もう一度押してください。';
     if (reason === 'outcome_unknown')
       return '保存モードが切り替わったか確かめられませんでした。自動では送り直しません。上の島と「保存モード」の表示を確かめてから、必要ならもう一度押してください。';
   }
   // 流れの表示先の移動「このPCに出す」（UI-05 の段階 5、ADR 0193）。何が起きたかと、表示の確かめ方。
   if (channel === 'desktop.display_handoff') {
     if (reason === 'core_rejected')
-      return '表示先を移せませんでした。他の端末が先に移したか、この端末の入出力が止まっているなど、中枢が受け付けませんでした。「表示先」の表示を確かめてから、もう一度押してください。';
+      return '表示先を移せませんでした。他の端末が先に移したか、この端末の声と入力が止まっているなど、本体が受け付けませんでした。「表示先」の表示を確かめてから、もう一度押してください。';
     if (reason === 'outcome_unknown')
       return '表示先が移ったか確かめられませんでした。自動では送り直しません。「表示先」の表示を確かめてから、必要ならもう一度押してください。';
   }
   // 記録しない会話の独立した確認の承認・断る（ADR 0197、U503）。何が起きたかと、次に何をするか。
   if (channel === 'desktop.private_confirmation_decide') {
     if (reason === 'core_rejected')
-      return 'この確認は取り下げられたか、内容が変わったため、中枢が受け付けませんでした。変更はしていません。必要なら、もう一度頼んでください。';
+      return 'この確認は取り下げられたか、内容が変わったため、本体が受け付けませんでした。変更はしていません。必要なら、もう一度頼んでください。';
     if (reason === 'outcome_unknown')
       return '承認・断るが届いたか確かめられませんでした。自動では送り直しません。一覧が更新されるのを待って確かめてください。';
     if (reason === 'entry_not_found')
@@ -134,7 +134,7 @@ export const IO_STATE_LABELS = {
 
 // 値を受け取っていない項目。
 export const NOT_RECEIVED = '—';
-export const NOT_RECEIVED_NOTE = '（— は中枢から未受信）';
+export const NOT_RECEIVED_NOTE = '（— は本体から未受信）';
 
 export const STORAGE_MODE_LABELS: Readonly<Record<string, string>> = {
   normal: '通常（7\u00a0日）',
@@ -147,7 +147,7 @@ export const STORAGE_MODE_CONTROL_LABELS = {
   // 切り替えの欄の見出し（読み上げの名前にも使う）。
   title: '保存モード',
   // 今の保存モードを中枢から受け取っていない。
-  unknown: '今の保存モードを中枢から受け取っていません。',
+  unknown: '今の保存モードを本体から受け取っていません。',
   // 記録しない間の島の印（記号と一緒に出す。色だけに頼らない）。
   privateMark: '記録しない',
   privateMarkName: '記録しないモード中',
@@ -163,7 +163,7 @@ export const DISPLAY_HANDOFF_LABELS = {
   // 押している間（移動の結果を待っている間）のボタンの読み上げの補足。
   pending: '移しています。',
   // この端末の入出力が止まっている間は移せない（main が断り、中枢も断る）。
-  stopped: 'この端末の入出力を止めている間は、表示先を移せません。',
+  stopped: 'この端末の声と入力を止めている間は、表示先を移せません。',
 } as const;
 
 // 記録しないと表示していたのに、発言が記録されたときの 1 文（UI-05 の段階 6、ADR 0189、U477。発言の結果の
@@ -220,20 +220,20 @@ export const DISPLAY_TARGET_LABELS: Readonly<Record<string, string>> = {
 export const LINK_REASON_LABELS: Readonly<
   Record<NonNullable<ShownConnection['link_reason']>, string>
 > = {
-  unreachable: '中枢に接続できません',
+  unreachable: '本体に接続できません',
   outside_home_network: '自宅のネットワークの外です',
   rate_limited: '要求が多すぎるため待っています',
-  dependency_unavailable: '中枢が一時的に使えません',
-  protocol_error: '中枢の応答を読めませんでした',
-  core_stopping: '中枢が停止しました',
+  dependency_unavailable: '本体が一時的に使えません',
+  protocol_error: '本体の応答を読めませんでした',
+  core_stopping: '本体が停止しました',
   slow_consumer: '受信が追いつかず切断されました',
   stream_closed: '接続が切れました',
-  alive_timeout: '中枢から応答がありません',
+  alive_timeout: '本体から応答がありません',
   resnapshot: '最新の状態を取り直しています',
   unauthenticated: 'この端末の登録が無効です（失効・未登録）',
   device_revoked: 'この端末は失効しました',
-  certificate_mismatch: '中枢の証明書が登録したときと違います',
-  api_major_mismatch: '中枢の版が違うため使えません',
+  certificate_mismatch: '本体の証明書が登録したときと違います',
+  api_major_mismatch: '本体の版が違うため使えません',
 };
 
 // 自宅の判定の理由（内部のコードを画面の文言にする）。
@@ -241,13 +241,13 @@ export const HOME_REASON_LABELS: Readonly<Record<string, string>> = {
   home_not_registered: '自宅がまだ登録されていません',
   report_missing: 'ネットワークの報告がまだ届いていません',
   report_stale: 'ネットワークの報告が古くなっています',
-  report_clock_inconsistent: '中枢の時計が報告より前です',
+  report_clock_inconsistent: '本体の時計が報告より前です',
   gateway_mac_unavailable: 'ルーターを確かめられません',
   gateway_mac_mismatch: '自宅のルーターと違います',
   subnet_unavailable: 'ネットワークの範囲を確かめられません',
   subnet_mismatch: '自宅のネットワークの範囲と違います',
   ssid_mismatch: '自宅の Wi-Fi と違います',
-  tailscale_unavailable: '中枢で Tailscale の状態を確かめられません',
+  tailscale_unavailable: '本体で Tailscale の状態を確かめられません',
   tailscale_peer_not_found: 'Tailscale でこの端末が見つかりません',
   tailscale_derp: 'Tailscale が中継（DERP）でつながっています',
   tailscale_peer_relay: 'Tailscale が他の端末の中継でつながっています',
@@ -299,18 +299,18 @@ export function pairingFailureCopy(
       return {
         severity: 'warning',
         step: failure === 'unreachable' ? 'code' : 'address',
-        title: '中枢に接続できませんでした',
+        title: '本体に接続できませんでした',
         subject: context.target,
-        body: `${context.target === null ? '中枢' : ''}に接続できませんでした。宛先とポート、中枢が起動しているか、Tailscale がつながっているかを確かめてください。`,
+        body: `${context.target === null ? '本体' : ''}に接続できませんでした。宛先とポート、本体が起動しているか、Tailscale がつながっているかを確かめてください。`,
         action: '宛先を直す',
       };
     case 'certificate_changed':
       return {
         severity: 'danger',
         step: 'code',
-        title: '中枢の証明書が変わったため、申請を送りませんでした',
+        title: '本体の証明書が変わったため、申請を送りませんでした',
         subject: null,
-        body: '指紋を確かめた後に、中枢の証明書が変わりました。中枢の画面で状態を確かめてから、最初からやり直してください。',
+        body: '指紋を確かめた後に、本体の証明書が変わりました。本体の画面で状態を確かめてから、最初からやり直してください。',
         action: RESTART,
       };
     case 'pairing_failed':
@@ -319,7 +319,7 @@ export function pairingFailureCopy(
         step: 'code',
         title: 'コードを受け付けませんでした',
         subject: null,
-        body: 'コードが違うか、5\u00a0分の期限が切れたか、5\u00a0回の上限に達しました。中枢の画面で新しいコードを出してから、最初からやり直してください。',
+        body: 'コードが違うか、5\u00a0分の期限が切れたか、5\u00a0回の上限に達しました。本体の画面で新しいコードを出してから、最初からやり直してください。',
         action: RESTART,
       };
     case 'outside_home_network':
@@ -346,7 +346,7 @@ export function pairingFailureCopy(
         step: 'waiting',
         title: '申請の期限が切れました',
         subject: null,
-        body: '申請から 5\u00a0分以内に中枢で承認されませんでした。中枢の画面で新しいコードを出してから、最初からやり直してください。',
+        body: '申請から 5\u00a0分以内に本体で承認されませんでした。本体の画面で新しいコードを出してから、最初からやり直してください。',
         action: RESTART,
       };
     case 'pickup_refused':
@@ -355,7 +355,7 @@ export function pairingFailureCopy(
         step: 'waiting',
         title: '申請が受け付けられませんでした',
         subject: null,
-        body: '中枢で拒否されたか、期限が切れたか、すでに受け取り済みです。最初からやり直してください。',
+        body: '本体で拒否されたか、期限が切れたか、すでに受け取り済みです。最初からやり直してください。',
         action: RESTART,
       };
     case 'pickup_unknown':
@@ -364,7 +364,7 @@ export function pairingFailureCopy(
         step: 'waiting',
         title: '登録が済んだか確かめられませんでした',
         subject: null,
-        body: `自動ではやり直しません。中枢の画面の「登録済みの端末」に${name}があれば失効してから、もう一度登録してください。`,
+        body: `自動ではやり直しません。本体の画面の「登録済みの端末」に${name}があれば失効してから、もう一度登録してください。`,
         action: '確かめたので、もう一度登録する',
       };
     case 'secure_storage_unavailable':
@@ -382,16 +382,16 @@ export function pairingFailureCopy(
         step: 'waiting',
         title: '登録の情報を保存できませんでした',
         subject: null,
-        body: `中枢の画面の「登録済みの端末」に${name}があれば失効してから、もう一度登録してください。`,
+        body: `本体の画面の「登録済みの端末」に${name}があれば失効してから、もう一度登録してください。`,
         action: '確かめたので、もう一度登録する',
       };
     case 'protocol_error':
       return {
         severity: 'warning',
         step: 'address',
-        title: '中枢の応答を読めませんでした',
+        title: '本体の応答を読めませんでした',
         subject: null,
-        body: '中枢とこの端末の版を確かめてから、最初からやり直してください。',
+        body: '本体とこの端末の版を確かめてから、最初からやり直してください。',
         action: RESTART,
       };
   }
@@ -420,7 +420,7 @@ export const PRIVATE_CONFIRMATION_LABELS = {
   decline: '断る',
   sending: '送っています…',
   held: '結果を確かめています。一覧が更新されるまで操作できません。',
-  stopped: '入出力が止まっている間は承認できません（断ることはできます）。',
+  stopped: '声と入力が止まっている間は承認できません（断ることはできます）。',
   recorded: '承認しました。最小の記録だけを残して実行します。',
   recordFailed:
     '承認しましたが、記録を残せなかったため変更はしていません。必要なら、もう一度頼んでください。',

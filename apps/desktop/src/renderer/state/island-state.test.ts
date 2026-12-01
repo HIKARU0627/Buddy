@@ -139,6 +139,47 @@ test('the small island always has the io line and the hub line, and stop only wh
   }
 });
 
+// ADR 0213 の決定 1: 普段と違う状態は島の小さい形に札で必ず出し、確かめた時刻は文言に入れずツールチップへ。
+test('the small island carries the unusual marks and keeps stop; the confirmed time goes to the tooltip', () => {
+  const usual = view(
+    shown('none', {
+      hub_connection: 'connected',
+      hub_last_confirmed_at: new Date(NOW - 30_000).toISOString(),
+      storage_mode: 'normal',
+      budget_held: false,
+      safety_stopped: false,
+    }),
+    null,
+  );
+  assert.equal(usual.kind, 'shown');
+  if (usual.kind !== 'shown') return;
+  assert.deepEqual(usual.marks, []);
+  assert.deepEqual(usual.hub, { tone: 'success', mark: 'dot', text: '接続中' });
+  assert.match(String(usual.hubDetail), /^\d\d:\d\d:\d\d に確認$/u);
+  const unusual = view(
+    shown('none', {
+      hub_connection: 'connected',
+      storage_mode: 'private',
+      budget_held: true,
+      safety_stopped: true,
+    }),
+    null,
+  );
+  assert.equal(unusual.kind, 'shown');
+  if (unusual.kind !== 'shown') return;
+  assert.deepEqual(
+    unusual.marks.map((mark) => mark.key),
+    ['safety', 'budget', 'private'],
+  );
+  // 札があっても停止は押せる（1 回で効く。U396）。
+  assert.equal(unusual.stop, true);
+  // ロック中は札も出さない（内容を隠す）。
+  assert.equal(
+    view({ visibility: 'hidden', lock_state: 'locked' }, null).kind,
+    'hidden',
+  );
+});
+
 test('a new attention count opens the island with the count read politely for 8 seconds', () => {
   const s = signals({
     attentionCount: 2,

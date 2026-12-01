@@ -195,7 +195,7 @@ test('the manual settlement row has the id and amount fields with the manual: pr
     '2030-09',
     '最大負担',
     'XTS 40.00',
-    '照合 ID',
+    '確かめる番号',
     '実費（XTS）',
   ])
     assert(text.includes(expected), expected);

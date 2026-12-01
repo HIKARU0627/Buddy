@@ -85,7 +85,7 @@ export const WORK_LABELS = {
   impact: '影響',
   approve: '承認する',
   approveNote:
-    '「承認する」を押すと、確認のダイアログが開きます。そこで「承認する」を選ぶと、中枢へ送ります。',
+    '「承認する」を押すと、確認のダイアログが開きます。そこで「承認する」を選ぶと、本体へ送ります。',
   approving: '確認のダイアログで、承認するか選んでください…',
   notApprovable:
     '口座か対象のメールを確認できないため、承認できません。接続を確かめて、少し待ってから、もう一度「内容を確認」を押してください。',
@@ -97,7 +97,7 @@ export const WORK_LABELS = {
   noOperations: '操作はまだありません。',
   openPreview: '内容を確認',
   cancel: '取り消す',
-  reconcile: '照合',
+  reconcile: '結果を確かめる',
   retry: '再試行',
   check: '状態を確かめる',
   busy: '送っています…',
@@ -106,9 +106,9 @@ export const WORK_LABELS = {
   beforeColumn: '変更前',
   afterColumn: '変更後',
   stopped:
-    '入出力が止まっているため、発言と承認はできません。上の「再開」を押すと、また使えます。',
+    '声と入力が止まっているため、発言と承認はできません。上の「再開」を押すと、また使えます。',
   disconnected:
-    '中枢に接続していないため、発言と承認はできません。接続が戻ると、また使えます。',
+    '本体に接続していないため、発言と承認はできません。接続が戻ると、また使えます。',
 } as const;
 
 export function hiddenFinishedNote(count: number): string {
@@ -287,7 +287,7 @@ function Conversation({
           >
             <Label>{WORK_LABELS.inputLabel}</Label>
             <TextArea
-              variant="secondary"
+              variant="primary"
               rows={2}
               onKeyDown={(event) => {
                 if (

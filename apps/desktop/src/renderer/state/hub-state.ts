@@ -112,17 +112,17 @@ export function operationFailureText(
       : `「${operation.name}」の${operation.verb}`;
   switch (reason) {
     case 'not_connected':
-      return `中枢に${target}を送れませんでした。中枢との接続が戻ってから、もう一度押してください。自動では送り直しません。`;
+      return `本体に${target}を送れませんでした。本体との接続が戻ってから、もう一度押してください。自動では送り直しません。`;
     case 'outcome_unknown':
       // ペアリングの開始は一覧に出ないので、コードを出し直してもらう（前のコードは使えなくなっているかもしれない。
       // PR #79 のコードレビュー Low-5）。
       if (operation.channel === 'desktop.pairing_open')
-        return `中枢に${target}が届いたか確かめられませんでした。自動では送り直しません。前のコードは使えなくなっている可能性があります。もう一度コードを出してください。`;
-      return `中枢に${target}が届いたか確かめられませんでした。自動では送り直しません。「一覧を更新」を押して、結果を確かめてください。`;
+        return `本体に${target}が届いたか確かめられませんでした。自動では送り直しません。前のコードは使えなくなっている可能性があります。もう一度コードを出してください。`;
+      return `本体に${target}が届いたか確かめられませんでした。自動では送り直しません。「一覧を更新」を押して、結果を確かめてください。`;
     case 'entry_not_found':
       return `一覧が古いため、${target}ができませんでした。「一覧を更新」を押してから、もう一度操作してください。`;
     case 'core_rejected':
-      return `中枢が${target}を受け付けませんでした（期限切れ・決め済みなど）。「一覧を更新」を押して確かめてください。`;
+      return `本体が${target}を受け付けませんでした（期限切れ・決め済みなど）。「一覧を更新」を押して確かめてください。`;
     default:
       return `この操作（${target}）ができませんでした。${REJECT_MESSAGES[reason]}`;
   }
@@ -137,11 +137,11 @@ export function operationSuccessText(
   if (name === null) return null;
   switch (operation.verb) {
     case '承認':
-      return `中枢で${name}を承認しました（${clockOf(new Date(now).toISOString(), now)}）。「登録済みの端末」に出ています。`;
+      return `本体で${name}を承認しました（${clockOf(new Date(now).toISOString(), now)}）。「登録済みの端末」に出ています。`;
     case '拒否':
-      return `中枢で${name}の申請を拒否しました。`;
+      return `本体で${name}の申請を拒否しました。`;
     case '失効':
-      return `中枢で${name}を失効しました。`;
+      return `本体で${name}を失効しました。`;
     default:
       return null;
   }
@@ -291,7 +291,7 @@ export function applyHubResponse(
         pane: paneOf(sent),
         place: { kind: 'section' },
         tone: 'success',
-        text: `中枢で${name === null ? '' : `「${name}」を`}${verb}しました。一覧を更新できなかったため、「一覧を更新」を押して確かめてください。`,
+        text: `本体で${name === null ? '' : `「${name}」を`}${verb}しました。一覧を更新できなかったため、「一覧を更新」を押して確かめてください。`,
       },
     };
   }

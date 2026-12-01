@@ -146,7 +146,7 @@ test('the candidate text and the input use no-break spaces and stay an uncategor
   );
   assert.equal(
     receiptStateText('unavailable'),
-    'この中枢には写真の読み取りの口がないため、レシートの写真からは読めません。',
+    'この本体には写真の読み取りの口がないため、レシートの写真からは読めません。',
   );
 });
 
@@ -181,7 +181,7 @@ test('messages say why nothing was sent or why it is not a candidate', () => {
   // 中枢が送る前に止めた: 送っておらず費用もかかっていないと伝える（結果不明の文と分ける）。
   assert.equal(
     message('not_sent'),
-    '中枢が外部へ送る前に止めたため、写真は送っておらず、費用もかかっていません。少し待ってから、もう一度写真を選んでください。',
+    '本体が外部へ送る前に止めたため、写真は送っておらず、費用もかかっていません。少し待ってから、もう一度写真を選んでください。',
   );
   assert.equal(
     message('image_rejected', ['image_aspect_ratio_too_large']),

@@ -34,9 +34,9 @@ import type { StatusLine } from '../../tones.js';
 export const PANEL_LABELS = {
   region: '状態のパネル',
   stop: '■ 停止',
-  stopName: 'この端末の入出力を停止',
+  stopName: 'この端末の声と入力を停止',
   resume: '再開',
-  resumeName: 'この端末で入出力を再開',
+  resumeName: 'この端末で声と入力を再開',
   close: '状態のパネルをしまう',
   hidden: '隠しています',
 } as const;
@@ -78,7 +78,7 @@ function ItemTile({ item }: { readonly item: StatusItem }) {
         aria-label={`${item.label}: ${item.line.text}`}
         data-item={item.key}
         data-shape={item.shape}
-        className={`flex h-14 flex-col items-center justify-center gap-1 rounded-box outline-none focus-visible:ring-2 focus-visible:ring-accent ${shapeClass}`}
+        className={`flex h-[4.5rem] flex-col items-center justify-center gap-1 rounded-box outline-none focus-visible:ring-2 focus-visible:ring-accent ${shapeClass}`}
       >
         <StatusItemIcon
           item={item.key}
@@ -92,6 +92,13 @@ function ItemTile({ item }: { readonly item: StatusItem }) {
         />
         <span aria-hidden="true" className="flex h-4 items-center text-sm">
           {mark}
+        </span>
+        {/* 記号だけでは何のタイルか分からないので、短い名前を添える（ADR 0213。UI 監査の L1）。 */}
+        <span
+          aria-hidden="true"
+          className="max-w-full truncate px-1 text-[11px] leading-3 text-muted"
+        >
+          {item.label}
         </span>
       </Tooltip.Trigger>
       <Tooltip.Content placement="bottom">
@@ -112,7 +119,7 @@ function HiddenTile({ itemKey }: { readonly itemKey: StatusItem['key'] }) {
       aria-label={`${STATUS_ITEM_LABELS[itemKey]}: ${PANEL_LABELS.hidden}`}
       data-item={itemKey}
       data-shape="hidden"
-      className="flex h-14 rounded-box bg-default"
+      className="flex h-[4.5rem] rounded-box bg-default"
     />
   );
 }

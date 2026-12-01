@@ -101,3 +101,8 @@
 - `apps/desktop/src/main/storage-mode-link.test.ts`（2 件を足した。製品の Core と main の部品、端末 2 台）: A が記録しないへ入ると B は何も押さずに知らせで読み直して記録しないと表示し、B が終えると A が通常と表示する（読み取り以外は送らない）。A へ知らせを渡さない間に B が終えると A は記録しないのまま、A がその後に送った発言は流れの経路で記録され、応答に印が付き、表示がすぐ通常になって読み直す。一致している間の発言には印を付けない。キャンバス表示の端末でも同じく印が付く。
 - 画面: `state/storage-mode-state.test.ts`（1 件。1 文・入力欄を空にする・従来の窓の入力欄の下の warning）、`components/StorageMode.dom.test.tsx`（1 件。入力バーの warning の Alert）。
 - 契約の fixture: `api-cases.json` の購読（正しい形 1 件・拒否 3 件）、`schema-cases.json`（4 件）。
+
+## 追記（2026-12-01）: 切り替えの置き場所を改める（ADR 0213 の決定 4）
+
+- 本人の決定（2026-12-01）で、会話の欄の入力欄の上の 3 択（この ADR の暫定の置き場所）をやめ、入力欄の横の小さなメニューにする。記録しない会話の間は、入力欄の枠の色と札、上の島の札で常に分かるようにする。切り替えは本人の画面操作だけのまま。
+- 1 段目では部品（`StorageModeMenu`・`PrivateInputMark`・`PRIVATE_INPUT_FRAME_CLASS`。`components/StorageMode.tsx`）と約束だけを作った。会話の欄の置き換えは 2 段目（U873）。島の札（`PrivateModeMark`）は、普段と違う状態の札の 1 つとして島に出す。

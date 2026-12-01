@@ -126,18 +126,18 @@ test('an unregistered device starts at step 1 with the address and the stop butt
   const html = render(base);
   assert.match(
     html,
-    /<h2 id="pairing-heading"[^>]*>この端末を中枢に登録する<\/h2>/u,
+    /<h2 id="pairing-heading"[^>]*>この端末を本体に登録する<\/h2>/u,
   );
   assert.match(html, /<section aria-labelledby="pairing-heading">/u);
   assert.match(html, /手順 1 \/ 4<span[^>]*>宛先の入力/u);
-  assert.match(html, /中枢の宛先/u);
+  assert.match(html, /本体の宛先/u);
   assert.match(html, /https:\/\/ やパスは付けず、宛先だけを入れます。/u);
-  assert.match(html, /■ 入出力を停止/u);
+  assert.match(html, />■ 停止</u);
   // 押せないボタンは置かない（押したときに理由を欄の下に出す）。
-  assert.match(html, /<button[^>]*>中枢の証明書を受け取る<\/button>/u);
+  assert.match(html, /<button[^>]*>本体の証明書を受け取る<\/button>/u);
   assert.doesNotMatch(
     html,
-    /<button[^>]*disabled[^>]*>中枢の証明書を受け取る/u,
+    /<button[^>]*disabled[^>]*>本体の証明書を受け取る/u,
   );
   assert.equal(inputValue(html, 'ポート'), '47443');
 });
@@ -146,7 +146,7 @@ test('the address form is filled from the last typed target or the hub target', 
   const typed = render(base, {
     lastTarget: { host: '100.64.0.20', port: 47999 },
   });
-  assert.equal(inputValue(typed, '中枢の宛先'), '100.64.0.20');
+  assert.equal(inputValue(typed, '本体の宛先'), '100.64.0.20');
   assert.equal(inputValue(typed, 'ポート'), '47999');
   const rereg = render({
     ...base,
@@ -155,7 +155,7 @@ test('the address form is filled from the last typed target or the hub target', 
     link_reason: 'certificate_mismatch',
     hub_target: { host: '100.64.0.30', port: 47443 },
   });
-  assert.equal(inputValue(rereg, '中枢の宛先'), '100.64.0.30');
+  assert.equal(inputValue(rereg, '本体の宛先'), '100.64.0.30');
 });
 
 test('the fingerprint is a fixed 4 by 4 grid with the last group masked, and the last four digits are asked for', () => {
@@ -163,7 +163,7 @@ test('the fingerprint is a fixed 4 by 4 grid with the last group masked, and the
   assert.match(html, /手順 2 \/ 4<span[^>]*>指紋の確認/u);
   assert.match(
     html,
-    /<p id="pairing-fingerprint"[^>]*>中枢の証明書の指紋（SHA-256・64\u00a0桁）<\/p>/u,
+    /<p id="pairing-fingerprint"[^>]*>本体の証明書の指紋（SHA-256・64\u00a0桁）<\/p>/u,
   );
   const groups = [
     ...html.matchAll(
@@ -197,17 +197,17 @@ test('the fingerprint is a fixed 4 by 4 grid with the last group masked, and the
   assert.match(html, lastRow);
   assert.match(
     html,
-    /<li aria-label="最後の 4\u00a0桁は伏せています（中枢の画面で読みます）"[^>]*>····<\/li>/u,
+    /<li aria-label="最後の 4\u00a0桁は伏せています（本体の画面で読みます）"[^>]*>····<\/li>/u,
   );
   assert.match(
     html,
-    /最後の 4\u00a0桁はこの画面では伏せています。中枢の画面から読んで入力してください。/u,
+    /最後の 4\u00a0桁はこの画面では伏せています。本体の画面から読んで入力してください。/u,
   );
   assert.doesNotMatch(html, /64\u00a0桁すべてが同じ/u);
   // 入力は 4 桁の InputOTP（16 進）。
   assert.match(
     html,
-    /<label[^>]*id="pairing-tail-label"[^>]*>中枢の画面の指紋の最後の 4\u00a0桁<\/label>/u,
+    /<label[^>]*id="pairing-tail-label"[^>]*>本体の画面の指紋の最後の 4\u00a0桁<\/label>/u,
   );
   assert.match(html, /aria-labelledby="pairing-tail-label"/u);
   assert.match(html, /maxLength="4"|maxlength="4"/u);
@@ -231,7 +231,7 @@ test('a tail rejected by main is a warning with a symbol above the buttons, sayi
   // 記号付きの warning の Alert（text-sm）を、ボタンより上に出す（R1-M3）。
   assert.match(
     html,
-    /alert--warning[^>]*role="alert".*alert__indicator.*text-sm[^"]*" data-slot="alert-description">入力した 4\u00a0桁が、この端末が受け取った中枢の証明書と合いません。申請はまだ送っていません。打ち間違いでなければ、別の機器につながっているおそれがあります。.*最後の 4\u00a0桁を確かめて次へ/su,
+    /alert--warning[^>]*role="alert".*alert__indicator.*text-sm[^"]*" data-slot="alert-description">入力した 4\u00a0桁が、この端末が受け取った本体の証明書と合いません。申請はまだ送っていません。打ち間違いでなければ、別の機器につながっているおそれがあります。.*最後の 4\u00a0桁を確かめて次へ/su,
   );
   // 合わなかったときも、最後の組は伏せたまま。
   assert.doesNotMatch(html, /cdef<\/li><\/ol>/u);
@@ -241,7 +241,7 @@ test('step 1 and 2 say what to do on the hub screen first; the one-time fields a
   const address = render(base);
   assert.match(
     address,
-    /先に中枢の画面の「端末の登録」で「ペアリングを始める（コードを出す）」を押してください。宛先・指紋・コードはそこに出ます。/u,
+    /先に本体の画面の「端末の登録」で「ペアリングを始める（コードを出す）」を押してください。宛先・指紋・コードはそこに出ます。/u,
   );
   const fingerprint = render({
     ...base,
@@ -249,7 +249,7 @@ test('step 1 and 2 say what to do on the hub screen first; the one-time fields a
   });
   assert.match(
     fingerprint,
-    /中枢の画面の「新しい端末を登録する」に出ている指紋と、1\u00a0行ずつ見比べてください/u,
+    /本体の画面の「新しい端末を登録する」に出ている指紋と、1\u00a0行ずつ見比べてください/u,
   );
   // InputOTP の欄にも必須の印（読み上げは「必須」）を付ける（R2 の低 1）。
   assert.match(
@@ -313,9 +313,9 @@ test('waiting shows the claim check and the deadline with time left', () => {
   assert.match(html, /手順 4 \/ 4<span[^>]*>承認待ち/u);
   assert.match(
     html,
-    /role="status"[^>]*>(<[^>]+>)*中枢での承認を待っています…/u,
+    /role="status"[^>]*>(<[^>]+>)*本体での承認を待っています…/u,
   );
-  assert.match(html, /中枢の画面で「合成の端末」の申請を承認してください。/u);
+  assert.match(html, /本体の画面で「合成の端末」の申請を承認してください。/u);
   assert.match(html, /cafe 5aa9/u);
   assert.match(html, /10:05 まで（残り 5\u00a0分）/u);
   const sent: DesktopIpcRequest[] = [];
@@ -364,7 +364,7 @@ test('a failure gives what happened and what to do, with one action', () => {
     ...base,
     pairing: pairingAt('failed', { failure: 'certificate_changed' }),
   });
-  assert.match(changed, /中枢の証明書が変わったため、申請を送りませんでした/u);
+  assert.match(changed, /本体の証明書が変わったため、申請を送りませんでした/u);
   // 証明書が変わったときだけ danger、ほかの失敗は warning。記号（⚠）を付ける。
   assert.match(changed, /alert--danger/u);
   assert.match(changed, /alert__indicator/u);
@@ -383,7 +383,7 @@ test('a failure gives what happened and what to do, with one action', () => {
     registration: 'secure_storage_unavailable',
   });
   assert.match(storage, /この端末では登録できません/u);
-  assert.doesNotMatch(storage, /中枢の証明書を受け取る/u);
+  assert.doesNotMatch(storage, /本体の証明書を受け取る/u);
 });
 
 test('reregistration explains why first; a changed certificate is a danger alert', () => {
@@ -393,22 +393,22 @@ test('reregistration explains why first; a changed certificate is a danger alert
     link_reason: 'certificate_mismatch',
   });
   assert.equal(mismatch.status, 'danger');
-  assert.equal(mismatch.title, '中枢の証明書が、登録したときと変わりました');
-  assert.match(mismatch.body, /新しい指紋を中枢の画面と必ず比べてください。/u);
+  assert.equal(mismatch.title, '本体の証明書が、登録したときと変わりました');
+  assert.match(mismatch.body, /新しい指紋を本体の画面と必ず比べてください。/u);
   const revoked = reregistrationCopy({
     ...base,
     registration: 'reregistration_required',
     link_reason: 'device_revoked',
   });
   assert.equal(revoked.status, 'warning');
-  assert.equal(revoked.title, 'この端末は中枢で失効しました');
+  assert.equal(revoked.title, 'この端末は本体で失効しました');
   const html = render({
     ...base,
     registration: 'reregistration_required',
     link: 'reregistration_required',
     link_reason: 'device_revoked',
   });
-  assert.match(html, /この端末は中枢で失効しました.*この端末を中枢に登録する/u);
+  assert.match(html, /この端末は本体で失効しました.*この端末を本体に登録する/u);
   assert.match(html, /alert__indicator/u);
   // 登録し直している途中は 1 行に縮め、失敗したときは上の警告を出さない（失敗の Alert だけ）。
   const progressing = render({
@@ -420,7 +420,7 @@ test('reregistration explains why first; a changed certificate is a danger alert
   });
   assert.match(
     progressing,
-    /中枢の証明書が変わったため、登録し直しています。/u,
+    /本体の証明書が変わったため、登録し直しています。/u,
   );
   assert.doesNotMatch(progressing, /覚えがなければ/u);
   const failedAgain = render({
@@ -432,12 +432,12 @@ test('reregistration explains why first; a changed certificate is a danger alert
   });
   assert.doesNotMatch(
     failedAgain,
-    /中枢の証明書が、登録したときと変わりました/u,
+    /本体の証明書が、登録したときと変わりました/u,
   );
   // 失敗の画面でも、なぜ登録し直しているかを 1 行で残す（R1-L8）。上端の帯は「再登録が必要」（R1-L9）。
   assert.match(
     failedAgain,
-    /中枢の証明書が変わったため、登録し直しています。/u,
+    /本体の証明書が変わったため、登録し直しています。/u,
   );
   assert.match(failedAgain, /この端末（再登録が必要）/u);
   assert.match(failedAgain, /申請の期限が切れました/u);
@@ -484,13 +484,13 @@ test('the connection section shows reason, home check and operations without sec
       <ConnectionSection connection={connected} />
     </AppProviders>,
   );
-  assert.match(html, /<h2[^>]*>中枢との接続<\/h2>/u);
+  assert.match(html, /<h2[^>]*>本体との接続<\/h2>/u);
   assert.match(
     html,
     /text-success-soft-foreground">●<\/span><span>自宅のネットワークです<\/span>/u,
   );
   // 操作の一覧は会話の画面の処理状況に出す（B04-05）。接続の欄には出さず、参照・版も出さない。
-  assert.doesNotMatch(html, /結果不明|中枢で進んでいる操作/u);
+  assert.doesNotMatch(html, /結果不明|本体で進んでいる操作/u);
   assert.doesNotMatch(html, /00000000-0000-4000-8000-000000000501/u);
   assert.doesNotMatch(html, /版 4|内容版/u);
   const outside = renderToStaticMarkup(
@@ -519,7 +519,7 @@ test('the connection section shows reason, home check and operations without sec
     outside,
     /text-warning-soft-foreground">○<\/span><span>自宅のネットワークではありません/u,
   );
-  assert.doesNotMatch(outside, /中枢の操作/u);
+  assert.doesNotMatch(outside, /本体の操作/u);
   const exempt = renderToStaticMarkup(
     <AppProviders>
       <ConnectionSection
@@ -535,7 +535,7 @@ test('the connection section shows reason, home check and operations without sec
       />
     </AppProviders>,
   );
-  assert.match(exempt, /中枢と同じマシンのため、判定は不要です/u);
+  assert.match(exempt, /本体と同じマシンのため、判定は不要です/u);
 });
 
 test('input helpers accept only well-formed values', () => {
@@ -609,7 +609,7 @@ test('a hub address main does not allow is shown under the address field', () =>
   });
   assert.match(
     html,
-    /中枢の宛先.*data-invalid="true".*Tailscale のアドレス（100\.x\.x\.x）か、〜\.ts\.net の名前を入れてください。/su,
+    /本体の宛先.*data-invalid="true".*Tailscale のアドレス（100\.x\.x\.x）か、〜\.ts\.net の名前を入れてください。/su,
   );
   assert.doesNotMatch(html, /role="alert"/u);
 });

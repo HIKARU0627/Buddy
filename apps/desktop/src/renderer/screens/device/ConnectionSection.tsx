@@ -1,8 +1,10 @@
-// 中枢との接続の欄（ADR 0024・0025）。接続の状態と最終確認は状態帯に出すので、ここは理由・自宅の判定を出す
+// 中枢との接続の欄（ADR 0024・0025）。接続の状態は状態帯に出すので、ここは最後に確かめた時刻（ADR 0213。島では
+// ツールチップだけ）・理由・自宅の判定を出す
 // （同じ情報を 2 か所に出さない）。中枢で進んでいる操作は、会話の画面の処理状況に出す（B04-05、ADR 0031）。理由は状態の言い換えになるときは出さない。
 import type { DesktopConnectionView } from '@buddy/contracts';
 import type { ReactNode } from 'react';
 import { Section } from '../../components/Section.js';
+import { clockOf } from '../../format.js';
 import { StatusText } from '../../components/StatusText.js';
 import type { StatusLine } from '../../tones.js';
 import { HOME_REASON_LABELS, LINK_REASON_LABELS } from '../../labels.js';
@@ -25,7 +27,7 @@ export function homeLine(connection: ShownConnection): StatusLine | null {
     return {
       tone: 'neutral',
       mark: 'none',
-      text: '中枢と同じマシンのため、判定は不要です',
+      text: '本体と同じマシンのため、判定は不要です',
     };
   if (home.allowed)
     return { tone: 'success', mark: 'dot', text: '自宅のネットワークです' };
@@ -41,13 +43,30 @@ export function homeLine(connection: ShownConnection): StatusLine | null {
 
 export function ConnectionSection({
   connection,
-  title = '中枢との接続',
+  title = '本体との接続',
+  now = null,
+  level = 2,
 }: {
   readonly connection: ShownConnection;
-  // 欄の見出し（中枢の画面のタブでは「このマシンと中枢の接続」）。
+  // 欄の見出し（中枢の画面では「このマシンと中枢の接続」）。
   readonly title?: string;
+  // 画面の時計。渡すと、最後に確かめた時刻を出す（島はその時刻をツールチップにだけ出す。ADR 0213）。
+  readonly now?: number | null;
+  // 見出しの段（設定のページでは 3）。
+  readonly level?: 2 | 3;
 }) {
   const rows: [string, ReactNode][] = [];
+  if (
+    now !== null &&
+    connection.link === 'connected' &&
+    connection.last_confirmed_at !== null
+  )
+    rows.push([
+      '最後に確かめた時刻',
+      <span className="tabular-nums">
+        {clockOf(connection.last_confirmed_at, now)}
+      </span>,
+    ]);
   const reason = connection.link_reason;
   if (
     reason !== null &&
@@ -58,7 +77,7 @@ export function ConnectionSection({
   const home = homeLine(connection);
   if (home !== null) rows.push(['自宅の判定', <StatusText line={home} />]);
   return (
-    <Section id="connection-heading" title={title}>
+    <Section id="connection-heading" title={title} level={level}>
       {rows.length === 0 ? null : (
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm leading-6">
           {rows.map(([label, value]) => (

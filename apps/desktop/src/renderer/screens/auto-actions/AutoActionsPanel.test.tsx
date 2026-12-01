@@ -89,9 +89,12 @@ const panel = (state: Partial<AutoActionViewState>) =>
 
 // 文字だけ（タグを除く）。
 const text = (html: string) => html.replace(/<[^>]+>/gu, ' ');
+// 文字のないボタン（アイコンボタン）は読み上げの名前（aria-label）で数える。
 const buttons = (html: string) =>
-  [...html.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/gu)].map((match) =>
-    text(match[1] ?? '').trim(),
+  [...html.matchAll(/<button([^>]*)>([\s\S]*?)<\/button>/gu)].map(
+    (match) =>
+      text(match[2] ?? '').trim() ||
+      (/aria-label="([^"]*)"/u.exec(match[1] ?? '')?.[1] ?? ''),
   );
 
 test('nothing read yet says so and never says there is nothing or that it is running', () => {
@@ -105,8 +108,9 @@ test('nothing read yet says so and never says there is nothing or that it is run
 
 test('a loaded empty list says there is nothing and that auto execution is running', () => {
   const html = text(panel({ view: view([]), seq: 2 }));
-  assert.match(html, /取得できています/u);
-  assert.match(html, /最終取得 5\u00a0分前/u);
+  // 取得できているときは、見出しの右に経過と読み直すボタンだけ（ADR 0213。警告の行を出さない）。
+  assert.match(html, /5\u00a0分前に取得/u);
+  assert.doesNotMatch(html, /取得できています|最新の取得に失敗/u);
   assert.match(html, /自動実行は動いています。/u);
   assert.match(html, /自動で行った操作はありません。/u);
 });

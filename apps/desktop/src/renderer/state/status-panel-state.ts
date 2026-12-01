@@ -51,8 +51,8 @@ export const STATUS_ITEM_KEYS: readonly StatusItemKey[] = [
 ];
 
 export const STATUS_ITEM_LABELS: Readonly<Record<StatusItemKey, string>> = {
-  io: '入出力',
-  hub: '中枢',
+  io: '声と入力',
+  hub: '本体',
   last_confirmed: '最終確認',
   display_target: '表示先',
   voice: '音声',
@@ -127,7 +127,6 @@ export function statusItems(
     shownConnection === null
       ? null
       : { ...shownConnection, last_confirmed_at: null },
-    now,
   );
   const confirmedAt =
     shownConnection?.last_confirmed_at ?? status.hub_last_confirmed_at;

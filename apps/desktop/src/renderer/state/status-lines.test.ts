@@ -5,10 +5,11 @@ import type { DesktopConnectionView } from '@buddy/contracts';
 import { hubScreenMode, nextHubSeen } from './connection-state.js';
 import type { ShownStatus } from './desktop-state.js';
 import {
-  detailItems,
+  hubDetail,
   hubLine,
   ioLine,
   stopReasonText,
+  unusualMarks,
 } from './status-lines.js';
 
 const NOW = new Date(2026, 9, 21, 10, 0, 0).getTime();
@@ -72,69 +73,97 @@ test('the io line: accepting is success, own stop is neutral, guest and global n
   });
 });
 
-test('the hub line follows the registration first, then the link', () => {
+test('the hub line follows the registration first, then the link, without times (ADR 0213)', () => {
   const s = status();
+  assert.deepEqual(hubLine(s, connection({ registration: 'unregistered' })), {
+    tone: 'neutral',
+    mark: 'none',
+    text: '未登録',
+  });
   assert.deepEqual(
-    hubLine(s, connection({ registration: 'unregistered' }), NOW),
-    {
-      tone: 'neutral',
-      mark: 'none',
-      text: '未登録',
-    },
-  );
-  assert.deepEqual(
-    hubLine(s, connection({ registration: 'reregistration_required' }), NOW),
+    hubLine(s, connection({ registration: 'reregistration_required' })),
     { tone: 'warning', mark: 'warning', text: '再登録が必要です' },
   );
   assert.deepEqual(
-    hubLine(s, connection({ registration: 'secure_storage_unavailable' }), NOW),
+    hubLine(s, connection({ registration: 'secure_storage_unavailable' })),
     { tone: 'danger', mark: 'warning', text: '登録できません' },
   );
+  // 確かめた時刻は島の文言に入れない（ツールチップの hubDetail）。
   assert.deepEqual(
-    hubLine(s, connection({ last_confirmed_at: at(9, 59, 30) }), NOW),
-    { tone: 'success', mark: 'dot', text: '接続中（09:59:30 確認）' },
+    hubLine(s, connection({ last_confirmed_at: at(9, 59, 30) })),
+    { tone: 'success', mark: 'dot', text: '接続中' },
   );
-  assert.deepEqual(hubLine(s, connection({ link: 'connecting' }), NOW), {
+  assert.deepEqual(hubLine(s, connection({ link: 'connecting' })), {
     tone: 'neutral',
     mark: 'spinner',
     text: '接続しています',
   });
   assert.deepEqual(
-    hubLine(
-      s,
-      connection({ link: 'waiting_retry', retry_at: at(10, 0, 8) }),
-      NOW,
-    ),
-    {
-      tone: 'warning',
-      mark: 'circle',
-      text: '接続し直しを待っています。次は 10:00:08（8\u00a0秒後）',
-    },
+    hubLine(s, connection({ link: 'waiting_retry', retry_at: at(10, 0, 8) })),
+    { tone: 'warning', mark: 'circle', text: '接続し直しを待っています' },
   );
-  assert.deepEqual(hubLine(s, connection({ link: 'upgrade_required' }), NOW), {
+  assert.deepEqual(hubLine(s, connection({ link: 'upgrade_required' })), {
     tone: 'danger',
     mark: 'warning',
-    text: '中枢の版が違うため使えません',
+    text: '本体の版が違うため使えません',
   });
-  assert.deepEqual(hubLine(s, connection({ link: 'not_connected' }), NOW), {
+  assert.deepEqual(hubLine(s, connection({ link: 'not_connected' })), {
     tone: 'neutral',
     mark: 'none',
     text: '未接続',
   });
 });
 
+test('the hub detail carries the confirmed time or the next retry for the tooltip', () => {
+  const s = status();
+  assert.equal(
+    hubDetail(s, connection({ last_confirmed_at: at(9, 59, 30) }), NOW),
+    '09:59:30 に確認',
+  );
+  assert.equal(hubDetail(s, connection(), NOW), null);
+  assert.equal(
+    hubDetail(
+      s,
+      connection({ link: 'waiting_retry', retry_at: at(10, 0, 8) }),
+      NOW,
+    ),
+    '次は 10:00:08（8 秒後）',
+  );
+  assert.equal(
+    hubDetail(
+      s,
+      connection({
+        registration: 'reregistration_required',
+        last_confirmed_at: at(9, 0, 0),
+      }),
+      NOW,
+    ),
+    null,
+  );
+  assert.equal(
+    hubDetail(
+      status({
+        hub_connection: 'connected',
+        hub_last_confirmed_at: at(9, 0, 0),
+      }),
+      null,
+      NOW,
+    ),
+    '09:00:00 に確認',
+  );
+});
+
 test('without the connection view, the hub line uses the status bar values', () => {
-  assert.deepEqual(hubLine(status(), null, NOW), {
+  assert.deepEqual(hubLine(status(), null), {
     tone: 'neutral',
     mark: 'none',
     text: '未接続',
   });
   assert.deepEqual(
-    hubLine(
-      status({ hub_connection: 'unreachable' }),
-      { visibility: 'hidden', lock_state: 'locked' },
-      NOW,
-    ),
+    hubLine(status({ hub_connection: 'unreachable' }), {
+      visibility: 'hidden',
+      lock_state: 'locked',
+    }),
     { tone: 'warning', mark: 'circle', text: '接続できません' },
   );
   assert.deepEqual(
@@ -144,37 +173,95 @@ test('without the connection view, the hub line uses the status bar values', () 
         hub_last_confirmed_at: at(9, 0, 0),
       }),
       null,
-      NOW,
     ),
-    { tone: 'success', mark: 'dot', text: '接続中（09:00:00 確認）' },
+    { tone: 'success', mark: 'dot', text: '接続中' },
   );
 });
 
-test('the five always-visible items are kept and missing values are dashes', () => {
-  assert.deepEqual(detailItems(status()), [
-    { label: '表示先', value: '—', missing: true },
-    { label: '音声', value: '—', missing: true },
-    { label: '保存モード', value: '—', missing: true },
-    { label: '予算保留', value: '—', missing: true },
-    { label: '安全停止', value: '—', missing: true },
-  ]);
+// 普段どおりの値（ADR 0213 の決定 1）。本体に接続していて、すべてを受け取っている。
+const usual = (extra: Partial<ShownStatus> = {}): ShownStatus =>
+  status({
+    hub_connection: 'connected',
+    hub_last_confirmed_at: at(9, 59, 0),
+    display_target: 'this_device',
+    voice_state: 'waiting_wake_word',
+    storage_mode: 'normal',
+    budget_held: false,
+    safety_stopped: false,
+    ...extra,
+  });
+
+test('usual values make no marks: the five-item row is gone (ADR 0213, U397 revised)', () => {
+  assert.deepEqual(unusualMarks(usual()), []);
+  assert.deepEqual(unusualMarks(usual({ storage_mode: 'extended' })), []);
+  // 音声・表示先を使わない組み立て（従来の窓）では null。札にしない。
   assert.deepEqual(
-    detailItems(
-      status({
-        display_target: 'other_device',
-        voice_state: 'conversation_live',
-        storage_mode: 'extended',
-        budget_held: true,
-        safety_stopped: false,
-      }),
+    unusualMarks(usual({ voice_state: null, display_target: null })),
+    [],
+  );
+  // 本体に接続していないときは、島の接続の行が示す（札を重ねない）。
+  assert.deepEqual(
+    unusualMarks(
+      status({ storage_mode: null, budget_held: null, safety_stopped: null }),
     ),
+    [],
+  );
+});
+
+test('every unusual state is a mark, heaviest first', () => {
+  const marks = unusualMarks(
+    usual({
+      safety_stopped: true,
+      budget_held: true,
+      storage_mode: 'private',
+      voice_state: 'budget_voice_stopped',
+      display_target: 'other_device',
+    }),
+  );
+  assert.deepEqual(
+    marks.map((mark) => [mark.key, mark.line.text, mark.line.tone]),
     [
-      { label: '表示先', value: '他の端末', missing: false },
-      { label: '音声', value: '会話中', missing: false },
-      { label: '保存モード', value: '継続相談（30\u00a0日）', missing: false },
-      { label: '予算保留', value: '保留あり', missing: false },
-      { label: '安全停止', value: 'なし', missing: false },
+      ['safety', '安全停止中', 'danger'],
+      ['budget', '予算で保留中', 'warning'],
+      ['private', '記録しない', 'neutral'],
+      ['voice', '声: 予算の上限で停止中', 'warning'],
+      ['display', '他の端末に表示中', 'neutral'],
     ],
+  );
+  // 札は記号も持つ（色だけに頼らない）。安全停止は ⚠。
+  assert.equal(marks[0]?.line.mark, 'warning');
+  assert.equal(
+    marks[0]?.detail,
+    '自動実行を止めています。気づきのページで理由を確かめ、再開できます。',
+  );
+});
+
+test('values not received while connected are never shown as usual', () => {
+  const marks = unusualMarks(
+    usual({ storage_mode: null, safety_stopped: null }),
+  );
+  assert.deepEqual(
+    marks.map((mark) => [mark.key, mark.line.text, mark.detail]),
+    [
+      [
+        'unknown',
+        '状態を確かめています',
+        '保存モード・安全停止を本体からまだ受け取っていません。',
+      ],
+    ],
+  );
+});
+
+test('voice stops already told by the io line or the private mark are not repeated', () => {
+  assert.deepEqual(
+    unusualMarks(usual({ stop_scope: 'local', voice_state: 'device_stopped' })),
+    [],
+  );
+  assert.deepEqual(
+    unusualMarks(
+      usual({ storage_mode: 'private', voice_state: 'private_voice_off' }),
+    ).map((mark) => mark.key),
+    ['private'],
   );
 });
 
@@ -195,7 +282,7 @@ test('the stop reason names the cause and time, or that the hub must lift it', (
   );
   assert.equal(
     stopReasonText(status({ stop_scope: 'guest' }), null, NOW),
-    '来客モードのため止まっています。解除は中枢で行います。',
+    '来客モードのため止まっています。解除は本体で行います。',
   );
   assert.equal(
     stopReasonText(
@@ -203,7 +290,7 @@ test('the stop reason names the cause and time, or that the hub must lift it', (
       { kind: 'button', at: at(9, 0, 0) },
       NOW,
     ),
-    '全体停止のため止まっています。解除は中枢で行います。',
+    '全体停止のため止まっています。解除は本体で行います。',
   );
 });
 

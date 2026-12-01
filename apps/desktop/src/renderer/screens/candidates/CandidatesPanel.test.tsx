@@ -12,12 +12,15 @@ import type {
   DesktopCandidateView,
 } from '@buddy/contracts';
 import { AppProviders } from '../../app/AppProviders.js';
-import { INITIAL_CANDIDATE_STATE } from '../../state/candidate-state.js';
+import {
+  ALERT_PLACE,
+  INITIAL_CANDIDATE_STATE,
+} from '../../state/candidate-state.js';
 import type {
   CandidateActions,
   CandidateViewState,
 } from '../../state/candidate-state.js';
-import { CandidatesPanel } from './CandidatesPanel.js';
+import { CandidateAlertSetting, CandidatesPanel } from './CandidatesPanel.js';
 
 const id = (n: number) =>
   `00000000-0000-4000-8000-${n.toString(16).padStart(12, '0')}`;
@@ -129,16 +132,28 @@ test('nothing read yet says so and never says there are no candidates', () => {
   assert.doesNotMatch(html, /最終取得/u);
 });
 
-test('the header shows the last fetch in the person zone, the fetch state and the new count', () => {
-  const html = text(panel({ view: view(ENTRIES), seq: 2 }));
+test('the header shows the new count and, when loaded, only the time since the fetch and a refresh button (ADR 0213)', () => {
+  const raw = panel({ view: view(ENTRIES), seq: 2 });
+  const html = text(raw);
   assert.match(html, /気づき（新着 2\u00a0件）/u);
-  assert.match(html, /取得できています/u);
-  assert.match(html, /最終取得 10\/9 12:00/u);
+  // 取得できているときは警告の行を出さず、経過（読み上げは「…に取得」）と読み直すアイコンボタンだけ。
+  assert.match(html, /たった今取得/u);
+  assert.doesNotMatch(html, /取得できています|最新の取得に失敗/u);
+  assert.match(raw, /<button[^>]*aria-label="読み直す"/u);
+  assert.doesNotMatch(raw, /data-fetch-warning/u);
   const stale = text(
-    panel({ view: view(ENTRIES, { fetch: 'stale' }), seq: 2 }),
+    panel({
+      view: view(ENTRIES, {
+        fetch: 'stale',
+        fetched_at: '2030-10-09T02:00:00Z',
+      }),
+      seq: 2,
+    }),
   );
-  assert.match(stale, /最新の取得に失敗しました。前回の内容を表示しています/u);
-  assert.match(stale, /最終取得 10\/9 12:00/u);
+  assert.match(
+    stale,
+    /最新の取得に失敗しました。前回の内容を表示しています（1\u00a0時間前に取得）/u,
+  );
 });
 
 test('rows are grouped under the headings with the deadline, kind, state and notes', () => {
@@ -309,14 +324,26 @@ test('the snooze choices show the times in the person zone', () => {
 });
 
 // OS の通知の入・切（ADR 0196）。読めていない間は選択を置かず「切」と言わない。入・切は選択の状態で示し、版は出さない。
-test('the OS notification choice shows the setting, says what the notification carries and hides while unread', () => {
-  const unread = panel({ view: view(ENTRIES), seq: 2 });
+test('the OS notification choice lives in the settings: it shows the setting, says what the notification carries and hides while unread', () => {
+  const setting = (state: Partial<CandidateViewState>) =>
+    render(
+      <CandidateAlertSetting
+        state={{ ...INITIAL_CANDIDATE_STATE, ...state }}
+        actions={ACTIONS}
+      />,
+    );
+  // 気づきの欄には置かない（設定のページへ移した。ADR 0213）。
+  assert.doesNotMatch(
+    panel({ view: view(ENTRIES), seq: 2 }),
+    /data-candidate-alert/u,
+  );
+  const unread = setting({ view: view(ENTRIES), seq: 2 });
   assert.match(unread, /data-candidate-alert="unavailable"/u);
   assert.match(text(unread), /OS の通知の設定をまだ読めていません/u);
   assert.doesNotMatch(unread, /新しい気づきを OS の通知で知らせる/u);
-  // 一覧を読む前（view が null）は何も出さない。
-  assert.doesNotMatch(panel({}), /data-candidate-alert/u);
-  const off = panel({
+  // 一覧を読む前（view が null）も選択を置かず「切」と言わない。
+  assert.match(setting({}), /data-candidate-alert="unavailable"/u);
+  const off = setting({
     view: view(ENTRIES, {
       alert: {
         ref: '00000000-0000-4000-8000-0000000000a1',
@@ -327,9 +354,12 @@ test('the OS notification choice shows the setting, says what the notification c
   });
   assert.match(off, /data-candidate-alert="off"/u);
   assert.match(text(off), /新しい気づきを OS の通知で知らせる/u);
-  assert.match(text(off), /題・差出人・本文は通知に出しません/u);
+  // 要点の 1 文はいつも、通知に出さないものは「詳しく」の中（ADR 0213）。
+  assert.match(text(off), /新しい気づきの件数だけを音なしで知らせます。/u);
+  assert.match(off, /data-more-text=""/u);
+  assert.match(text(off), /詳しく/u);
   assert.doesNotMatch(off, /00000000-0000-4000-8000-0000000000a1/u);
-  const on = panel({
+  const on = setting({
     view: view(ENTRIES, {
       alert: {
         ref: '00000000-0000-4000-8000-0000000000a1',
@@ -341,6 +371,26 @@ test('the OS notification choice shows the setting, says what the notification c
   });
   assert.match(on, /data-candidate-alert="on"/u);
   assert.match(text(on), /設定を送っています…/u);
+  // 設定の知らせは設定の欄に出し、気づきの欄の頭には出さない。
+  const notice = {
+    tone: 'warning' as const,
+    text: '設定の知らせ',
+    ref: ALERT_PLACE,
+  };
+  const withAlert = view(ENTRIES, {
+    alert: {
+      ref: '00000000-0000-4000-8000-0000000000a1',
+      os_notification: 'off',
+    },
+  });
+  assert.match(
+    text(setting({ view: withAlert, seq: 2, notice })),
+    /設定の知らせ/u,
+  );
+  assert.doesNotMatch(
+    text(panel({ view: view(ENTRIES), seq: 2, notice })),
+    /設定の知らせ/u,
+  );
 });
 
 // 候補に結び付いた自動実行の結果と取り消し（ADR 0199）。基準 NOW は 2030-10-09T03:00:00Z。

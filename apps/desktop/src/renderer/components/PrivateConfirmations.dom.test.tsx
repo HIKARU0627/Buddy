@@ -156,7 +156,7 @@ test('approval is not offered while sending, held, stopped or for an unidentifie
     assert.equal(view.button('decline')?.disabled, false);
     assert.match(
       view.host.textContent ?? '',
-      /入出力が止まっている間は承認できません/u,
+      /声と入力が止まっている間は承認できません/u,
     );
 
     await view.draw(
@@ -292,7 +292,7 @@ test('the store sends one request per press and maps results and refusals to pla
     }),
     {
       tone: 'warning',
-      text: 'この確認は取り下げられたか、内容が変わったため、中枢が受け付けませんでした。変更はしていません。必要なら、もう一度頼んでください。',
+      text: 'この確認は取り下げられたか、内容が変わったため、本体が受け付けませんでした。変更はしていません。必要なら、もう一度頼んでください。',
     },
   );
 });

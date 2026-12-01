@@ -54,15 +54,49 @@ export const CONNECTION_LABELS = {
   categories: '既存のカテゴリ（表示だけ）',
   noCategories: 'カテゴリはありません。',
   rangeProblem:
-    '期間と大きさは上限の範囲で選んでください（メールは 1〜90 日、カレンダーは過去 0〜30 日・先 0〜90 日、添付は 1〜10,000,000 バイト）。',
+    '期間と大きさは上限の範囲で選んでください（メールは 1〜90 日、カレンダーは過去 0〜30 日・先 0〜90 日、添付は 10 MB まで。小数は 6 桁まで）。',
   account: 'アカウント',
   rejection: '使える範囲の制限',
   mailLookback: 'メールを遡る日数（上限 90\u00a0日）',
   calendarPast: 'カレンダーを遡る日数（上限 30\u00a0日）',
   calendarFuture: 'カレンダーの先の日数（上限 90\u00a0日）',
-  attachmentMax: '添付 1\u00a0件の大きさの上限（バイト）',
+  attachmentMax: '添付 1\u00a0件の大きさの上限（MB）',
   days: '日',
 } as const;
+
+// 許可されている権限の日本語の要約（ADR 0213。画面の言い換えだけで、権限の値は変えない）。中枢が求める権限
+// （apps/core の oauth-provider）の名前を、本人が分かる言い方にする。表にない権限は名前のまま出す（推測で言い換えない）。
+const SCOPE_SUMMARIES: Readonly<Record<string, string>> = {
+  openid: 'ログインした本人の確認',
+  email: 'メールアドレスを見る',
+  profile: '名前などのプロフィールを見る',
+  offline_access: '画面を開いていない間も接続を保つ',
+  'https://www.googleapis.com/auth/calendar.calendarlist.readonly':
+    'カレンダーの一覧を見る',
+  'https://www.googleapis.com/auth/calendar.readonly': 'カレンダーを見る',
+  'https://www.googleapis.com/auth/calendar.events.readonly': '予定を見る',
+  'https://www.googleapis.com/auth/calendar.events': '予定を見る・作る・変える',
+  'https://www.googleapis.com/auth/gmail.readonly': 'メールを見る',
+  'https://www.googleapis.com/auth/gmail.modify':
+    'メールを見る・ラベルや下書きを変える（削除はしない）',
+  'https://graph.microsoft.com/Mail.Read': 'メールを見る',
+  'https://graph.microsoft.com/Mail.ReadWrite':
+    'メールを見る・整理する・下書きを作る',
+  'https://graph.microsoft.com/Mail.Send': 'メールを送る',
+  'https://graph.microsoft.com/MailboxSettings.Read':
+    'メールボックスの設定（タイムゾーンなど）を見る',
+  'https://graph.microsoft.com/Calendars.Read': '予定を見る',
+  'https://graph.microsoft.com/Calendars.ReadWrite': '予定を見る・作る・変える',
+};
+
+// 権限の名前の日本語の要約。Microsoft の権限は前の URL を省いた名前（Mail.Read）でも引ける。表になければ null。
+export function scopeSummary(scope: string): string | null {
+  return (
+    SCOPE_SUMMARIES[scope] ??
+    SCOPE_SUMMARIES[`https://graph.microsoft.com/${scope}`] ??
+    null
+  );
+}
 
 export const CONNECTION_FETCH_LABELS: Readonly<
   Record<DesktopProviderConnectionsView['fetch'], string>
@@ -234,7 +268,25 @@ export interface TargetsDraft {
   readonly mailLookbackDays: string;
   readonly calendarPastDays: string;
   readonly calendarFutureDays: string;
-  readonly attachmentMaxBytes: string;
+  // 添付の大きさの上限（MB。1 MB = 1,000,000 バイト。画面だけの表し方。ADR 0213）。
+  readonly attachmentMaxMb: string;
+}
+
+// バイトを MB の文字にする（1 MB = 1,000,000 バイト）。端数は小数で正確に出す（丸めない。保存値を変えないため）。
+export function mbFromBytes(bytes: number): string {
+  const whole = Math.floor(bytes / 1_000_000);
+  const rest = bytes % 1_000_000;
+  if (rest === 0) return String(whole);
+  return `${whole}.${String(rest).padStart(6, '0').replace(/0+$/u, '')}`;
+}
+
+// MB の文字をバイトにする。小数は 6 桁まで（1 バイト単位）。読めなければ null。
+export function bytesFromMb(text: string): number | null {
+  const match = /^([0-9]+)(?:\.([0-9]{1,6}))?$/u.exec(text.trim());
+  if (match === null) return null;
+  const value =
+    Number(match[1]) * 1_000_000 + Number((match[2] ?? '').padEnd(6, '0'));
+  return Number.isSafeInteger(value) ? value : null;
 }
 
 export function draftFromTargets(targets: ConnectionTargets): TargetsDraft {
@@ -245,7 +297,7 @@ export function draftFromTargets(targets: ConnectionTargets): TargetsDraft {
     mailLookbackDays: String(targets.mail_lookback_days),
     calendarPastDays: String(targets.calendar_past_days),
     calendarFutureDays: String(targets.calendar_future_days),
-    attachmentMaxBytes: String(targets.attachment_max_bytes),
+    attachmentMaxMb: mbFromBytes(targets.attachment_max_bytes),
   };
 }
 
@@ -265,8 +317,8 @@ export function draftToTargets(draft: TargetsDraft): ConnectionTargets | null {
     draft.mailLookbackDays,
     draft.calendarPastDays,
     draft.calendarFutureDays,
-    draft.attachmentMaxBytes,
   ].map((value) => (/^[0-9]+$/.test(value.trim()) ? Number(value) : NaN));
+  numbers.push(bytesFromMb(draft.attachmentMaxMb) ?? NaN);
   if (numbers.some((value) => !Number.isSafeInteger(value))) return null;
   const targets: ConnectionTargets = {
     calendar_ids: [...draft.calendarIds],
@@ -330,11 +382,11 @@ export function connectionFailureText(reason: RejectReason): string {
     case 'outcome_unknown':
       return '結果を確かめられませんでした。自動では送り直しません。一覧が更新されるまで、お待ちください。';
     case 'core_rejected':
-      return '中枢が受け付けませんでした。一覧を読み直してから、もう一度保存してください。';
+      return '本体が受け付けませんでした。一覧を読み直してから、もう一度保存してください。';
     case 'invalid_request':
       return '選んだ内容では保存できません。選べる対象を読み直してから、もう一度選んでください。';
     case 'not_connected':
-      return '中枢に接続していないため、連携を読めません。接続してから「読み直す」を押してください。';
+      return '本体に接続していないため、連携を読めません。接続してから「読み直す」を押してください。';
     default:
       return REJECT_MESSAGES[reason];
   }
@@ -348,7 +400,7 @@ export function discoveryFailureText(reason: RejectReason): string {
     case 'core_rejected':
       return '選べる対象を読み込めませんでした。少し待ってから、もう一度押してください。';
     case 'not_connected':
-      return '中枢に届かなかったため、選べる対象を読み込めませんでした。接続を確かめて、もう一度押してください。';
+      return '本体に届かなかったため、選べる対象を読み込めませんでした。接続を確かめて、もう一度押してください。';
     default:
       return connectionFailureText(reason);
   }

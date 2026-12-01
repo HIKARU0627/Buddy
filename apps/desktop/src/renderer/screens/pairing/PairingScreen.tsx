@@ -38,28 +38,28 @@ export function reregistrationCopy(connection: ShownConnection): {
   readonly short: string;
 } {
   const compare =
-    '登録し直すときは、新しい指紋を中枢の画面と必ず比べてください。';
+    '登録し直すときは、新しい指紋を本体の画面と必ず比べてください。';
   switch (connection.link_reason) {
     case 'certificate_mismatch':
       return {
         status: 'danger',
-        title: '中枢の証明書が、登録したときと変わりました',
-        body: `中枢を入れ直した・証明書を作り直したといった覚えがなければ、登録し直さずに、まず中枢の画面で状態を確かめてください。覚えがあるときは、下から登録し直してください。${compare}`,
-        short: '中枢の証明書が変わったため、登録し直しています。',
+        title: '本体の証明書が、登録したときと変わりました',
+        body: `本体を入れ直した・証明書を作り直したといった覚えがなければ、登録し直さずに、まず本体の画面で状態を確かめてください。覚えがあるときは、下から登録し直してください。${compare}`,
+        short: '本体の証明書が変わったため、登録し直しています。',
       };
     case 'device_revoked':
       return {
         status: 'warning',
-        title: 'この端末は中枢で失効しました',
+        title: 'この端末は本体で失効しました',
         body: `もう一度使うときは、下から登録し直してください。${compare}`,
-        short: 'この端末は中枢で失効したため、登録し直しています。',
+        short: 'この端末は本体で失効したため、登録し直しています。',
       };
     case 'unauthenticated':
       return {
         status: 'warning',
-        title: 'この端末の登録が中枢にありません',
-        body: `中枢で失効したか、中枢のデータが作り直された可能性があります。下から登録し直してください。${compare}`,
-        short: 'この端末の登録が中枢にないため、登録し直しています。',
+        title: 'この端末の登録が本体にありません',
+        body: `本体で失効したか、本体のデータが作り直された可能性があります。下から登録し直してください。${compare}`,
+        short: 'この端末の登録が本体にないため、登録し直しています。',
       };
     default:
       return {

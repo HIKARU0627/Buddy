@@ -1,13 +1,14 @@
-// 中枢の画面の端末だけに出す本体（設計 02 端末登録と接続、ADR 0024・0026）。Tabs で「端末の登録」
-// 「登録済みの端末」「連携アカウント」（B08-02 P3・B09-05、ADR 0142）「自宅のネットワーク」（B03-08）「このマシンの接続」を分ける（状態帯は全画面で共通）。承認・拒否・失効は重い操作として、
+// 中枢の画面の端末だけに出す本体（設計 02 端末登録と接続、ADR 0024・0026）。設定のページの「端末と接続」に、
+// 「このマシンの接続」と、開け閉めする行の「端末の登録」「登録済みの端末」「連携アカウント」（B08-02 P3・B09-05、ADR 0142）
+// 「自宅のネットワーク」（B03-08）を並べる（ADR 0213。横のタブをやめた）。承認・拒否・失効は重い操作として、
 // main が OS の確認ダイアログで本人に確かめてから送る（本人の判断 2026-10-22、ADR 0026。画面の中の確認は使わない）。
 // 状態と操作は引数で受け取り、限定 API を直接呼ばない。
 // 画面に来るのは main の参照（ref）と表示用の値だけで、申請 ID・端末 ID・申請用の秘密・トークンはない。
 // 申請が 1 件以上あるときは申請の一覧を先に置く（いちばん押すボタンを上に。UI レビュー 2 回目 R1-M1）。
 // 操作の結果の文言は、押した行のすぐ下に出す（R1-M2）。
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Button, Tabs } from '@heroui/react';
+import { Button, Disclosure } from '@heroui/react';
 import type {
   DesktopClaimEntry,
   DesktopDeviceEntry,
@@ -28,6 +29,7 @@ import type {
 import type { StatusLine } from '../../tones.js';
 
 export const HUB_LABELS = {
+  groupName: '本体の管理',
   thisMachine: 'このマシンの接続',
   homeTitle: '自宅のネットワーク',
   registerTab: '端末の登録',
@@ -50,9 +52,9 @@ export const HUB_LABELS = {
   pairingCodeRole: '登録する端末に入力する 8\u00a0桁',
   fingerprintNote:
     '下線の最後の 4\u00a0桁を、登録する端末に入力してもらいます（端末の画面では伏せています）。',
-  hubDevice: '中枢（このマシン）',
+  hubDevice: '本体（このマシン）',
   approveNote:
-    '申請した端末の画面の確認コードと、8\u00a0桁すべて同じときだけ承認してください。承認すると、その端末はこの中枢に接続できるようになります。',
+    '申請した端末の画面の確認コードと、8\u00a0桁すべて同じときだけ承認してください。承認すると、その端末はこの本体に接続できるようになります。',
   openIntro:
     '登録する端末でペアリングを始める前に、ここでワンタイムコードを出します（有効 5\u00a0分・入力は 5\u00a0回まで）。',
   used: 'このコードは申請に使われました（コードは 1\u00a0回だけ使えます）。別の端末を登録するときは、コードを出し直してください。',
@@ -60,8 +62,8 @@ export const HUB_LABELS = {
     'このコードは期限が切れました。登録するときは、コードを出し直してください。',
   clearedByLock:
     '画面をロックしたため、コードの表示を消しました。登録を続けるときは、コードを出し直してください。',
-  endpoint: 'この中枢の宛先',
-  endpointRole: '登録する端末の「中枢の宛先」「ポート」に入れる値',
+  endpoint: 'この本体の宛先',
+  endpointRole: '登録する端末の「本体の宛先」「ポート」に入れる値',
 } as const;
 
 function platformOf(platform: string): string {
@@ -371,7 +373,7 @@ export function DevicesPanel({
                     </p>
                     <p className="text-xs text-muted tabular-nums">
                       {platformOf(device.platform)}
-                      {device.hub_local ? '・中枢と同じマシン' : ''}・登録{' '}
+                      {device.hub_local ? '・本体と同じマシン' : ''}・登録{' '}
                       {clockOf(device.registered_at, now, { date: true })}・
                       {device.revoked_at !== null
                         ? `失効 ${clockOf(device.revoked_at, now, { date: true })}`
@@ -408,17 +410,63 @@ export function DevicesPanel({
 
 export type HubTab = 'device' | 'claims' | 'devices' | 'home' | 'connections';
 
-// 最小の幅（480px）でもタブの名前を 1 行に収める（折り返さず、狭いときは字と余白を小さくする。UI レビュー 3 回目の未確認）。
-const TAB_CLASS = 'whitespace-nowrap px-1.5 text-xs sm:px-4 sm:text-sm';
+// 開け閉めする行（ADR 0213）。行そのものは地より 1 段明るい面で、開いた中身（欄）は行の下に並べる（面を重ねない）。
+const ROW_CLASS =
+  'flex w-full items-center justify-between gap-3 rounded-box border border-separator bg-surface px-4 py-3 text-sm';
 
-export function HubTabs({
+function HubRow({
+  id,
+  title,
+  summary,
+  expanded,
+  onExpandedChange,
+  children,
+}: {
+  readonly id: HubTab;
+  readonly title: string;
+  // 行の右に添える短い値（「申請 1 件」「3 台」など）。なければ出さない。
+  readonly summary: string | null;
+  readonly expanded: boolean;
+  readonly onExpandedChange: (expanded: boolean) => void;
+  readonly children: ReactNode;
+}) {
+  return (
+    <Disclosure
+      isExpanded={expanded}
+      onExpandedChange={onExpandedChange}
+      data-hub-row={id}
+    >
+      <Disclosure.Heading>
+        <Disclosure.Trigger className={ROW_CLASS}>
+          <span className="font-semibold">{title}</span>
+          <span className="flex items-center gap-2">
+            {summary === null ? null : (
+              <span className="text-xs tabular-nums text-muted">{summary}</span>
+            )}
+            <Disclosure.Indicator />
+          </span>
+        </Disclosure.Trigger>
+      </Disclosure.Heading>
+      <Disclosure.Content>
+        <Disclosure.Body className="flex flex-col gap-6 pt-4">
+          {children}
+        </Disclosure.Body>
+      </Disclosure.Content>
+    </Disclosure>
+  );
+}
+
+// 中枢の画面の端末の「端末と接続」の中身（設定のページ。ADR 0213 の決定 2）。横のタブ 5 つ（ADR 0204 の 2 段のナビ）を
+// やめ、「このマシンと中枢の接続」をいつも出し、その下に「端末の登録」「登録済みの端末」「連携アカウント」「自宅の
+// ネットワーク」を開け閉めする行で並べる。申請があるときは「端末の登録」を開いた形で始め、行に件数を出す。
+export function HubSettings({
   state,
   actions,
   now,
   thisDevice,
   home,
   connections,
-  initialTab = 'claims',
+  initialTab,
   paused = null,
   stopped = false,
 }: {
@@ -432,22 +480,51 @@ export function HubTabs({
   } | null;
   // この端末の入出力が止まっている（停止の帯の再開を 1 画面の primary にする）。
   readonly stopped?: boolean;
-  // 「このマシンの接続」のタブの中身（中枢との接続の欄）。
+  // 「このマシンの接続」の中身（中枢との接続の欄）。いつも出す。
   readonly thisDevice: ReactNode;
-  // 「自宅のネットワーク」のタブの中身（B03-08。HomeNetworkPanel）。渡さなければタブを出さない。
+  // 「自宅のネットワーク」の中身（B03-08。HomeNetworkPanel）。渡さなければ行を出さない。
   readonly home?: ReactNode;
-  // 「連携アカウント」のタブの中身（B08-02 P3・B09-05。ConnectionsPanel）。渡さなければタブを出さない。
+  // 「連携アカウント」の中身（B08-02 P3・B09-05。ConnectionsPanel）。渡さなければ行を出さない。
   readonly connections?: ReactNode;
+  // 開いた形で始める行（渡さなければ、申請があるときだけ「端末の登録」を開く）。
   readonly initialTab?: HubTab;
 }) {
-  const [tab, setTab] = useState<HubTab>(initialTab);
   const claimCount = state.claims?.length ?? 0;
+  const deviceCount = state.devices?.length ?? null;
   const busy = state.pending !== null || paused !== null;
   const claimsTop = noticeAt(state.notice, 'claims', 'section');
+  // 開いている行。申請が届いたら（0 件から 1 件以上になったら）「端末の登録」を開く（読み込みの後に届いても開く）。
+  const [expanded, setExpanded] = useState<ReadonlySet<HubTab>>(
+    () =>
+      new Set<HubTab>(
+        initialTab !== undefined
+          ? [initialTab]
+          : claimCount > 0
+            ? ['claims']
+            : [],
+      ),
+  );
+  const hadClaims = useRef(claimCount > 0);
+  useEffect(() => {
+    const has = claimCount > 0;
+    if (has && !hadClaims.current)
+      setExpanded((previous) => new Set([...previous, 'claims']));
+    hadClaims.current = has;
+  }, [claimCount]);
+  const rowState = (tab: HubTab) => ({
+    expanded: expanded.has(tab),
+    onExpandedChange: (open: boolean) =>
+      setExpanded((previous) => {
+        const next = new Set(previous);
+        if (open) next.add(tab);
+        else next.delete(tab);
+        return next;
+      }),
+  });
   const pausedText =
     paused === null
       ? null
-      : `${paused.linked ? '中枢の画面か確かめています。' : '中枢との接続を待っています。'}接続が戻ると、申請の承認と端末の管理ができます。${paused.lastConfirmedAt === null ? '' : `下の一覧は ${clockOf(paused.lastConfirmedAt, now)} の時点のものです。`}`;
+      : `${paused.linked ? '本体の画面か確かめています。' : '本体との接続を待っています。'}接続が戻ると、申請の承認と端末の管理ができます。${paused.lastConfirmedAt === null ? '' : `下の一覧は ${clockOf(paused.lastConfirmedAt, now)} の時点のものです。`}`;
   const open = (
     <PairingOpenPanel
       key="open"
@@ -474,7 +551,11 @@ export function HubTabs({
     />
   );
   return (
-    <>
+    <div
+      role="group"
+      aria-label={HUB_LABELS.groupName}
+      className="flex flex-col gap-3"
+    >
       {pausedText === null ? null : (
         <p
           role="status"
@@ -484,72 +565,52 @@ export function HubTabs({
           <span>{pausedText}</span>
         </p>
       )}
-      <Tabs
-        selectedKey={tab}
-        onSelectionChange={(key) => {
-          setTab(key as HubTab);
-          // タブを切り替えたら、前のタブの操作の文言は消す。
-          actions.clearNotice();
-        }}
+      {thisDevice}
+      <HubRow
+        id="claims"
+        title={HUB_LABELS.registerTab}
+        summary={claimCount > 0 ? `申請 ${claimCount}\u00a0件` : null}
+        {...rowState('claims')}
       >
-        <Tabs.ListContainer>
-          <Tabs.List aria-label="中枢の画面">
-            <Tabs.Tab id="claims" className={TAB_CLASS}>
-              {HUB_LABELS.registerTab}
-              {claimCount > 0 ? `（申請 ${claimCount}）` : ''}
-              <Tabs.Indicator />
-            </Tabs.Tab>
-            <Tabs.Tab id="devices" className={TAB_CLASS}>
-              {HUB_LABELS.devicesTitle}
-              <Tabs.Indicator />
-            </Tabs.Tab>
-            {connections === undefined ? null : (
-              <Tabs.Tab id="connections" className={TAB_CLASS}>
-                {HUB_LABELS.connectionsTab}
-                <Tabs.Indicator />
-              </Tabs.Tab>
-            )}
-            {home === undefined ? null : (
-              <Tabs.Tab id="home" className={TAB_CLASS}>
-                {HUB_LABELS.homeTitle}
-                <Tabs.Indicator />
-              </Tabs.Tab>
-            )}
-            <Tabs.Tab id="device" className={TAB_CLASS}>
-              {HUB_LABELS.thisMachine}
-              <Tabs.Indicator />
-            </Tabs.Tab>
-          </Tabs.List>
-        </Tabs.ListContainer>
-        <Tabs.Panel id="claims" className="flex flex-col gap-6 pt-4">
-          {claimsTop === null ? null : <NoticeText notice={claimsTop} />}
-          {claimCount > 0 ? [claims, open] : [open, claims]}
-        </Tabs.Panel>
-        <Tabs.Panel id="devices" className="flex flex-col gap-6 pt-4">
-          <DevicesPanel
-            devices={state.devices}
-            busy={busy}
-            refreshDisabled={paused !== null}
-            now={now}
-            notice={state.notice}
-            held={state.held.devices.map((held) => held.ref)}
-            actions={actions}
-          />
-        </Tabs.Panel>
-        {connections === undefined ? null : (
-          <Tabs.Panel id="connections" className="flex flex-col gap-6 pt-4">
-            {connections}
-          </Tabs.Panel>
-        )}
-        {home === undefined ? null : (
-          <Tabs.Panel id="home" className="flex flex-col gap-6 pt-4">
-            {home}
-          </Tabs.Panel>
-        )}
-        <Tabs.Panel id="device" className="flex flex-col gap-6 pt-4">
-          {thisDevice}
-        </Tabs.Panel>
-      </Tabs>
-    </>
+        {claimsTop === null ? null : <NoticeText notice={claimsTop} />}
+        {claimCount > 0 ? [claims, open] : [open, claims]}
+      </HubRow>
+      <HubRow
+        id="devices"
+        title={HUB_LABELS.devicesTitle}
+        summary={deviceCount === null ? null : `${deviceCount}\u00a0台`}
+        {...rowState('devices')}
+      >
+        <DevicesPanel
+          devices={state.devices}
+          busy={busy}
+          refreshDisabled={paused !== null}
+          now={now}
+          notice={state.notice}
+          held={state.held.devices.map((held) => held.ref)}
+          actions={actions}
+        />
+      </HubRow>
+      {connections === undefined ? null : (
+        <HubRow
+          id="connections"
+          title={HUB_LABELS.connectionsTab}
+          summary={null}
+          {...rowState('connections')}
+        >
+          {connections}
+        </HubRow>
+      )}
+      {home === undefined ? null : (
+        <HubRow
+          id="home"
+          title={HUB_LABELS.homeTitle}
+          summary={null}
+          {...rowState('home')}
+        >
+          {home}
+        </HubRow>
+      )}
+    </div>
   );
 }

@@ -17,7 +17,11 @@ import type {
   HouseholdMonthSummary,
   HouseholdMonthTotals,
 } from '@buddy/contracts';
+import type { ReactNode } from 'react';
+import { FetchAction, FetchWarning } from '../../components/FetchStatus.js';
 import { InlineNotice } from '../../components/InlineNotice.js';
+import { MoreText } from '../../components/MoreText.js';
+import { SettingsLink } from '../../components/SettingChips.js';
 import { Section } from '../../components/Section.js';
 import { StatusText } from '../../components/StatusText.js';
 import { FIELD_CLASS, FRAME_CLASS, FRAME_DANGER_CLASS } from '../../shapes.js';
@@ -69,16 +73,6 @@ import {
   receiptStateText,
 } from '../../state/household-receipt.js';
 import type { StatusLine } from '../../tones.js';
-
-const FETCH_LINES: Readonly<Record<string, StatusLine>> = {
-  loaded: { tone: 'success', mark: 'dot', text: FETCH_LABELS.loaded },
-  stale: { tone: 'warning', mark: 'warning', text: FETCH_LABELS.stale },
-  unavailable: {
-    tone: 'neutral',
-    mark: 'circle',
-    text: FETCH_LABELS.unavailable,
-  },
-};
 
 function noticeAt(state: HouseholdViewState, place: string | null) {
   return state.notice !== null && state.notice.place === place
@@ -360,8 +354,8 @@ function MonthList({
   );
 }
 
-// 利用通知の取り込みの入・切（ADR 0163）。読めていなければ出さない（入・切を推測で見せない）。
-function IntakeBlock({
+// 利用通知の取り込みの入・切（ADR 0163）。読めていなければ出さない（入・切を推測で見せない）。設定のページに置く（ADR 0213）。
+export function IntakeSetting({
   state,
   actions,
 }: {
@@ -668,9 +662,9 @@ function AddBlock({
   );
 }
 
-// レシートの写真の読み取り（ADR 0177）。入・切と「写真を選んで読む」、読んだ候補（記録ではない）と「家計簿の入力欄で開く」。
-// 写真・ファイルのパスは画面に来ない。候補は画面のメモリーにだけ置く。読めていなければ出さない。
-function ReceiptBlock({
+// レシートの写真を外部のモデルへ送る設定の入・切（ADR 0177）。入にするときは main が OS の確認ダイアログで確かめる。
+// 読めていなければ出さない。設定のページに置く（ADR 0213）。
+export function ReceiptSetting({
   state,
   actions,
 }: {
@@ -680,10 +674,6 @@ function ReceiptBlock({
   const reading = state.view?.receipt_reading ?? null;
   if (reading === null) return null;
   const settingNotice = noticeAt(state, RECEIPT_SETTING_PLACE);
-  const readNotice = noticeAt(state, RECEIPT_PLACE);
-  const result = state.receipt;
-  const message = result === null ? null : receiptMessage(result);
-  const openable = canStartAddFrom(state);
   return (
     <div className="flex flex-col gap-1.5" data-receipt-reading={reading}>
       <h3 className="text-sm font-semibold">{RECEIPT_LABELS.title}</h3>
@@ -726,9 +716,35 @@ function ReceiptBlock({
           {reading === 'on' ? RECEIPT_LABELS.noteOn : RECEIPT_LABELS.noteOff}
         </p>
       )}
+      {reading === 'off' ? (
+        <MoreText detail={RECEIPT_LABELS.noteOffDetail} />
+      ) : null}
       {settingNotice === null ? null : (
         <InlineNotice tone={settingNotice.tone} text={settingNotice.text} />
       )}
+    </div>
+  );
+}
+
+// レシートの写真の読み取り（ADR 0177）。送る設定が入のときだけ「写真を選んで読む」と、読んだ候補（記録ではない）と
+// 「家計簿の入力欄で開く」を出す。入・切は設定のページ（ReceiptSetting。ADR 0213）。写真・ファイルのパスは画面に来ない。
+// 候補は画面のメモリーにだけ置く。
+function ReceiptBlock({
+  state,
+  actions,
+}: {
+  readonly state: HouseholdViewState;
+  readonly actions: HouseholdActions;
+}) {
+  const reading = state.view?.receipt_reading ?? null;
+  if (reading !== 'on') return null;
+  const readNotice = noticeAt(state, RECEIPT_PLACE);
+  const result = state.receipt;
+  const message = result === null ? null : receiptMessage(result);
+  const openable = canStartAddFrom(state);
+  return (
+    <div className="flex flex-col gap-1.5" data-receipt-block="">
+      <h3 className="text-sm font-semibold">{RECEIPT_LABELS.title}</h3>
       {reading !== 'on' ? null : (
         <div className="flex justify-end">
           <Button
@@ -794,7 +810,7 @@ function ReceiptBlock({
 }
 
 // 予算の入力欄（ADR 0166）。支出の分類ごとに円で入れる。空は予算なし。
-function BudgetEditor({
+export function BudgetEditor({
   state,
   actions,
 }: {
@@ -878,18 +894,18 @@ function BudgetEditor({
   );
 }
 
-// 予算（ADR 0166）。出している月の分類ごとの支出と予算を並べ、残り（超過）を出す。
+// 予算（ADR 0166）。出している月の分類ごとの支出と予算を並べ、残り（超過）を出す。予算を決める欄は設定のページ
+// （BudgetSetting。ADR 0213）にあり、ここには「設定で変える」だけを置く（onOpenSettings）。
 function BudgetBlock({
   state,
-  actions,
+  onOpenSettings,
 }: {
   readonly state: HouseholdViewState;
-  readonly actions: HouseholdActions;
+  readonly onOpenSettings?: (() => void) | undefined;
 }) {
   const view = state.view;
   const budget = view?.budget ?? null;
   if (view === null || budget === null) return null;
-  const notice = noticeAt(state, BUDGET_PLACE);
   const uses =
     view.summary === null ? [] : householdBudgetUse(budget.items, view.summary);
   return (
@@ -898,20 +914,11 @@ function BudgetBlock({
         <h3 className="text-sm font-semibold">
           {HOUSEHOLD_LABELS.budgetTitle}
         </h3>
-        {state.editingBudget ? null : (
-          <Button
-            size="sm"
-            variant="ghost"
-            isDisabled={state.busy !== null}
-            onPress={actions.startBudget}
-          >
-            {HOUSEHOLD_LABELS.budgetEdit}
-          </Button>
+        {onOpenSettings === undefined ? null : (
+          <SettingsLink onPress={onOpenSettings} />
         )}
       </div>
-      {state.editingBudget ? (
-        <BudgetEditor state={state} actions={actions} />
-      ) : budget.items.length === 0 ? (
+      {budget.items.length === 0 ? (
         <p className="text-sm text-muted">{HOUSEHOLD_LABELS.budgetEmpty}</p>
       ) : (
         <>
@@ -948,6 +955,64 @@ function BudgetBlock({
             ))}
           </ul>
         </>
+      )}
+    </div>
+  );
+}
+
+// 分類ごとの予算を決める欄（ADR 0166）。設定のページに置く（ADR 0213）。家計簿を読めていない間は出さない（予算がないと
+// 推測で見せない）。今の予算の一覧と「予算を決める」、押すと入力欄（BudgetEditor）。保存の結果はこの欄の下に出す。
+export function BudgetSetting({
+  state,
+  actions,
+}: {
+  readonly state: HouseholdViewState;
+  readonly actions: HouseholdActions;
+}) {
+  const budget = state.view?.budget ?? null;
+  if (
+    state.view === null ||
+    state.view.fetch === 'unavailable' ||
+    budget === null
+  )
+    return null;
+  const notice = noticeAt(state, BUDGET_PLACE);
+  return (
+    <div className="flex flex-col gap-1.5" data-budget-setting="">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold">
+          {HOUSEHOLD_LABELS.budgetSettingTitle}
+        </h3>
+        {state.editingBudget ? null : (
+          <Button
+            size="sm"
+            variant="secondary"
+            isDisabled={state.busy !== null}
+            onPress={actions.startBudget}
+          >
+            {HOUSEHOLD_LABELS.budgetEdit}
+          </Button>
+        )}
+      </div>
+      {state.editingBudget ? (
+        <BudgetEditor state={state} actions={actions} />
+      ) : budget.items.length === 0 ? (
+        <p className="text-sm text-muted">{HOUSEHOLD_LABELS.budgetEmpty}</p>
+      ) : (
+        <ul
+          aria-label={HOUSEHOLD_LABELS.budgetSettingTitle}
+          className="flex flex-col gap-0.5 text-sm"
+        >
+          {budget.items.map((item) => (
+            <li
+              key={item.category}
+              className="flex flex-wrap justify-between gap-2"
+            >
+              <span>{categoryLabel(item.category)}</span>
+              <span className="tabular-nums">{yenText(item.budget_yen)}</span>
+            </li>
+          ))}
+        </ul>
       )}
       {notice === null ? null : (
         <InlineNotice tone={notice.tone} text={notice.text} />
@@ -1246,11 +1311,17 @@ export function HouseholdPanel({
   state,
   actions,
   now,
+  settingsChips,
+  onOpenSettings,
 }: {
   readonly state: HouseholdViewState;
   readonly actions: HouseholdActions;
   // 画面の時計（最終取得の経過の基準）。
   readonly now: number;
+  // 今の設定（利用通知の取り込み・レシートの外部への送信）の札と「設定で変える」（ADR 0213。設定は設定のページに移した）。
+  readonly settingsChips?: ReactNode;
+  // 設定のページの家計簿のまとまりへ移る（予算の「設定で変える」）。
+  readonly onOpenSettings?: () => void;
 }) {
   const view = state.view;
   const fetch = view?.fetch ?? 'unavailable';
@@ -1267,26 +1338,24 @@ export function HouseholdPanel({
       id="household-heading"
       title={HOUSEHOLD_LABELS.section}
       action={
-        <Button
-          size="sm"
-          variant="ghost"
-          isDisabled={state.reading}
-          onPress={actions.refresh}
-        >
-          {state.reading ? HOUSEHOLD_LABELS.reading : HOUSEHOLD_LABELS.refresh}
-        </Button>
+        <FetchAction
+          fetch={fetch}
+          elapsed={fetchedText}
+          reading={state.reading}
+          onRefresh={actions.refresh}
+        />
       }
     >
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-        <StatusText line={FETCH_LINES[fetch] as StatusLine} />
-        {fetchedText === null ? null : (
-          <span className="tabular-nums">{`${HOUSEHOLD_LABELS.lastFetched} ${fetchedText}`}</span>
-        )}
-      </p>
+      <FetchWarning
+        fetch={fetch}
+        stale={FETCH_LABELS.stale}
+        unavailable={FETCH_LABELS.unavailable}
+        elapsed={fetchedText}
+      />
       {headNotice === null ? null : (
         <InlineNotice tone={headNotice.tone} text={headNotice.text} />
       )}
-      {loaded ? <IntakeBlock state={state} actions={actions} /> : null}
+      {loaded ? (settingsChips ?? null) : null}
       {!loaded || view.month === null || view.summary === null ? null : (
         <>
           <h3 className="text-sm font-semibold">
@@ -1335,7 +1404,9 @@ export function HouseholdPanel({
       )}
       {loaded ? <AddBlock state={state} actions={actions} /> : null}
       {loaded ? <ReceiptBlock state={state} actions={actions} /> : null}
-      {loaded ? <BudgetBlock state={state} actions={actions} /> : null}
+      {loaded ? (
+        <BudgetBlock state={state} onOpenSettings={onOpenSettings} />
+      ) : null}
       {!loaded || view.recurring === null ? null : (
         <RecurringBlock recurring={view.recurring} />
       )}

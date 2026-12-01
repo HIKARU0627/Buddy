@@ -30,7 +30,7 @@ import type { PrivacyMark } from '../../state/status-panel-state.js';
 export const CANVAS_ISLAND_LABELS = {
   openPanel: '状態のパネルを出す',
   stop: '■ 停止',
-  stopName: '入出力を停止',
+  stopName: '声と入力を停止',
 } as const;
 
 const ON_CLASS: Readonly<Record<PrivacyMark['key'], string>> = {
@@ -64,6 +64,8 @@ export function PrivacySlot({ mark }: { readonly mark: PrivacyMark }) {
     <span
       data-privacy={mark.key}
       data-state={mark.state}
+      // 記号だけの札に、ポインターを載せたときの名前を出す（ADR 0213。UI 監査の L1）。
+      title={mark.state === 'hidden' ? undefined : mark.label}
       className={`${base} ${shape}`}
     >
       {mark.state === 'hidden' ? null : (

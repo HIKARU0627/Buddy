@@ -1,13 +1,60 @@
-// 閉じる・終了（ADR 0024 の骨格の 5、ADR 0204）。ウィンドウを閉じる・Buddy を終了は、軽い操作（ghost・sm）として置く。
+// 閉じる・終了（ADR 0024 の骨格の 5、ADR 0204・0213）。ウィンドウを閉じる・Buddy を終了は、軽い操作（ghost・sm）として置く。
 // ナビゲーションのある画面ではサイドバーの下（縦に並べる。細い列では記号だけ）、1 列の画面では下端（横に並べる）。
-import { Button } from '@heroui/react';
+// 記号と名前はいつも出し、「閉じてもトレイに残る」「終了しても本体は止まらない」の注記は、ポインターを載せたとき・
+// フォーカスを置いたときのツールチップと読み上げの説明に出す（ADR 0213。いつも出す 2 行の注記をやめた）。
+import { Button, Tooltip } from '@heroui/react';
+import { useId } from 'react';
+import type { ReactNode } from 'react';
 import { HideIcon, QuitIcon } from './NavIcons.js';
 
 export const FOOTER_LABELS = {
   hide: 'ウィンドウを閉じる',
   quit: 'Buddy を終了',
-  note: '閉じてもトレイに残ります。終了しても中枢は止まりません。',
+  hideNote: '閉じてもトレイ（macOS はメニューバー）に残ります。',
+  quitNote: '終了しても本体（Buddy の中心のマシン）は止まりません。',
 } as const;
+
+const SIDE_CLASS =
+  'h-8 w-full justify-start gap-2.5 px-3 max-md:justify-center max-md:px-0';
+
+function FooterButton({
+  icon,
+  label,
+  note,
+  onPress,
+  side,
+}: {
+  readonly icon: ReactNode;
+  readonly label: string;
+  readonly note: string;
+  readonly onPress: () => void;
+  readonly side: boolean;
+}) {
+  const noteId = useId();
+  return (
+    <>
+      <Tooltip delay={400} closeDelay={0}>
+        <Button
+          variant="ghost"
+          size="sm"
+          onPress={onPress}
+          aria-label={label}
+          aria-describedby={noteId}
+          {...(side ? { className: SIDE_CLASS } : {})}
+        >
+          {icon}
+          <span className={side ? 'max-md:sr-only' : ''}>{label}</span>
+        </Button>
+        <Tooltip.Content placement={side ? 'right' : 'top'}>
+          <span className="text-xs">{note}</span>
+        </Tooltip.Content>
+      </Tooltip>
+      <span id={noteId} className="sr-only">
+        {note}
+      </span>
+    </>
+  );
+}
 
 export function AppFooter({
   onHide,
@@ -18,45 +65,29 @@ export function AppFooter({
   readonly onQuit: () => void;
   readonly layout?: 'side' | 'bottom';
 }) {
-  if (layout === 'side')
-    return (
-      <footer className="flex flex-col gap-0.5">
-        <Button
-          variant="ghost"
-          size="sm"
-          onPress={onHide}
-          aria-label={FOOTER_LABELS.hide}
-          className="h-8 w-full justify-start gap-2.5 px-3 max-md:justify-center max-md:px-0"
-        >
-          <HideIcon />
-          <span className="max-md:sr-only">{FOOTER_LABELS.hide}</span>
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onPress={onQuit}
-          aria-label={FOOTER_LABELS.quit}
-          className="h-8 w-full justify-start gap-2.5 px-3 max-md:justify-center max-md:px-0"
-        >
-          <QuitIcon />
-          <span className="max-md:sr-only">{FOOTER_LABELS.quit}</span>
-        </Button>
-        <p className="px-3 pt-1.5 text-xs leading-4 text-muted max-md:sr-only">
-          {FOOTER_LABELS.note}
-        </p>
-      </footer>
-    );
+  const side = layout === 'side';
   return (
-    <footer className="flex flex-col items-end gap-1 pt-2">
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button variant="ghost" size="sm" onPress={onHide}>
-          {FOOTER_LABELS.hide}
-        </Button>
-        <Button variant="ghost" size="sm" onPress={onQuit}>
-          {FOOTER_LABELS.quit}
-        </Button>
-      </div>
-      <p className="text-xs text-muted">{FOOTER_LABELS.note}</p>
+    <footer
+      className={
+        side
+          ? 'flex flex-col gap-0.5'
+          : 'flex flex-wrap items-center justify-end gap-2 pt-2'
+      }
+    >
+      <FooterButton
+        icon={<HideIcon />}
+        label={FOOTER_LABELS.hide}
+        note={FOOTER_LABELS.hideNote}
+        onPress={onHide}
+        side={side}
+      />
+      <FooterButton
+        icon={<QuitIcon />}
+        label={FOOTER_LABELS.quit}
+        note={FOOTER_LABELS.quitNote}
+        onPress={onQuit}
+        side={side}
+      />
     </footer>
   );
 }

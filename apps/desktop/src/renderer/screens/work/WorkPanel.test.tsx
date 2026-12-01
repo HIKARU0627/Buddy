@@ -246,8 +246,8 @@ test('an unknown result says it could not be confirmed, offers reconcile and nev
     entry({ state: 'unknown_held', allowed_actions: ['reconcile'] }),
   ]);
   assert.match(html, /結果を確認できませんでした/u);
-  assert.match(html, /自動では送り直しません。「照合」を押すと/u);
-  assert.deepEqual(buttons(html), ['送る', '照合']);
+  assert.match(html, /自動では送り直しません。「結果を確かめる」を押すと/u);
+  assert.deepEqual(buttons(html), ['送る', '結果を確かめる']);
   assert.doesNotMatch(html, /再送|再試行|送り直す/u);
   // 結果不明は「確認が必要な操作」に出す（処理中ではない）。
   assert.doesNotMatch(html, /処理中の操作/u);
@@ -260,7 +260,7 @@ test('a lost command shows a sentence and offers no button until the operation m
   assert.match(html, /命令が届いたか確かめられていません/u);
   assert.match(
     html,
-    /命令が中枢に届いたか分かりません。自動では送り直しません。「状態を確かめる」を押すと/u,
+    /命令が本体に届いたか分かりません。自動では送り直しません。「状態を確かめる」を押すと/u,
   );
   // 読み取りだけで確かめるボタンだけ（命令の再送・取消・再試行は出さない）。
   assert.deepEqual(buttons(html), ['送る', '状態を確かめる']);
@@ -365,27 +365,27 @@ test('a notice is shown under its row with a role, and a failure of sending is s
     draft: '今日の予定を見せて',
     turnNotice: {
       tone: 'warning',
-      text: '発言が中枢に届いたか確かめられませんでした。',
+      text: '発言が本体に届いたか確かめられませんでした。',
     },
   };
   const lostHtml = render([], { state: lost });
   assert.doesNotMatch(lostHtml, /aria-invalid="true"/u);
   assert.match(
     lostHtml,
-    /role="alert"[^>]*>.*発言が中枢に届いたか確かめられませんでした。/u,
+    /role="alert"[^>]*>.*発言が本体に届いたか確かめられませんでした。/u,
   );
 });
 
 test('while the input is stopped there is no field, no send button and no confirm button; cancel stays', () => {
   const html = render([entry()], { stopped: true });
-  assert.match(html, /入出力が止まっているため、発言と承認はできません。/u);
+  assert.match(html, /声と入力が止まっているため、発言と承認はできません。/u);
   assert.doesNotMatch(html, /<textarea/u);
   assert.deepEqual(buttons(html), ['取り消す']);
 });
 
 test('while not connected only the conversation history and a sentence remain', () => {
   const html = render([], { link: 'other' });
-  assert.match(html, /中枢に接続していないため、発言と承認はできません。/u);
+  assert.match(html, /本体に接続していないため、発言と承認はできません。/u);
   assert.doesNotMatch(html, /<textarea|確認が必要な操作/u);
   assert.deepEqual(buttons(html), []);
 });
@@ -412,7 +412,7 @@ test('a not-executed operation offers retry; an unknown one never does', () => {
       allowed_actions: ['reconcile'],
     }),
   ]);
-  assert.deepEqual(buttons(html), ['送る', '照合', '再試行']);
+  assert.deepEqual(buttons(html), ['送る', '結果を確かめる', '再試行']);
   assert.match(html, /変更は行われていません。「再試行」を押すと/u);
   const stopped = render(
     [entry({ ref: id(2), state: 'not_executed', allowed_actions: ['retry'] })],
@@ -438,9 +438,14 @@ test('a row is titled by its content and every button names its target for a scr
   assert.match(html, />来週の打ち合わせ<\/span>/u);
   assert.match(html, /aria-label="内容を確認（牛乳を買う）"/u);
   assert.match(html, /aria-label="取り消す（牛乳を買う）"/u);
-  assert.match(html, /aria-label="照合（来週の打ち合わせ）"/u);
+  assert.match(html, /aria-label="結果を確かめる（来週の打ち合わせ）"/u);
   // 見える文字の名前は短いまま。
-  assert.deepEqual(buttons(html), ['送る', '内容を確認', '取り消す', '照合']);
+  assert.deepEqual(buttons(html), [
+    '送る',
+    '内容を確認',
+    '取り消す',
+    '結果を確かめる',
+  ]);
 });
 
 test('guidance for an unknown result and for a lost command is body-sized text, not a small supplement', () => {

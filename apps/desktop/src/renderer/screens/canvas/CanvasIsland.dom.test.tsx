@@ -117,7 +117,7 @@ test('the stop works with one press; once stopped the island offers no stop', as
   const view = mount();
   try {
     await view.draw(T, attention);
-    const stop = view.button('入出力を停止');
+    const stop = view.button('声と入力を停止');
     assert.ok(stop);
     await act(async () => stop.click());
     // 確認を挟まず 1 回で効く（停止の要求だけ。パネル・承認は送らない）。
@@ -127,7 +127,7 @@ test('the stop works with one press; once stopped the island offers no stop', as
       stop_scope: 'local',
       input_permitted: false,
     });
-    assert.equal(view.button('入出力を停止'), null);
+    assert.equal(view.button('声と入力を停止'), null);
     // パネルを出すボタンは残る（再開はパネルから）。
     assert.ok(view.button('状態のパネルを出す'));
   } finally {

@@ -159,8 +159,8 @@ export interface TrayMenuItem {
 // トレイのメニュー。再開は画面操作だけなので置かない。中枢の停止はデスクトップから送らないので置かない。
 export const TRAY_MENU: readonly TrayMenuItem[] = [
   { action: 'show_window', label: 'Buddy を表示' },
-  { action: 'io_stop', label: 'この端末の入出力を停止' },
-  { action: 'client_quit', label: 'Buddy を終了（中枢は止めません）' },
+  { action: 'io_stop', label: 'この端末の声と入力を停止' },
+  { action: 'client_quit', label: 'Buddy を終了（本体は止めません）' },
 ];
 
 // トレイの説明文。ロック中・不明では内容を出さない。
@@ -170,6 +170,6 @@ export function trayTooltip(status: DesktopStatusBar): string {
       ? 'Buddy（ロック中）'
       : 'Buddy（ロック状態を確認中）';
   return status.input_permitted
-    ? 'Buddy（この端末の入出力: 受付中）'
-    : 'Buddy（この端末の入出力: 停止中）';
+    ? 'Buddy（この端末の声と入力: 受付中）'
+    : 'Buddy（この端末の声と入力: 停止中）';
 }

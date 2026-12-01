@@ -991,6 +991,8 @@ async function openWidget(kind: 'open' | 'reissue'): Promise<void> {
       type: 'error',
       title: 'iCUE のウィジェットの口',
       message: '設定を保存できなかったため、口を開きませんでした。',
+      // 次にすること（ADR 0024 の約束 7）。押した項目の名前で言う。
+      detail: `もう一度、トレイの「${kind === 'open' ? 'iCUE のウィジェットの口を開く…' : 'iCUE のウィジェットのトークンを作り直す…'}」を押してください。続くときは、Buddy を終了して開き直してから押してください。`,
       buttons: ['閉じる'],
       noLink: true,
     });
@@ -1004,7 +1006,7 @@ async function openWidget(kind: 'open' | 'reissue'): Promise<void> {
       title: 'iCUE のウィジェットの口',
       message: `この PC の番号 ${WIDGET_PORT} を使えなかったため、口を開けませんでした。`,
       detail:
-        'ほかのアプリがこの番号を使っている可能性があります。そのアプリを閉じてから、トレイの「トークンを作り直す」を押してください。',
+        'ほかのアプリがこの番号を使っている可能性があります。そのアプリを閉じてから、トレイの「iCUE のウィジェットのトークンを作り直す…」を押してください。',
       buttons: ['閉じる'],
       noLink: true,
     });

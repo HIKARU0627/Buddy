@@ -59,7 +59,9 @@ export type SessionControlAction =
   | 'stop_playback'
   | 'end_conversation'
   | 'start_private_conversation'
-  | 'reply_in_text';
+  | 'reply_in_text'
+  // 区切りの指示（ADR 0032 の user_requested。UI-05 の段階 2-ii、ADR 0205）。中枢が流れの新しい区切りを始める。
+  | 'start_new_segment';
 
 // 照合の前の正規化（全角・半角をそろえ、末尾の記号と空白を除く）。照合表の言い回しにも同じ正規化を使う。
 export const normalizeUtterance = (text: string): string =>

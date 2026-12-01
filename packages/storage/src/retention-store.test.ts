@@ -15,6 +15,7 @@ import {
   writeDerivation,
 } from './index.js';
 import type { SqliteDatabase } from './index.js';
+import { copyMigrationsOnlyDatabase } from './operation-test-support.js';
 
 const MONTH = '2030-10';
 // 予算月 2030-10（UTC）の締めは 2030-11-01。13 か月後は 2031-12-01（ADR 0043 の budgetRecordDeleteAt）。
@@ -25,9 +26,10 @@ const uuid = (n: number): string =>
 
 function withDb(run: (db: SqliteDatabase) => void): void {
   const dir = mkdtempSync(join(tmpdir(), 'buddy-retention-'));
-  const db = openWriteConnection(join(dir, 'buddy.sqlite'), {
-    platform: 'linux',
-  });
+  const db = openWriteConnection(
+    copyMigrationsOnlyDatabase(join(dir, 'buddy.sqlite')),
+    { platform: 'linux' },
+  );
   try {
     applyMigrations(db);
     run(db);

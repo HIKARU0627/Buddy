@@ -3,6 +3,8 @@
 //   読み取りは 403。
 // - 切の間に作った候補では購読へ何も送らない。入にした知らせ（数 0）の後、新しい候補で数 1 の知らせが購読へ届き、配信の
 //   記録は delivered。知らせに題・候補 ID・識別子を含めない。切に戻すと知らせ（数 0）の後は送らない。
+// - スヌーズの期限の時刻のタイマー（ADR 0207、注入）: 一覧の要求なしに候補が new に戻る。根拠を取り直す口が無い組み立て
+//   では、再通知の OS 通知を出さず（数 0 の知らせだけ）、再通知の記録を書かない。
 // 期待値は手で書いた値で、検査対象の関数から作らない。模擬の試験だけ（実機の OS 通知は未実施）。
 
 import assert from 'node:assert/strict';
@@ -237,6 +239,130 @@ test(
     assert.deepEqual(
       candidateNotices(stream).map((item) => item['alert_count']),
       [0, 1, 0, 0],
+    );
+  },
+);
+
+// ADR 0207: 製品の Core で、スヌーズの期限の時刻のタイマー（注入）が一覧の要求なしに候補を new に戻す。この組み立てには
+// 根拠を取り直す口（Google の接続）が無いので、再通知の OS 通知は出さず（数 0 の知らせだけ）、再通知の記録も書かない。
+test(
+  'the snooze time timer moves the candidate back to new without a list request; with no port to read the source no reminder is alerted',
+  { timeout: 60_000 },
+  async (t) => {
+    let offset = 0;
+    const armed: { run: () => void; ms: number; done: boolean }[] = [];
+    const core = await startEventCore(t, {
+      now: () => new Date(Date.now() + offset),
+      candidateSnoozeWake: {
+        timers: {
+          set: (run, ms) => {
+            const handle = { run, ms, done: false };
+            armed.push(handle);
+            return handle;
+          },
+          clear: (handle) => {
+            (handle as { done: boolean }).done = true;
+          },
+        },
+        startDelayMs: 0,
+      },
+    });
+    const device = await insertDevice(core.handle.store);
+    const scope = await bootstrap(core, device);
+    const posted = await postJson(core, device, '/v1/stream/turns', {
+      request_id: randomUUID(),
+      command_scope_id: scope,
+      text: 'こんにちは',
+      input_kind: 'text',
+      expected_canvas_revision: '0',
+    });
+    assert.equal(posted.status, 200, posted.text);
+    const turnId = String(posted.json?.['turn_id']);
+    const stream = await openAt(t, core, device);
+    await subscribed(core, 1);
+    const on = await postJson(
+      core,
+      device,
+      '/v1/candidates/alert-settings',
+      {
+        request_id: randomUUID(),
+        command_scope_id: scope,
+        expected_candidate_alert_settings_revision: '0',
+        os_notification: 'on',
+      },
+      SCREEN,
+    );
+    assert.equal(on.status, 200, on.text);
+    await stream.waitFor(
+      () => candidateNotices(stream).length === 1,
+      'settings notice',
+    );
+    const key = 'd'.repeat(64);
+    await createCandidate(core, key, turnId);
+    await stream.waitFor(
+      () => candidateNotices(stream).length === 2,
+      'new candidate notice',
+    );
+    const listed = await core.handle.store.candidate({
+      kind: 'candidate.list',
+      limit: 10,
+    });
+    const id = (listed as { value: CandidateOpValues['candidate.list'] }).value
+      .candidates[0]?.candidate_id as string;
+    const at = Date.now() + offset;
+    const snoozed = await core.handle.store.candidate({
+      kind: 'candidate.transition',
+      input: {
+        candidate_id: id,
+        event: 'snooze',
+        expected_state: 'new',
+        zone: 'Asia/Tokyo',
+        snooze_until: new Date(at + 60_000).toISOString(),
+        now: new Date(at).toISOString(),
+      },
+    });
+    assert.equal(snoozed.ok, true, JSON.stringify(snoozed));
+    await stream.waitFor(
+      () => candidateNotices(stream).length === 3,
+      'snooze count notice',
+    );
+    // スヌーズの遷移で予定が立ち、期限までのタイマー（上限の 5 分より短い約 1 分）が 1 つ置かれる。
+    const live = () => armed.filter((item) => !item.done);
+    for (let i = 0; i < 200 && !live().some((item) => item.ms > 0); i += 1)
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.equal(live().length, 1);
+    const waiting = live()[0]?.ms ?? 0;
+    assert.ok(waiting > 50_000 && waiting <= 60_000, String(waiting));
+    // 期限を過ぎた時刻にタイマーが鳴る（一覧の要求はしない）。
+    offset += 61_000;
+    const timer = live()[0] as { run: () => void; done: boolean };
+    timer.done = true;
+    timer.run();
+    await stream.waitFor(
+      () => candidateNotices(stream).length === 4,
+      'snooze end count notice',
+    );
+    assert.deepEqual(
+      candidateNotices(stream).map((item) => item['alert_count']),
+      [0, 1, 0, 0],
+    );
+    const got = await core.handle.store.candidate({
+      kind: 'candidate.get',
+      candidate_id: id,
+    });
+    assert.equal(
+      (got as { value: CandidateOpValues['candidate.get'] }).value.candidate
+        ?.state,
+      'new',
+    );
+    const records = await core.handle.store.candidate({
+      kind: 'candidate.alert_records',
+      notification_key: key,
+    });
+    assert.deepEqual(
+      (records as { value: CandidateOpValues['candidate.alert_records'] }).value
+        .records,
+      [{ notification_key: key, reminder_id: '', status: 'delivered' }],
     );
   },
 );

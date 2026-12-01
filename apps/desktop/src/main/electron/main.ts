@@ -64,6 +64,7 @@ import {
   OPERATION_CHANNELS,
   STORAGE_MODE_CHANNELS,
   DISPLAY_HANDOFF_CHANNELS,
+  SEGMENT_CHANNELS,
   DesktopCoreLink,
   type AdminConfirmRequest,
 } from '../core-link.js';
@@ -813,6 +814,11 @@ function registerIpc(): void {
       if (DISPLAY_HANDOFF_CHANNELS.includes(channel))
         return link
           .handleDisplayHandoffIpc(channel, raw, sender, controller.state)
+          .then((outcome) => outcome.response);
+      // 区切りの指示「話を区切る」（UI-05 の段階 2-ii、ADR 0205）。本人の画面操作だけ。中枢へは画面操作として送る。
+      if (SEGMENT_CHANNELS.includes(channel))
+        return link
+          .handleSegmentIpc(channel, raw, sender, controller.state)
           .then((outcome) => outcome.response);
       // 保存モードの切り替え（UI-05 の段階 6、ADR 0189）。本人の画面操作だけ。中枢へは画面操作として送る。
       if (STORAGE_MODE_CHANNELS.includes(channel))

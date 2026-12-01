@@ -35,6 +35,7 @@ import type {
   CandidatePersistPorts,
   MailCandidateContext,
 } from './candidate-intake.js';
+import { copyMigrationsOnlyDatabase } from './api-test-support.js';
 
 const ZONE = 'Asia/Tokyo';
 const KEY: DataKeyMaterial = { keyId: 'k-test', key: randomBytes(32) };
@@ -539,9 +540,12 @@ function withStore(
   ) => Promise<void> | void,
 ): Promise<void> | void {
   const dir = mkdtempSync(join(tmpdir(), 'buddy-candidate-intake-'));
-  const db = openWriteConnection(join(dir, 'buddy.sqlite'), {
-    platform: 'macos',
-  });
+  const db = openWriteConnection(
+    copyMigrationsOnlyDatabase(join(dir, 'buddy.sqlite')),
+    {
+      platform: 'macos',
+    },
+  );
   const ops: CandidateOp[] = [];
   try {
     applyMigrations(db);

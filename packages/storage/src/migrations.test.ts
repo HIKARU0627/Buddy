@@ -172,6 +172,13 @@ const twentySixthBytes = readFileSync(
 const twentySixthSha = createHash('sha256')
   .update(twentySixthBytes)
   .digest('hex');
+// 0027（ADR 0199 の U643）: 承認の行の候補 ID の部分索引。
+const twentySeventhBytes = readFileSync(
+  new URL('0027_approvals_candidate_index.sql', MIGRATIONS_DIR),
+);
+const twentySeventhSha = createHash('sha256')
+  .update(twentySeventhBytes)
+  .digest('hex');
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 
 function withTempDir(run: (dir: string) => void): void {
@@ -232,7 +239,7 @@ function schemaSnapshot(db: SqliteDatabase): unknown {
   };
 }
 
-test('0001 to 0026 apply to a temporary file DB: 67 STRICT tables, version 26 and the content hashes', () => {
+test('0001 to 0027 apply to a temporary file DB: 67 STRICT tables, version 27 and the content hashes', () => {
   withTempDir((dir) => {
     const path = join(dir, 'buddy.sqlite');
     const db = openWriteConnection(path, { platform: 'macos' });
@@ -240,10 +247,10 @@ test('0001 to 0026 apply to a temporary file DB: 67 STRICT tables, version 26 an
       assert.equal(readSchemaVersion(db), 0);
       assert.deepEqual(applyMigrations(db), {
         from: 0,
-        to: 26,
+        to: 27,
         applied: [
           1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
-          21, 22, 23, 24, 25, 26,
+          21, 22, 23, 24, 25, 26, 27,
         ],
       });
       const tables = tableNames(db);
@@ -283,20 +290,21 @@ test('0001 to 0026 apply to a temporary file DB: 67 STRICT tables, version 26 an
         'migration_sha256:0024': twentyFourthSha,
         'migration_sha256:0025': twentyFifthSha,
         'migration_sha256:0026': twentySixthSha,
-        schema_version: '26',
+        'migration_sha256:0027': twentySeventhSha,
+        schema_version: '27',
       });
       assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
       assert.equal(db.pragma('integrity_check', { simple: true }), 'ok');
     } finally {
       db.close();
     }
-    // 開き直しても版は 26 のまま、適用するものはない。
+    // 開き直しても版は 27 のまま、適用するものはない。
     const reopened = openWriteConnection(path, { platform: 'macos' });
     try {
-      assert.equal(readSchemaVersion(reopened), 26);
+      assert.equal(readSchemaVersion(reopened), 27);
       assert.deepEqual(applyMigrations(reopened), {
-        from: 26,
-        to: 26,
+        from: 27,
+        to: 27,
         applied: [],
       });
     } finally {
@@ -489,6 +497,7 @@ test('migration files are numbered from 1 without gaps and contain no transactio
       [24, '0024_memory_settings.sql'],
       [25, '0025_candidate_alert_settings.sql'],
       [26, '0026_candidate_origin_locations.sql'],
+      [27, '0027_approvals_candidate_index.sql'],
     ],
   );
   withTempDir((dir) => {

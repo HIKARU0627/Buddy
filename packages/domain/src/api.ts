@@ -52,6 +52,9 @@ export const ROUTE_CHECKS: Readonly<Record<string, readonly CoreCheck[]>> = {
   // 流れの表示先の移動（UI-05 の段階 5、ADR 0193）。本人の画面操作だけ。版の照合（expected_route_revision）は経路の処理が
   // 流れの表示先の版で行うので、expected_revision の検査は付けない。
   postStreamHandoff: SCREEN,
+  // 区切りの指示（「話を区切る」。UI-05 の段階 2-ii、ADR 0205）。本人の画面操作だけ。区切りの版の照合は持たない（区切りは
+  // 中枢が選び、同じ要求の再送は受付の控えで同じ応答を返す）。
+  postStreamSegment: SCREEN,
   // 流れの今の表示先（ADR 0193）。表示先の内容（どの端末か）なので、ロック中・不明は出さない。読み取りだけ。
   getStreamHandoff: [...READ, 'unlocked'],
   // 記録しない会話の独立した確認（ADR 0197、U503）。一覧は確認の中身（どのメールのラベルをどう変えるか）なので、ロック中・

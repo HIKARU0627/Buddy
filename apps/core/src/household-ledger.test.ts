@@ -36,6 +36,7 @@ import {
   recordHouseholdEntry,
 } from './household-ledger.js';
 import type { HouseholdPorts } from './household-ledger.js';
+import { copyMigrationsOnlyDatabase } from './api-test-support.js';
 
 const STORE_GENERATION = '00000000-0000-4000-8000-0000000000aa';
 const NOW = '2030-10-05T09:00:00.000Z';
@@ -45,7 +46,10 @@ function withDb(t: test.TestContext): {
   readonly ports: HouseholdPorts;
 } {
   const dir = mkdtempSync(join(tmpdir(), 'buddy-household-'));
-  const db = openWriteConnection(join(dir, 'buddy.db'), { platform: 'macos' });
+  const db = openWriteConnection(
+    copyMigrationsOnlyDatabase(join(dir, 'buddy.db')),
+    { platform: 'macos' },
+  );
   applyMigrations(db);
   initStoreGeneration(db, STORE_GENERATION);
   t.after(() => {

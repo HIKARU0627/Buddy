@@ -1,4 +1,4 @@
-# 引き継ぎメモ（2026-11-26）
+# 引き継ぎメモ（2026-11-29 更新）
 
 開発の場所を移すにあたり、ここまでの到達点と次の一手をまとめる。共通の作業指示は [AGENTS.md](../AGENTS.md)、開発の手順は [development.md](development.md) を先に読む。
 
@@ -74,10 +74,27 @@
 | #364 | 0201        | 気づきの根拠を許可範囲から取り直す「根拠を見る」（マイグレーション 0026）             |
 | #365 | 0202        | Windows の中枢の鍵を DPAPI で保護し、既定のデータディレクトリを改める（U700〜U705）   |
 
+## 2026-11-29 の作業（ブランチ `claude/optimistic-franklin-u0xltm`。PR は未作成）
+
+本人の依頼（Issue を見て自律的に進める）で、次の 7 件を別々の worktree で作り、このブランチへ取り込んだ。どれも模擬の試験だけで、実機・実 API・実請求は未実施。
+
+| 内容                                                                                                                                                                                    | ADR  | 未決事項                                            | Issue                    |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- | --------------------------------------------------- | ------------------------ |
+| 区切りの指示（`start_new_segment`・`POST /v1/stream/segment`・「話を区切る」）。契約の変更を含む                                                                                        | 0205 | U743〜U749（U748 の要約をつなぐかは本人に確かめる） | #97（UI-05 の段階 2-ii） |
+| Windows の CI の時間切れに向けて、試験の準備の同期（fsync）を減らす（`copyMigrationsOnlyDatabase`）。Windows の CI での確認は未実施                                                     | 0206 | なし                                                | #348                     |
+| スヌーズが終わった気づきの OS 通知（再通知の ID・期限の時刻のタイマー）                                                                                                                 | 0207 | U755〜U764                                          | #283（U587）             |
+| 公開 Web 調査のページの取得と本文の取り出しのアダプター。製品には未接続（U773）                                                                                                         | 0208 | U765〜U778（U776 の robots.txt は本人の判断が要る） | #27（B12-04）            |
+| 忘却の画面の残り 2 件（記憶の一覧を上限で止める・1 列と 2 列の文言）                                                                                                                    | なし | なし                                                | #180                     |
+| 承認の行の候補 ID の部分索引（マイグレーション 0027、DB の版 27、表は 67 のまま）                                                                                                       | なし | U643                                                | #283                     |
+| 公開 Web 調査の検索のアダプター（Brave）と検索の予算の予約。鍵は `BUDDY_BRAVE_SEARCH_API_KEY`。製品には未接続（U800）。endpoint・応答の形は公式の資料を読めず記憶に頼った（U790・U791） | 0210 | U790〜U803                                          | #27（B12-03）            |
+
+- 全試験を `node scripts/run-tests.mjs --shard n/4` で 4 つに分けて流し、失敗 0（この環境は 4 コアで、全体を一度に流すと b04・canvas-vertical などが負荷で時間切れになることがある。単独では通る）。
+- B06 の模擬証拠は統合した木で Linux で作り直した。B04・B05・B07 は macOS の CI の artifact から取り込み直す必要がある（今回の変更で hash の対象がさらに変わった）。
+
 ## 作業中の PR
 
 - 本人の決定（2026-11-27、U431）: 忘却の公開ゲートは閉じたままにする。開くのは、記憶を保存する経路と保存してよい種類の設定ができ、U385・U383 を決め、実機（合成データ）で計画から実行まで確かめた後に、改めて本人が決める。
-- Windows の CI の shard 1 の時間切れ（Issue #348）は #350 で大きく縮めた。voice-budget の「再起動の照合」が 1 回だけ時間切れになったので Issue は開けたまま。
+- Windows の CI の shard 1 の時間切れ（Issue #348）は #350 で大きく縮めた。voice-budget の「再起動の照合」が 1 回だけ時間切れになったので Issue は開けたまま。2026-11-29 に、CI のログから同時に動く DB の試験がそろって止まることを確かめ、試験の準備の同期を減らした（ADR 0206）。Windows の CI で続けて通るかは、このブランチの CI で確かめる。
 - B04・B05・B07 の模擬証拠は、main の現行のソースと一致しない（`pnpm run evidence:check`。この期間より前からの食い違いを含む）。それぞれの工程か main の記録の更新のときに作り直す。
 - 画面の構成・動き・質感（ADR 0204、U740〜U742、本人の依頼 2026-11-28）: 従来の窓を、左のサイドバーで切り替えるページ（会話・気づき・自動実行・家計簿・記憶・端末と接続）に分けた。島と入力バーは形をばねで伸び縮みさせ（`components/Fluid.tsx`）、窓は先に広げて後で縮める。欄は見出しと面、浮いた面だけに影、タイトルバーは画面と一体。模擬の試験と Chromium での描画の確認だけで、実機は未実施（U740）。
 - Windows の中枢（ADR 0203、U720〜U728、本人の決定 2026-11-28）: ログオン時のタスク（`\BuddyCore`、本人の SID・最小の権限・失敗時の再起動なし）と起動役 `autostart launch`、powercfg の電源の診断、Windows の Tailscale の CLI の候補、手順書（docs/b01・b03 の W）。自動起動した Core の HTTPS は https.json で開く（U723、macOS も同じ。見直しで直した）。模擬と windows-latest の試験だけで、実機は未実施。鍵の保護（ADR 0202）は #365 で取り込んだ。
@@ -162,5 +179,5 @@ CI が通ればマージしてよいと本人から許可を受けている。�
 - コミットの前に `pnpm run security:staged`、push の前に `pnpm run security:scan`。
 - 公開物の検査は、`example.com`・`example.org`・`example.net`・`example.invalid` 以外のメールアドレスの形を拒む。試験の送り主は合成の一覧を引数で渡している（`checkHouseholdNoticeSender` の第 2 引数、`createHouseholdMailIntake` の `issuers`）。検査を避ける書き方はしない。
 - マイグレーションを足すときは、`packages/storage/src/migrations.test.ts` の一覧・hash・表の数、`packages/domain/src/backup-plan.ts` の表の分類、`packages/storage/src/policy.ts`、`tests/fixtures/backup-restore-cases.json`、`packages/storage/migrations/README.md` をそろえ、試験の中の DB の版（`store-binding`・`db-worker`・`backup-ops`・`backup-store`・`operation-retention`・`voice-store`・`restore-aftermath-store`・`apps/core` の `backup`・`restore`・`forget-ledger` の試験、`tests/integration/b05-expectations.json`・`b06-expectations.json`・`b07-expectations.json`（b06 は模擬の証拠 `evidence-b06-simulated.json` も作り直す）、`packages/storage/src/household-store.test.ts` の版の試験）を上げる。除外する表なら `backup-store.test.ts` と `apps/core/src/backup.test.ts` の除外の一覧も直す。
-- 次の ADR の番号は 0205、次の未決事項の番号は U743（U411〜U429・U441〜U459・U509〜U519・U535〜U539・U551〜U559・U566〜U579・U598〜U599・U613〜U619・U631〜U639・U644〜U659・U677〜U679・U690〜U699・U706〜U719・U729〜U739 は空き）。記憶の保存の経路は ADR 0191（自動の抽出からの保存は未作成）、記録しない会話の独立した確認は ADR 0192（製品では口を閉じたまま。画面の経路は U503）。
+- 次の ADR の番号は 0211（0209 は空き）、次の未決事項の番号は U810（U750〜U754・U779〜U789・U804〜U809・U411〜U429・U441〜U459・U509〜U519・U535〜U539・U551〜U559・U566〜U579・U598〜U599・U613〜U619・U631〜U639・U644〜U659・U677〜U679・U690〜U699・U706〜U719・U729〜U739 は空き）。記憶の保存の経路は ADR 0191（自動の抽出からの保存は未作成）、記録しない会話の独立した確認は ADR 0192（製品では口を閉じたまま。画面の経路は U503）。
 - この環境の既定の Node.js が 22 のときは、24 系を PATH の先頭に置いてから pnpm を使う（`pnpm install` が版の違いで止まる）。clone の履歴が浅いと push の前の検査（`pnpm run security:scan`）が止まるので、`git fetch --unshallow` で全履歴を取ってから検査する。

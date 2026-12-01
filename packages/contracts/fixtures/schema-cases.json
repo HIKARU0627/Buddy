@@ -31244,6 +31244,160 @@
     }
   },
   {
+    "id": "desktop-ipc-segment-start",
+    "schema": "DesktopIpcRequest",
+    "valid": true,
+    "value": {
+      "channel": "desktop.segment_start",
+      "request_id": "00000000-0000-4000-8000-000000000f91",
+      "payload": null
+    }
+  },
+  {
+    "id": "desktop-ipc-segment-start-with-reason",
+    "schema": "DesktopIpcRequest",
+    "valid": false,
+    "value": {
+      "channel": "desktop.segment_start",
+      "request_id": "00000000-0000-4000-8000-000000000f91",
+      "payload": {
+        "open_reason": "user_requested"
+      }
+    }
+  },
+  {
+    "id": "desktop-ipc-segment-start-done",
+    "schema": "DesktopIpcResponse",
+    "valid": true,
+    "value": {
+      "request_id": "00000000-0000-4000-8000-000000000f91",
+      "channel": "desktop.segment_start",
+      "outcome": "ok"
+    }
+  },
+  {
+    "id": "desktop-ipc-segment-start-done-with-segment-id",
+    "schema": "DesktopIpcResponse",
+    "valid": false,
+    "value": {
+      "request_id": "00000000-0000-4000-8000-000000000f91",
+      "channel": "desktop.segment_start",
+      "outcome": "ok",
+      "segment_id": "00000000-0000-4000-8000-000000000042"
+    }
+  },
+  {
+    "id": "stream-segment-start-request",
+    "schema": "StreamSegmentStartRequest",
+    "valid": true,
+    "value": {
+      "request_id": "00000000-0000-4000-8000-000000009001",
+      "command_scope_id": "00000000-0000-4000-8000-000000009002"
+    }
+  },
+  {
+    "id": "stream-segment-start-request-with-session-id",
+    "schema": "StreamSegmentStartRequest",
+    "valid": false,
+    "value": {
+      "request_id": "00000000-0000-4000-8000-000000009001",
+      "command_scope_id": "00000000-0000-4000-8000-000000009002",
+      "session_id": "00000000-0000-4000-8000-000000000003"
+    }
+  },
+  {
+    "id": "stream-segment-start-request-without-scope",
+    "schema": "StreamSegmentStartRequest",
+    "valid": false,
+    "value": {
+      "request_id": "00000000-0000-4000-8000-000000009001"
+    }
+  },
+  {
+    "id": "stream-segment-start-response",
+    "schema": "StreamSegmentStartResponse",
+    "valid": true,
+    "value": {
+      "request_id": "00000000-0000-4000-8000-000000009001",
+      "segment": {
+        "segment_id": "00000000-0000-4000-8000-000000000042",
+        "storage_mode": "normal",
+        "opened_at": "2026-10-22T00:45:00Z",
+        "open_reason": "user_requested",
+        "carried_summary": null
+      }
+    }
+  },
+  {
+    "id": "stream-segment-start-response-before-any-segment",
+    "schema": "StreamSegmentStartResponse",
+    "valid": true,
+    "value": {
+      "request_id": "00000000-0000-4000-8000-000000009001",
+      "segment": null
+    }
+  },
+  {
+    "id": "stream-segment-start-response-without-segment",
+    "schema": "StreamSegmentStartResponse",
+    "valid": false,
+    "value": {
+      "request_id": "00000000-0000-4000-8000-000000009001"
+    }
+  },
+  {
+    "id": "stream-segment-start-response-unknown-reason",
+    "schema": "StreamSegmentStartResponse",
+    "valid": false,
+    "value": {
+      "request_id": "00000000-0000-4000-8000-000000009001",
+      "segment": {
+        "segment_id": "00000000-0000-4000-8000-000000000042",
+        "storage_mode": "normal",
+        "opened_at": "2026-10-22T00:45:00Z",
+        "open_reason": "button_pressed",
+        "carried_summary": null
+      }
+    }
+  },
+  {
+    "id": "session-control-phrases-with-start-new-segment",
+    "schema": "SessionControlPhrases",
+    "valid": true,
+    "value": {
+      "version": "2",
+      "phrases": [
+        {
+          "phrase": "話を変える",
+          "action": "start_new_segment"
+        }
+      ]
+    }
+  },
+  {
+    "id": "desktop-turn-result-segment-kept-private",
+    "schema": "DesktopTurnResult",
+    "valid": true,
+    "value": {
+      "status": "session_control",
+      "reply_text": null,
+      "result": null,
+      "session_control": "start_new_segment",
+      "storage_notice": "segment_kept_private"
+    }
+  },
+  {
+    "id": "desktop-turn-result-unknown-session-control",
+    "schema": "DesktopTurnResult",
+    "valid": false,
+    "value": {
+      "status": "session_control",
+      "reply_text": null,
+      "result": null,
+      "session_control": "new_topic"
+    }
+  },
+  {
     "id": "desktop-ipc-display-handoff",
     "schema": "DesktopIpcRequest",
     "valid": true,

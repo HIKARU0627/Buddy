@@ -7,7 +7,14 @@
 // - DB は一時ディレクトリに作って消す。端末トークンは試験の中で作る合成の値で、出力に出さない。
 
 import { createHash, randomUUID } from 'node:crypto';
-import { constants, mkdtempSync, rmSync } from 'node:fs';
+import {
+  constants,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+} from 'node:fs';
 import { copyFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { request as httpsRequest } from 'node:https';
 import type { IncomingHttpHeaders } from 'node:http';
@@ -18,6 +25,7 @@ import { connect } from 'node:tls';
 import type { PeerCertificate, SecureVersion, TLSSocket } from 'node:tls';
 import {
   DbWorkerClient,
+  applyMigrations,
   openWriteConnection,
   storagePlatform,
 } from '@buddy/storage';
@@ -141,6 +149,41 @@ export async function copyMigratedDatabase(
   const template = await migratedTemplate(storeGeneration);
   await mkdir(dirname(path), { recursive: true, mode: 0o700 });
   await copyFile(template, path, constants.COPYFILE_EXCL);
+}
+
+// 全マイグレーションだけを適用した DB の雛形（store_generation も合成のデータも置かない。プロセスで 1 つ）。
+// 書込み接続を直接開いて applyMigrations する試験（DB worker を使わない）向け。新しいファイルへの全マイグレーションは
+// 1 回で同期（fsync）を 30 回あまり行い、Windows の CI（1 回 30〜40 ms ほど）では試験ごとに 1 秒ほどになる（Issue #348、ADR 0206）。
+// 試験は写した DB に今までどおり applyMigrations を呼ぶ（適用済みの照合だけで、書込みも同期もしない）。
+// マイグレーション自体・新しいファイルからの起動を確かめる試験は、これを使わずに直接作る。
+let migrationsOnlyTemplate: string | null = null;
+
+// path にまだファイルが無ければ雛形を写し、path を返す。既にあれば（同じ DB を開き直す試験）そのまま使う。
+export function copyMigrationsOnlyDatabase(path: string): string {
+  if (existsSync(path)) return path;
+  if (migrationsOnlyTemplate === null) {
+    const dir = mkdtempSync(join(tmpdir(), 'buddy-core-migrations-'));
+    process.once('exit', () => rmSync(dir, { recursive: true, force: true }));
+    const template = join(dir, 'buddy.sqlite');
+    const db = openWriteConnection(template, { platform: storagePlatform() });
+    try {
+      applyMigrations(db);
+      // WAL に残った分を本体へ書き戻す（本体のファイルだけを写すため）。
+      const [checkpoint] = db.pragma('wal_checkpoint(TRUNCATE)') as {
+        busy: number;
+      }[];
+      if (checkpoint?.busy !== 0)
+        throw new Error(
+          '試験の DB の雛形の WAL を本体へ書き戻せませんでした。',
+        );
+    } finally {
+      db.close();
+    }
+    migrationsOnlyTemplate = template;
+  }
+  mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+  copyFileSync(migrationsOnlyTemplate, path, constants.COPYFILE_EXCL);
+  return path;
 }
 
 export async function startTestStore(

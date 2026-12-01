@@ -377,7 +377,46 @@ export class OperationBridge {
       if (outcome.status === 409) this.#session = null;
       return fail('core_rejected');
     }
-    return { ok: true, value: this.#turnResult(outcome.body as TurnResponse) };
+    const turn = outcome.body as TurnResponse;
+    // 区切りの指示（照合表の言い回し start_new_segment。UI-05 の段階 2-ii、ADR 0205）。従来の窓の会話は流れの区切りでは
+    // ないので、中枢は区切らない。この窓の会話を次の発言で作り直し、前のやりとりを文脈に持ち込まない（U746）。
+    if (
+      turn.status === 'session_control' &&
+      turn.session_control === 'start_new_segment' &&
+      this.#session === session
+    )
+      this.#session = null;
+    return { ok: true, value: this.#turnResult(turn) };
+  }
+
+  // 区切りの指示「話を区切る」（UI-05 の段階 2-ii、ADR 0205）。中枢の流れの経路（POST /v1/stream/segment）へ画面操作として
+  // 1 回だけ送る（受付は呼び出し側が確かめる）。結果が分からなければ送り直さない（区切りは外部変更ではないが、本人が
+  // もう一度押すかを決める）。受け付けたら、従来の窓の会話も次の発言で作り直す（流れにまだ区切りがなくても同じ）。
+  // 記録しない区切りの間は中枢が 409 で断る。
+  async startSegment(): Promise<BridgeOutcome<null>> {
+    const gen = this.#gen;
+    const connection = this.#host.connection();
+    const scope = connection?.state.commandScopeId ?? null;
+    if (connection === null || scope === null) return fail('not_connected');
+    const outcome = await connection.request({
+      method: 'POST',
+      path: '/v1/stream/segment',
+      body: {},
+      scoped: true,
+      screenOperation: true,
+      expectedScopeId: scope,
+    });
+    if (outcome.kind === 'not_sent') return fail('not_connected');
+    // 送った後に世代が変わった（ロック・切断）: 結果を画面へ返さない。会話は reset で捨ててある。
+    if (gen !== this.#gen) return fail('outcome_unknown');
+    if (outcome.kind === 'unknown') return fail('outcome_unknown');
+    if (
+      outcome.status !== 200 ||
+      !this.#host.contract.valid('StreamSegmentStartResponse', outcome.body)
+    )
+      return fail('core_rejected');
+    this.#session = null;
+    return { ok: true, value: null };
   }
 
   // 記録しない間の従来の窓の発言（UI-05 の段階 6、ADR 0189）。流れの経路（POST /v1/stream/turns）へ送る（キャンバスは
@@ -421,9 +460,15 @@ export class OperationBridge {
     shownPrivate = false,
   ): DesktopTurnResult {
     const result = this.#turnResult(turn);
-    return shownPrivate && turn.segment.storage_mode !== 'private'
-      ? { ...result, storage_notice: 'recorded_while_private_shown' }
-      : result;
+    if (shownPrivate && turn.segment.storage_mode !== 'private')
+      return { ...result, storage_notice: 'recorded_while_private_shown' };
+    // 区切りの指示を記録しない区切りの間に受けた（中枢は区切らなかった。UI-05 の段階 2-ii、ADR 0205）。画面はその旨を出す。
+    if (
+      turn.session_control === 'start_new_segment' &&
+      turn.segment.storage_mode === 'private'
+    )
+      return { ...result, storage_notice: 'segment_kept_private' };
+    return result;
   }
 
   #turnResult(

@@ -110,6 +110,43 @@ test('the built CSS has the four radius steps and stops motion when it is reduce
   );
 });
 
+// ビルドした CSS の、指定した条件の @media の中身（同じ条件が複数あればつなげる）。括弧の対応で範囲を決める。
+function mediaBodies(css: string, condition: string): string {
+  const head = `@media ${condition}{`;
+  let bodies = '';
+  for (let at = css.indexOf(head); at !== -1; at = css.indexOf(head, at + 1)) {
+    let depth = 1;
+    let end = at + head.length;
+    for (; end < css.length && depth > 0; end += 1)
+      if (css[end] === '{') depth += 1;
+      else if (css[end] === '}') depth -= 1;
+    bodies += css.slice(at + head.length, end - 1);
+  }
+  return bodies;
+}
+
+test('the memory screen shows the one-column and two-column texts at the same width as its two columns', () => {
+  // 忘却の画面（ADR 0183・0185 の残り）。一覧と計画は md（48rem）以上で 2 列（計画は右）。選んだ行の「下に」は md 以上で
+  // 隠し、「右に」は md 未満で隠す。ソースの側（クラスと並び）は MemoryPanel.dom.test.tsx が確かめる。
+  const css = files(rendererDir)
+    .filter((path) => path.endsWith('.css'))
+    .map((path) => readFileSync(path, 'utf8'))
+    .join('\n');
+  const wide = mediaBodies(css, '(width>=48rem)');
+  const narrow = mediaBodies(css, 'not all and (width>=48rem)');
+  assert.match(
+    wide,
+    /\.md\\:grid-cols-2\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/u,
+  );
+  assert.match(wide, /\.md\\:hidden\{display:none\}/u);
+  assert.match(narrow, /\.max-md\\:hidden\{display:none\}/u);
+  // 2 つのクラスは、それぞれの @media の外では指定しない（いつも隠れる・いつも出ることがない）。
+  assert.equal(css.split('.md\\:hidden{').length - 1, 1);
+  assert.equal(css.split('.max-md\\:hidden{').length - 1, 1);
+  assert.doesNotMatch(wide, /\.max-md\\:hidden\{/u);
+  assert.doesNotMatch(narrow, /\.md\\:hidden\{|\.md\\:grid-cols-2\{/u);
+});
+
 test('every file the page refers to is served by the app scheme', () => {
   const html = readPage();
   const refs = [...html.matchAll(/\b(?:src|href)="([^"]+)"/gu)].map(

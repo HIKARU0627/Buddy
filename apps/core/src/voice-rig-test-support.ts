@@ -81,18 +81,21 @@ export async function withRig(
   voiceLimit = '2000',
 ): Promise<void> {
   await withBudgetStore(async (harness) => {
-    harness.sql((db) => {
-      for (const [id, fill] of [
-        [DEV_A, 'a'],
-        [DEV_B, 'b'],
-      ] as const)
+    // 合成の端末と会話は 1 つの transaction で置く（文ごとの COMMIT の同期を減らす。Issue #348、ADR 0206）。
+    harness.sql((db) =>
+      db.transaction(() => {
+        for (const [id, fill] of [
+          [DEV_A, 'a'],
+          [DEV_B, 'b'],
+        ] as const)
+          db.prepare(
+            `INSERT INTO devices VALUES (?, '合成の端末', 'macos', 0, X'${fill.repeat(64)}', 1000, NULL, NULL)`,
+          ).run(id);
         db.prepare(
-          `INSERT INTO devices VALUES (?, '合成の端末', 'macos', 0, X'${fill.repeat(64)}', 1000, NULL, NULL)`,
-        ).run(id);
-      db.prepare(
-        "INSERT INTO sessions VALUES (?, 'normal', NULL, 0, NULL, 1000, NULL)",
-      ).run(SESSION);
-    });
+          "INSERT INTO sessions VALUES (?, 'normal', NULL, 0, NULL, 1000, NULL)",
+        ).run(SESSION);
+      })(),
+    );
     const gate = harness.gate({ config: liveConfig(voiceLimit) });
     await gate.start();
     const clock = new ManualVoiceClock();

@@ -163,6 +163,50 @@ export function notificationKey(
   return HEX64.test(key) ? key : null;
 }
 
+// --- 本人の指定した再通知の ID（スヌーズの期限ごと。ADR 0207、U755） ---
+
+export const REMINDER_MATERIAL_VERSION = 'buddy.candidate-reminder-id.v1';
+
+// 再通知の ID の材料。通知の識別子とスヌーズの期限（UTC。ミリ秒が 0 なら秒まで）だけで作り、候補 ID・題・時刻の書き方の
+// 違いで変わらない。作れなければ null。
+export function candidateReminderMaterial(
+  key: string,
+  snoozeUntil: string,
+): string | null {
+  if (!HEX64.test(key)) return null;
+  const until = parseCandidateUtc(snoozeUntil);
+  if (until === null) return null;
+  return [
+    REMINDER_MATERIAL_VERSION,
+    `notification_key=${key}`,
+    `snooze_until=${canonicalUtc(until)}`,
+  ].join('\n');
+}
+
+// 再通知の ID（配信の記録の reminder_id）。材料の SHA-256 の先頭 128 ビットを UUID の v4 の形（版の 4 と変種の 10）に
+// 整えた決定的な値で、同じ識別子・同じスヌーズの期限からは何度でも同じ ID になる（再起動しても二度出さない）。
+// 乱数の UUID ではない。ハッシュは呼び出し側（Core）が渡す。形が違う結果は受けない。
+export function candidateReminderId(
+  key: string,
+  snoozeUntil: string,
+  sha256Hex: (material: string) => string,
+): string | null {
+  const material = candidateReminderMaterial(key, snoozeUntil);
+  if (material === null) return null;
+  const hash = sha256Hex(material);
+  if (!HEX64.test(hash)) return null;
+  const variant = ((Number.parseInt(hash.charAt(16), 16) & 0x3) | 0x8).toString(
+    16,
+  );
+  return [
+    hash.slice(0, 8),
+    hash.slice(8, 12),
+    `4${hash.slice(13, 16)}`,
+    `${variant}${hash.slice(17, 20)}`,
+    hash.slice(20, 32),
+  ].join('-');
+}
+
 // --- 候補を作るか（再同期・再取得で二重に作らない） ---
 
 export interface CandidateKeyRecord {

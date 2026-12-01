@@ -167,6 +167,8 @@ export type BuddyContract =
   | StreamTurnResponse
   | StorageModeChangeRequest
   | StorageModeChangeResponse
+  | StreamSegmentStartRequest
+  | StreamSegmentStartResponse
   | StreamStorageModeView
   | PrivateConfirmationEntry
   | PrivateConfirmationList
@@ -1042,14 +1044,15 @@ export type RouteRevision = string;
  */
 export type SegmentGeneration = string;
 /**
- * 会話そのものの操作（設計 10 §5 v0.6、質問 126）。照合表（SessionControlPhrases）と画面のボタンが同じ操作を指す。「処理を取り消す」（cancel_workflow）はここに含めない別の命令。
+ * 会話そのものの操作（設計 10 §5 v0.6、質問 126）。照合表（SessionControlPhrases）と画面のボタンが同じ操作を指す。「処理を取り消す」（cancel_workflow）はここに含めない別の命令。start_new_segment は区切りの指示（ADR 0032 の user_requested。UI-05 の段階 2-ii、ADR 0205）で、中枢が流れの新しい区切りを始める（画面のボタンは POST /v1/stream/segment）。音声の接続への効果を持たず、開いている Live（①）の発話では照合しない。
  */
 export type SessionControlAction =
   | 'extend_silence'
   | 'stop_playback'
   | 'end_conversation'
   | 'start_private_conversation'
-  | 'reply_in_text';
+  | 'reply_in_text'
+  | 'start_new_segment';
 /**
  * 自動実行の安全停止の状態の版（設計 03 取り消しと安全停止、07 §2）。
  */
@@ -1821,6 +1824,11 @@ export type DesktopIpcRequest =
         ref: Id;
         decision: 'approve' | 'decline';
       };
+    }
+  | {
+      channel: 'desktop.segment_start';
+      request_id: Id;
+      payload: null;
     };
 export type DesktopHubHost = string;
 export type DesktopHubHost1 = string;
@@ -1853,7 +1861,8 @@ export type DesktopIpcResponse =
         | 'desktop.window_hide'
         | 'desktop.client_quit'
         | 'desktop.canvas_summon'
-        | 'desktop.status_panel';
+        | 'desktop.status_panel'
+        | 'desktop.segment_start';
       outcome: 'ok';
     }
   | {
@@ -2318,7 +2327,7 @@ export type ForgetRemovedKind =
   | 'source_item'
   | 'operation_content';
 /**
- * UI レンダラーから main への限定 IPC のチャネル（設計 10 §1、07 §2、ADR 0014・0025）。端末トークン・端末 ID・中枢の停止・任意の URL や HTTP の実行を表すチャネルはない。中枢との接続・ペアリングは用途別のチャネルだけで、要求の宛先・本文を Renderer が決められない。音声レンダラーの IPC（B05）は別に定める。 発言・承認表示の準備・承認・取消・照合は用途別のチャネルで、操作は main が持つ参照（ref）で指す（B04-05、ADR 0031）。 キャンバスを前に出す（canvas_summon）は状態の層と入力バーからだけ使う（UI-02、ADR 0032）。状態の層のパネルを出す・しまう（status_panel）は状態の層と島からだけ使う（UI-04、ADR 0032・0181）。 島（画面の上の中央の島の窓。ADR 0181 の段階 4）は、状態の取得（get_state・get_connection・get_voice）・この端末の入出力の停止（io_stop）・パネルを出す（status_panel）だけを使う。承認・取消・再開・登録・終了・発言・キャンバスを前に出すは使えず、島から確認を出さない（確認の入口は状態の層のパネルのまま）。キャンバスのユーザーの操作（canvas_user_op）はキャンバスの窓からだけ、キャンバスが前に出ている間だけ使う（UI-06、ADR 0032）。 予算の確認（超過枠の承認・見送り budget_overage_decide、M 超過の確認 budget_overrun_review、不明な費用の手での精算 budget_manual_settle）は状態の層からだけ使う。承認・確認・精算は main の OS の確認ダイアログを 1 回だけ挟み、画面が持つのは main が作る参照（ref）だけ（B07-05、ADR 0039）。 音声（B05-06、ADR 0050）: 音声の状態の取得（get_voice）・呼びかけなしで音声の会話を始める「続ける」（voice_continue）・外部への送信の同意の取り消し（voice_consent_revoke）は状態の層からだけ使う（音声の状態の取得だけは島も使う。ADR 0181）。外部への送信の同意は main の OS の確認ダイアログで 1 回だけ取り、画面は同意を作れない。音声レンダラーへの IPC は VoiceRendererRequest で、このチャネルとは別。 気づき（B11-05、ADR 0132）: 一覧の取得（candidates_list）と状態の変更（candidate_state。開く・今回は扱わない・再通知）は従来の窓（標準の端末画面）と状態の層から使い、キャンバス・入力バーは使えない。候補は main が作る参照（ref）で指し、候補 ID・expected_state・接続範囲は main が持つ。OS 通知の入・切の変更（candidate_alert_setting、ADR 0196）も同じ窓から、ロック解除済みの画面操作（前面）でだけ使う。設定の版は main が持ち、正本は中枢の設定。根拠を見る（candidate_evidence、ADR 0201）も同じ窓から、ロック解除済みの画面操作（前面）でだけ使う。中枢が許可範囲から取り直した根拠を応答で受け取るだけで、main も画面も保存しない。 連携の接続（B08-02 P3・B09-05、ADR 0142）: 一覧の取得（connections_list）と取得範囲の変更（connection_targets_update）は中枢の画面（接続・端末）でだけ使い、キャンバス・入力バーは使えない。接続は main が作る参照（ref）で指し、接続 ID・permission_revision は main が持つ。画面が送れるのは今の保存値と、この世代で中枢から読んだ選べる対象（connection_targets_discover）のうちの選択と、期間・添付の範囲だけ（ADR 0145）。選べる対象の読み取りは提供元への読み取りを伴うので、中枢の画面のロック解除済みの画面操作だけ。 自動実行（B13-05、ADR 0154）: 一覧と安全停止の状態の取得（auto_actions_list）・取り消し（auto_action_undo）・安全停止の解除（safety_resume）は従来の窓（標準の端末画面）と状態の層から使い、キャンバス・入力バーは使えない。自動実行した操作と安全停止の状態は main が作る参照（ref）で指し、操作 ID・state_revision・safety_revision・接続範囲は main が持つ。 家計簿（ADR 0162）: 月ごとの合計と 1 か月の記録の取得（household_view）・分類の変更（household_category）・削除（household_delete）・利用通知の取り込みの入・切（household_intake、ADR 0163）・書き出しの取り込み（household_import、ADR 0164。ファイルは main が OS のファイル選択で本人に選ばせ、画面はパスも中身も渡さない）・分類ごとの予算の変更（household_budget、ADR 0166）・記録の手入力（household_add、ADR 0167）・記録の中身の変更（household_edit、ADR 0169）・記録の CSV への書き出し（household_export、ADR 0172。保存先は main が OS の保存先の選択で本人に選ばせ、画面はパスも中身も渡さない）・レシートの写真の読み取りの入・切（household_receipt_setting、ADR 0177。入にするときは main の OS の確認ダイアログを挟む）・レシートの写真の読み取り（household_receipt_read、ADR 0177。写真は main が OS のファイル選択で本人に選ばせ、画面はパスも中身も渡さない。結果は手入力の欄に入れる候補だけ）・請求予定を消す（household_bill_delete、ADR 0179）は従来の窓（標準の端末画面）から使い、キャンバス・入力バーは使えない。記録と請求予定は main が作る参照（ref）で指し、記録・請求予定の ID・内容版・接続範囲は main が持つ。 忘却の画面（UI-10、ADR 0183）: 記憶の一覧の取得（memories_list）・忘却の計画を作らせる（forget_plan）・確かめた計画の実行（forget_execute。main の OS の確認ダイアログを 1 回だけ挟む）は従来の窓（標準の端末画面）と状態の層から使い、キャンバス・入力バー・島は使えない。記憶と計画は main が作る参照（ref）で指し、記憶 ID・計画 ID・台帳の世代の照合・接続範囲は main が持つ。計画は中枢が作り、承認・実行権限・閉包の判定の正本は中枢にある。保存してよい記憶の種類の設定の変更（memory_settings_change、ADR 0191）も同じ窓から、ロック解除済みの画面操作（前面）でだけ使う。設定の版は main が持ち、正本は中枢の設定。 保存モードの切り替え（UI-05 の段階 6、ADR 0189）: 記録しないモードに入る・出る、通常（7 日）と継続相談（30 日）の切り替え（storage_mode_change）は、従来の窓（標準の端末画面）と状態の層のパネルから、ロック解除済みの画面操作（前面）でだけ使う。キャンバス・入力バー・島は使えない（島は記録しないモードの印を出すだけ）。音声・チャット・文字の発言からは切り替えない。main は中枢の流れの経路（POST /v1/stream/storage-mode）へ画面操作として送り、結果が分からなければ送り直さずに今の保存モードを読み直す。 流れの表示先の移動（UI-05 の段階 5、ADR 0193）: 呼び出したこの端末へ流れの表示先を移す「このPCに出す」（display_handoff）は、状態の層のパネルから、ロック解除済みの画面操作（前面）でだけ使う。キャンバス・入力バー・島・従来の窓は使えない。端末 ID・会話の ID・route_revision は main が持ち、画面は送らない。main は中枢の流れの経路（POST /v1/stream/handoff）へ画面操作として 1 回だけ送り、結果が分からなければ送り直さずに今の表示先を読み直す。 記録しない会話の独立した確認（ADR 0197、U503）: 承認・断る（private_confirmation_decide）は、状態の層のパネルと従来の窓から、ロック解除済みの画面操作（前面）でだけ使う。キャンバス・入力バー・島は使えない（島は承認を待つ確認があることを広げて知らせるだけ）。確認は main が作る参照（ref）で指し、確認の ID・内容の hash・接続範囲は main が持つ。承認は main の OS の確認ダイアログを 1 回だけ挟み、断るは挟まない。音声・チャット・発言からは承認しない。結果が分からなければ送り直さずに一覧を読み直す。
+ * UI レンダラーから main への限定 IPC のチャネル（設計 10 §1、07 §2、ADR 0014・0025）。端末トークン・端末 ID・中枢の停止・任意の URL や HTTP の実行を表すチャネルはない。中枢との接続・ペアリングは用途別のチャネルだけで、要求の宛先・本文を Renderer が決められない。音声レンダラーの IPC（B05）は別に定める。 発言・承認表示の準備・承認・取消・照合は用途別のチャネルで、操作は main が持つ参照（ref）で指す（B04-05、ADR 0031）。 キャンバスを前に出す（canvas_summon）は状態の層と入力バーからだけ使う（UI-02、ADR 0032）。状態の層のパネルを出す・しまう（status_panel）は状態の層と島からだけ使う（UI-04、ADR 0032・0181）。 島（画面の上の中央の島の窓。ADR 0181 の段階 4）は、状態の取得（get_state・get_connection・get_voice）・この端末の入出力の停止（io_stop）・パネルを出す（status_panel）だけを使う。承認・取消・再開・登録・終了・発言・キャンバスを前に出すは使えず、島から確認を出さない（確認の入口は状態の層のパネルのまま）。キャンバスのユーザーの操作（canvas_user_op）はキャンバスの窓からだけ、キャンバスが前に出ている間だけ使う（UI-06、ADR 0032）。 予算の確認（超過枠の承認・見送り budget_overage_decide、M 超過の確認 budget_overrun_review、不明な費用の手での精算 budget_manual_settle）は状態の層からだけ使う。承認・確認・精算は main の OS の確認ダイアログを 1 回だけ挟み、画面が持つのは main が作る参照（ref）だけ（B07-05、ADR 0039）。 音声（B05-06、ADR 0050）: 音声の状態の取得（get_voice）・呼びかけなしで音声の会話を始める「続ける」（voice_continue）・外部への送信の同意の取り消し（voice_consent_revoke）は状態の層からだけ使う（音声の状態の取得だけは島も使う。ADR 0181）。外部への送信の同意は main の OS の確認ダイアログで 1 回だけ取り、画面は同意を作れない。音声レンダラーへの IPC は VoiceRendererRequest で、このチャネルとは別。 気づき（B11-05、ADR 0132）: 一覧の取得（candidates_list）と状態の変更（candidate_state。開く・今回は扱わない・再通知）は従来の窓（標準の端末画面）と状態の層から使い、キャンバス・入力バーは使えない。候補は main が作る参照（ref）で指し、候補 ID・expected_state・接続範囲は main が持つ。OS 通知の入・切の変更（candidate_alert_setting、ADR 0196）も同じ窓から、ロック解除済みの画面操作（前面）でだけ使う。設定の版は main が持ち、正本は中枢の設定。根拠を見る（candidate_evidence、ADR 0201）も同じ窓から、ロック解除済みの画面操作（前面）でだけ使う。中枢が許可範囲から取り直した根拠を応答で受け取るだけで、main も画面も保存しない。 連携の接続（B08-02 P3・B09-05、ADR 0142）: 一覧の取得（connections_list）と取得範囲の変更（connection_targets_update）は中枢の画面（接続・端末）でだけ使い、キャンバス・入力バーは使えない。接続は main が作る参照（ref）で指し、接続 ID・permission_revision は main が持つ。画面が送れるのは今の保存値と、この世代で中枢から読んだ選べる対象（connection_targets_discover）のうちの選択と、期間・添付の範囲だけ（ADR 0145）。選べる対象の読み取りは提供元への読み取りを伴うので、中枢の画面のロック解除済みの画面操作だけ。 自動実行（B13-05、ADR 0154）: 一覧と安全停止の状態の取得（auto_actions_list）・取り消し（auto_action_undo）・安全停止の解除（safety_resume）は従来の窓（標準の端末画面）と状態の層から使い、キャンバス・入力バーは使えない。自動実行した操作と安全停止の状態は main が作る参照（ref）で指し、操作 ID・state_revision・safety_revision・接続範囲は main が持つ。 家計簿（ADR 0162）: 月ごとの合計と 1 か月の記録の取得（household_view）・分類の変更（household_category）・削除（household_delete）・利用通知の取り込みの入・切（household_intake、ADR 0163）・書き出しの取り込み（household_import、ADR 0164。ファイルは main が OS のファイル選択で本人に選ばせ、画面はパスも中身も渡さない）・分類ごとの予算の変更（household_budget、ADR 0166）・記録の手入力（household_add、ADR 0167）・記録の中身の変更（household_edit、ADR 0169）・記録の CSV への書き出し（household_export、ADR 0172。保存先は main が OS の保存先の選択で本人に選ばせ、画面はパスも中身も渡さない）・レシートの写真の読み取りの入・切（household_receipt_setting、ADR 0177。入にするときは main の OS の確認ダイアログを挟む）・レシートの写真の読み取り（household_receipt_read、ADR 0177。写真は main が OS のファイル選択で本人に選ばせ、画面はパスも中身も渡さない。結果は手入力の欄に入れる候補だけ）・請求予定を消す（household_bill_delete、ADR 0179）は従来の窓（標準の端末画面）から使い、キャンバス・入力バーは使えない。記録と請求予定は main が作る参照（ref）で指し、記録・請求予定の ID・内容版・接続範囲は main が持つ。 忘却の画面（UI-10、ADR 0183）: 記憶の一覧の取得（memories_list）・忘却の計画を作らせる（forget_plan）・確かめた計画の実行（forget_execute。main の OS の確認ダイアログを 1 回だけ挟む）は従来の窓（標準の端末画面）と状態の層から使い、キャンバス・入力バー・島は使えない。記憶と計画は main が作る参照（ref）で指し、記憶 ID・計画 ID・台帳の世代の照合・接続範囲は main が持つ。計画は中枢が作り、承認・実行権限・閉包の判定の正本は中枢にある。保存してよい記憶の種類の設定の変更（memory_settings_change、ADR 0191）も同じ窓から、ロック解除済みの画面操作（前面）でだけ使う。設定の版は main が持ち、正本は中枢の設定。 保存モードの切り替え（UI-05 の段階 6、ADR 0189）: 記録しないモードに入る・出る、通常（7 日）と継続相談（30 日）の切り替え（storage_mode_change）は、従来の窓（標準の端末画面）と状態の層のパネルから、ロック解除済みの画面操作（前面）でだけ使う。キャンバス・入力バー・島は使えない（島は記録しないモードの印を出すだけ）。音声・チャット・文字の発言からは切り替えない。main は中枢の流れの経路（POST /v1/stream/storage-mode）へ画面操作として送り、結果が分からなければ送り直さずに今の保存モードを読み直す。 流れの表示先の移動（UI-05 の段階 5、ADR 0193）: 呼び出したこの端末へ流れの表示先を移す「このPCに出す」（display_handoff）は、状態の層のパネルから、ロック解除済みの画面操作（前面）でだけ使う。キャンバス・入力バー・島・従来の窓は使えない。端末 ID・会話の ID・route_revision は main が持ち、画面は送らない。main は中枢の流れの経路（POST /v1/stream/handoff）へ画面操作として 1 回だけ送り、結果が分からなければ送り直さずに今の表示先を読み直す。 記録しない会話の独立した確認（ADR 0197、U503）: 承認・断る（private_confirmation_decide）は、状態の層のパネルと従来の窓から、ロック解除済みの画面操作（前面）でだけ使う。キャンバス・入力バー・島は使えない（島は承認を待つ確認があることを広げて知らせるだけ）。確認は main が作る参照（ref）で指し、確認の ID・内容の hash・接続範囲は main が持つ。承認は main の OS の確認ダイアログを 1 回だけ挟み、断るは挟まない。音声・チャット・発言からは承認しない。結果が分からなければ送り直さずに一覧を読み直す。 区切りの指示（UI-05 の段階 2-ii、ADR 0205）: 「話を区切る」（segment_start）は、従来の窓（標準の端末画面）の会話のページと状態の層のパネルから、ロック解除済みの画面操作（前面）でだけ使う。キャンバス・入力バー・島は使えない（文字の発言の照合表の言い回しは別の入口）。区切り・会話の ID・理由は送らない（区切りと理由は中枢が選ぶ）。main は中枢の流れの経路（POST /v1/stream/segment）へ画面操作として 1 回だけ送り、結果が分からなければ送り直さない。受け付けたら従来の窓の会話を次の発言で作り直す。
  */
 export type DesktopIpcChannel =
   | 'desktop.get_state'
@@ -2384,7 +2393,8 @@ export type DesktopIpcChannel =
   | 'desktop.memory_settings_change'
   | 'desktop.storage_mode_change'
   | 'desktop.display_handoff'
-  | 'desktop.private_confirmation_decide';
+  | 'desktop.private_confirmation_decide'
+  | 'desktop.segment_start';
 /**
  * main から UI レンダラーへの通知（設計 10 §1、07 §2、ADR 0014）。本文・端末 ID・認証情報を含めない。
  */
@@ -4632,7 +4642,8 @@ export interface SessionControlPhrases {
         | 'stop_playback'
         | 'end_conversation'
         | 'start_private_conversation'
-        | 'reply_in_text';
+        | 'reply_in_text'
+        | 'start_new_segment';
     },
     ...{
       phrase: string;
@@ -4641,7 +4652,8 @@ export interface SessionControlPhrases {
         | 'stop_playback'
         | 'end_conversation'
         | 'start_private_conversation'
-        | 'reply_in_text';
+        | 'reply_in_text'
+        | 'start_new_segment';
     }[],
   ];
 }
@@ -7747,9 +7759,9 @@ export interface DesktopTurnResult {
    */
   session_control?: SessionControlAction | null;
   /**
-   * 保存モードの食い違いの印（UI-05 の段階 6、ADR 0189、U477）。recorded_while_private_shown は、送る時点で画面が記録しないと表示していたのに、中枢が記録しない区切りでない区切りで受けた（発言は記録された）こと。main が流れへの発言の応答の区切りの保存モードと、送る前の表示の値を比べて付ける。食い違いがなければ省略する。
+   * 保存モードの食い違いの印（UI-05 の段階 6、ADR 0189、U477）。recorded_while_private_shown は、送る時点で画面が記録しないと表示していたのに、中枢が記録しない区切りでない区切りで受けた（発言は記録された）こと。main が流れへの発言の応答の区切りの保存モードと、送る前の表示の値を比べて付ける。segment_kept_private は、区切りの指示（session_control が start_new_segment）を記録しない区切りの間に受けたため、中枢が新しい区切りを始めなかったこと（UI-05 の段階 2-ii、ADR 0205）。main が流れへの発言の応答の区切りの保存モードで付ける。食い違いがなければ省略する。
    */
-  storage_notice?: 'recorded_while_private_shown';
+  storage_notice?: 'recorded_while_private_shown' | 'segment_kept_private';
 }
 /**
  * 承認画面に出す確定した変更の内容（設計 01 承認画面の必須内容。B04-05、ADR 0031）。main が中枢の OperationPreview から作る表示用の値で、preview_id・content_hash・state_revision・アカウント ID・操作 ID を含めない（main が preview_ref の裏に持つ）。service は変更先（buddy は Buddy 内の用事）、target は対象（メールの ID・用事の一覧）。
@@ -9862,6 +9874,20 @@ export interface StorageModeChangeRequest {
 export interface StorageModeChangeResponse {
   request_id: Id;
   segment: StreamSegment;
+}
+/**
+ * 区切りの指示の要求（画面の「話を区切る」。UI-05 の段階 2-ii、ADR 0205）。端末は会話・区切りの ID・理由・保存モードを送らない（UI-01。区切りと理由は Core が選ぶ）。
+ */
+export interface StreamSegmentStartRequest {
+  request_id: Id;
+  command_scope_id: Id;
+}
+/**
+ * 区切りの指示の結果（UI-05 の段階 2-ii、ADR 0205）。始めた区切り（理由は user_requested。始める前の区切りが忘却の指示を受けていれば forget_requested で、要約をつながない）。流れにまだ区切りがなければ null（区切る前のやりとりがない。次の発言で流れの最初の区切りを始める）。外部変更の完了ではない。
+ */
+export interface StreamSegmentStartResponse {
+  request_id: Id;
+  segment: StreamSegment | null;
 }
 /**
  * 流れの今の保存モードの読み取り（GET /v1/stream/storage-mode。UI-05 の段階 6、ADR 0189）。端末が状態欄・島・パネルに保存モードを出すために読む。記録しない区切りが開いていれば private、そうでなければ今の区切りの保存モード（まだ区切りがなければ保存境界の保持者のモード）。区切り・会話の ID・世代・発言・要約を入れない。

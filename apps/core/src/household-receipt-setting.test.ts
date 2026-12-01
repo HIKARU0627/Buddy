@@ -22,7 +22,11 @@ import type {
   HouseholdOp,
   SqliteDatabase,
 } from '@buddy/storage';
-import { onCleanup, sharedApiContract } from './api-test-support.js';
+import {
+  copyMigrationsOnlyDatabase,
+  onCleanup,
+  sharedApiContract,
+} from './api-test-support.js';
 import { createHouseholdRoutes } from './api-household.js';
 import type { ApiRouteHandler } from './api-server.js';
 import { createHouseholdReceiptRoutes } from './household-receipt.js';
@@ -63,7 +67,9 @@ function openDb(path: string): {
   readonly db: SqliteDatabase;
   readonly store: Store;
 } {
-  const db = openWriteConnection(path, { platform: 'macos' });
+  const db = openWriteConnection(copyMigrationsOnlyDatabase(path), {
+    platform: 'macos',
+  });
   applyMigrations(db);
   initStoreGeneration(db, STORE_GENERATION);
   const store = {

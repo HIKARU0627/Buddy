@@ -31,6 +31,7 @@ const NO_ACTIONS: WorkActions = {
   retry: () => undefined,
   check: () => undefined,
   dismissHouseholdCandidate: () => undefined,
+  startSegment: () => undefined,
   markBoundary: () => undefined,
 };
 

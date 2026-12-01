@@ -298,6 +298,10 @@ export interface CandidateOpValues {
     readonly from: CandidateState;
     readonly to: CandidateState;
     readonly state_changed_at: number;
+    // スヌーズの終わり（snooze_elapsed）のときだけ: 遷移の前に行にあったスヌーズの期限（UTC の Unix ミリ秒。snoozed の行は
+    // 表の CHECK で必ず持つ。型の null は読み出しの形に合わせたもので、来たら再通知の ID を作らない）。遷移で行の期限は消えるので、本人の指定した再通知の ID（スヌーズの期限ごと。ADR 0207）は、同じ
+    // transaction で読んだこの値から作る。ほかの遷移では付けない。
+    readonly elapsed_snooze_until?: number | null;
   };
   'candidate.list': {
     readonly candidates: readonly CandidateRow[];
@@ -1206,6 +1210,9 @@ function transitionCandidate(
     from: row.state,
     to: next,
     state_changed_at: now,
+    ...(input.event === 'snooze_elapsed'
+      ? { elapsed_snooze_until: row.snooze_until }
+      : {}),
   };
 }
 

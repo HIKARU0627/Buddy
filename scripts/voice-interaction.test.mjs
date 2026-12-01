@@ -603,7 +603,10 @@ test('session control table: the production table is the hand-written table, val
       SESSION_CONTROL_TABLE,
       'voice_live',
     );
-    assert.equal(live?.action ?? null, entry.expected, entry.id);
+    // 区切りの指示は開いている Live では照合しない（ADR 0205、U745）。fixture の expected_live が手で書いた期待値。
+    const expectedLive =
+      'expected_live' in entry ? entry.expected_live : entry.expected;
+    assert.equal(live?.action ?? null, expectedLive, entry.id);
   }
   // 声（Live）では、停止・終了・文字へ切り替え・無音の延長が開いている接続への操作になる。
   const expectedOnLive = {
@@ -624,6 +627,24 @@ test('session control table: the production table is the hand-written table, val
       action,
     );
   }
+  // 区切りの指示は流れの操作で、開いている Live の会話には照合しない（照合すると効果のない操作として発話を黙って捨てる。
+  // ADR 0205、U745）。文字・端末内の音声では照合し、接続への操作ではない。
+  assert.equal(
+    resolveSessionControl('話を変える', SESSION_CONTROL_TABLE, 'voice_live'),
+    null,
+  );
+  assert.equal(
+    resolveSessionControl('話を変える', SESSION_CONTROL_TABLE, 'text')
+      ?.applies_to_live_connection,
+    false,
+  );
+  // 新しい区切りを始めるのは区切りの指示だけ。
+  assert.deepEqual(
+    Object.entries(SESSION_CONTROL_EFFECTS)
+      .filter(([, effect]) => effect.starts_new_segment)
+      .map(([action]) => action),
+    ['start_new_segment'],
+  );
   // どの操作も別々の効果で、同じ終了処理に束ねない。
   const reasons = Object.values(SESSION_CONTROL_EFFECTS).map(
     (effect) => effect.audio_reason,

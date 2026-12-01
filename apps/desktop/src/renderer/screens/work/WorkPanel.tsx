@@ -9,6 +9,8 @@
 // 状態と操作は引数で受け取り、限定 API を直接呼ばない。画面に来るのは main の参照と表示用の値だけ。
 // 保存モード（UI-05 の段階 6、ADR 0189）: 会話の欄の入力の上に、保存モードの切り替えの欄（通常・継続相談・記録しない）を
 // 置き、保存モードが変わったら会話の履歴に区切りの行（記号と文言）を足す（発言ではないので読み上げの最新の回答に数えない）。
+// 区切りの指示（UI-05 の段階 2-ii、ADR 0205）: 「送る」の横に「話を区切る」（secondary）を置く。受け付けたら区切りの行を
+// 足す。記録しない会話の間は押せず、理由を補足に出す。
 import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import {
@@ -27,6 +29,7 @@ import type { HouseholdUtteranceDraft } from '@buddy/domain';
 import { InlineNotice } from '../../components/InlineNotice.js';
 import { Section } from '../../components/Section.js';
 import { StatusText } from '../../components/StatusText.js';
+import { SEGMENT_LABELS } from '../../labels.js';
 import {
   OPERATION_KIND_LABELS,
   SERVICE_LABELS,
@@ -193,6 +196,7 @@ function Conversation({
   previewOpen,
   household,
   storage,
+  segment,
 }: {
   readonly state: WorkViewState;
   readonly actions: WorkActions;
@@ -202,6 +206,8 @@ function Conversation({
   readonly household: HouseholdCandidateLink | null;
   // 保存モードの切り替えの欄（ADR 0189。出さないときは null）。
   readonly storage: ReactNode;
+  // 「話を区切る」（ADR 0205）。available は押せる、private は記録しない会話の間で押せない、null は出さない。
+  readonly segment: 'available' | 'private' | null;
 }) {
   const latest = [...state.messages]
     .reverse()
@@ -304,11 +310,33 @@ function Conversation({
             <Button
               type="submit"
               variant={previewOpen ? 'secondary' : 'primary'}
-              isDisabled={state.sending}
+              isDisabled={state.sending || state.segmenting}
             >
               {state.sending ? WORK_LABELS.sending : WORK_LABELS.send}
             </Button>
+            {segment === null ? null : (
+              <Button
+                variant="secondary"
+                aria-label={SEGMENT_LABELS.buttonName}
+                {...(segment === 'private'
+                  ? { 'aria-describedby': 'segment-private-note' }
+                  : {})}
+                isDisabled={
+                  segment === 'private' || state.sending || state.segmenting
+                }
+                onPress={actions.startSegment}
+              >
+                {state.segmenting
+                  ? SEGMENT_LABELS.pending
+                  : SEGMENT_LABELS.button}
+              </Button>
+            )}
           </div>
+          {segment === 'private' ? (
+            <p id="segment-private-note" className="text-xs text-muted">
+              {SEGMENT_LABELS.keptPrivate}
+            </p>
+          ) : null}
           {notice !== null && notice.field !== true ? (
             <InlineNotice tone={notice.tone} text={notice.text} />
           ) : null}
@@ -818,6 +846,7 @@ export function WorkPanel({
   stopped,
   household = null,
   storage = null,
+  segment = null,
 }: {
   readonly state: WorkViewState;
   readonly actions: WorkActions;
@@ -830,6 +859,8 @@ export function WorkPanel({
   readonly household?: HouseholdCandidateLink | null;
   // 保存モードの切り替えの欄（UI-05 の段階 6、ADR 0189）。null なら出さない。
   readonly storage?: ReactNode;
+  // 「話を区切る」（UI-05 の段階 2-ii、ADR 0205）。private は記録しない会話の間（押せない）。null なら出さない。
+  readonly segment?: 'available' | 'private' | null;
 }) {
   const connected = link === 'connected';
   const blocked = !connected
@@ -849,6 +880,7 @@ export function WorkPanel({
         previewOpen={previewOpen && state.preview?.preview?.approvable === true}
         household={household}
         storage={storage}
+        segment={segment}
       />
       {connected ? (
         <WorkOperations

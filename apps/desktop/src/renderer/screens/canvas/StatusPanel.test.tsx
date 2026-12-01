@@ -106,6 +106,7 @@ const actions: WorkActions = {
   retry: noop,
   check: noop,
   dismissHouseholdCandidate: noop,
+  startSegment: noop,
   markBoundary: noop,
 };
 

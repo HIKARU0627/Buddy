@@ -4,8 +4,16 @@
   "command": "node --test tests/integration/b07.test.mjs",
   "source_sha256": [
     {
+      "path": "apps/core/src/api-auth.ts",
+      "sha256": "b1a025ca398e6e1eaa82c66fa47437d31aff32f439dfe9cc89185c79f7325d1f"
+    },
+    {
       "path": "apps/core/src/api-contract.ts",
       "sha256": "046688206cad9267c905a0c2f292be5ff92ebab1fea94ad13caea20af4992c16"
+    },
+    {
+      "path": "apps/core/src/api-test-support.ts",
+      "sha256": "6d1009bf78d51170a56b1d327bf070e6d7f38a3797809da9c8006fb8ffda2e03"
     },
     {
       "path": "apps/core/src/budget-config.ts",
@@ -13,15 +21,75 @@
     },
     {
       "path": "apps/core/src/budget-gate.ts",
-      "sha256": "6642a69e47b94ac4ae826e67a652a3245465b5140bec86706fde675610fe62b4"
+      "sha256": "9da72cb1b27b5c0f71f9a4dc73e98c850fb630fb223ca196ec2ff80cc61c0361"
     },
     {
       "path": "apps/core/src/budget-test-support.ts",
-      "sha256": "6ec0689cded68ba108b1a1d3f1579d9aa7bc6a29d8f1b23751ca8367b6ec6671"
+      "sha256": "be6610c3ba2b2bb12ce27c3d0c9a11ac3a655fdb8bf8c677291f72390f202ac9"
     },
     {
       "path": "apps/core/src/strict-json.ts",
       "sha256": "ab2c3e93d58bb1cfc2bdeed018da16406f87f8046757679b864dfcb399de9514"
+    },
+    {
+      "path": "packages/ai/package.json",
+      "sha256": "c21fcdca685aa7ef87f5fb2181ca113b33e9b0bf2616ccf4775020e45383213f"
+    },
+    {
+      "path": "packages/ai/src/adapter.ts",
+      "sha256": "07eddb599d5d63d6200dbe1aada8968f24c57f4947a90aa8d0665eaca27a5420"
+    },
+    {
+      "path": "packages/ai/src/cost.ts",
+      "sha256": "690c2fd342dfa46ae3e70a40a4572a79c99acd4be04763859e721a6ffe08c027"
+    },
+    {
+      "path": "packages/ai/src/extraction-evidence.ts",
+      "sha256": "30c764b9156e03f4ac23540f0deeea1c8483e80eb75cdee1555f43b0399fe773"
+    },
+    {
+      "path": "packages/ai/src/extraction-input.ts",
+      "sha256": "b54036eb002399edbfd8dcf95e26f8965a9157b03e3692126de15143d8f19b6e"
+    },
+    {
+      "path": "packages/ai/src/extraction.ts",
+      "sha256": "ea81fe07c61a19e2ec90a0c5604f22d95ef04e567e5589e223c8942ea6e7f94b"
+    },
+    {
+      "path": "packages/ai/src/gemini-codec.ts",
+      "sha256": "961e3a4857b28170bd7fc0a1a644cbfe414334c9c6c894c62d0c2ec13df61b50"
+    },
+    {
+      "path": "packages/ai/src/index.ts",
+      "sha256": "13639481c217bda895f5bb1cefda9d554b419397a4886bc74f0e7e5046c1ed2d"
+    },
+    {
+      "path": "packages/ai/src/intent-judgment.ts",
+      "sha256": "f5e14932f57412c244451a477dfa9f896237b0acfd949591ffd1b5957cf0d17d"
+    },
+    {
+      "path": "packages/ai/src/local.ts",
+      "sha256": "16f318abfa2814d555ed93f069ee288b615267e624605124d0c305b6b1b94db5"
+    },
+    {
+      "path": "packages/ai/src/reservation.ts",
+      "sha256": "9aab0257dfb1a14ce14345c35e2e1c44809f615a51fd9da25eebce5c9cb695f7"
+    },
+    {
+      "path": "packages/ai/src/routing.ts",
+      "sha256": "9e8196b59af93dc32f2f89bb2d7ea40c1b9d85bcdeccfe5d81d075da4dbe6540"
+    },
+    {
+      "path": "packages/ai/src/scheduler.ts",
+      "sha256": "399182cd580fb242818422d25c938a5698ecf1268ae8a0c1335b92ce00fc9cd3"
+    },
+    {
+      "path": "packages/ai/src/settlement.ts",
+      "sha256": "fb8462d812f0ff1647853981a0b07d35353a91da0a598264ea76a0e678e57c95"
+    },
+    {
+      "path": "packages/ai/src/validation.ts",
+      "sha256": "cf6c0203cb2b6cc25ddb8790fea45b85925d6ad915e2159e650bf4d7754a613d"
     },
     {
       "path": "packages/contracts/package.json",
@@ -29,7 +97,7 @@
     },
     {
       "path": "packages/contracts/schemas/buddy.schema.json",
-      "sha256": "7b3573762b87f710770a79513910ce0b8e0af4639f7545eceedbfaae02882316"
+      "sha256": "9e1903488ec98392ba459844232d2805c6c821fb8819b4ed7e66ea38d95e1296"
     },
     {
       "path": "packages/domain/package.json",
@@ -41,15 +109,19 @@
     },
     {
       "path": "packages/domain/src/api.ts",
-      "sha256": "2d84eb9c5e24dba9879191583c50871e12af5f205791e2b1bbac1cb656db0c3a"
+      "sha256": "62cebdf44660f872610a987ec01e8740aea2d3e8c1a7592a6ab38903e40cfe79"
     },
     {
       "path": "packages/domain/src/approval.ts",
-      "sha256": "59110a0eccd25e823b5343c0ed7932c997542d0a4fa98310e8dafe794b326b05"
+      "sha256": "b70b6d44cb23dc5b055d0c61f0d8a0352234331c3bc462e68b0d46b8bc61ff75"
     },
     {
       "path": "packages/domain/src/audio.ts",
       "sha256": "a801ed9ae08f25dd013524afe407758e82c9b6a552615f91f55afd1245be0292"
+    },
+    {
+      "path": "packages/domain/src/auto-execution.ts",
+      "sha256": "124369250c37fc977929e5f881a995d0192cd64d9d942814116722e68a95d58e"
     },
     {
       "path": "packages/domain/src/backup-keys.ts",
@@ -57,7 +129,7 @@
     },
     {
       "path": "packages/domain/src/backup-plan.ts",
-      "sha256": "a2542d99d80bfff2ce4134946691e7227c771e3de4985357164bbdecd229096e"
+      "sha256": "15a3ec24f5dbf764f40c8dcef6ee8969f890a989983dc76469307029ed19a0b4"
     },
     {
       "path": "packages/domain/src/budget-credit.ts",
@@ -73,23 +145,47 @@
     },
     {
       "path": "packages/domain/src/budget-rules.ts",
-      "sha256": "caed1d4969c8c88a655091f34d1f972755cccd514ac1c76e5fd89ac699197e5e"
+      "sha256": "74690a933bf8a52e43ab2da285e541f7e6c24e8a287980f0ce2c3d94fd92bed5"
     },
     {
       "path": "packages/domain/src/budget.ts",
       "sha256": "65d5b7def7c5a8479f724c39311d448ee34f8bea2fd261d8fe1a21e5aa9263c7"
     },
     {
+      "path": "packages/domain/src/candidate-lifecycle.ts",
+      "sha256": "655437cb856fcda50351ea6384cd376b09c93f3224817acd4f83a04b5ed1dce6"
+    },
+    {
+      "path": "packages/domain/src/candidate-notification.ts",
+      "sha256": "c48500ac4f93acb3969eaff6fe31bd3d253eca67276473f44e5b62a873f2bb76"
+    },
+    {
+      "path": "packages/domain/src/candidate-order.ts",
+      "sha256": "c59fd2e6c167cbc6e4513c5ee503256e47562c3712995b599243440e8ec431cf"
+    },
+    {
+      "path": "packages/domain/src/candidate-text.ts",
+      "sha256": "cf57fb44ff7e98ce78dfe596789374c4994ed8b6027b561f29d8786ed3760524"
+    },
+    {
+      "path": "packages/domain/src/candidate-time.ts",
+      "sha256": "5158e387a9fbc0f41353baec2b2645918409425abb91da61e781c474d5af1626"
+    },
+    {
       "path": "packages/domain/src/candidate.ts",
-      "sha256": "b0e457c6002f0ee757eb32e8100d9b1075932b8d745735b6fba40a80b75f6cc7"
+      "sha256": "44b09b5125f8b30a973cfa341e1ecf331243f07886299a6fe46852a39818b33b"
     },
     {
       "path": "packages/domain/src/canvas-content.ts",
       "sha256": "6c4e0cea651e841fe04b8867f2974abd23d2b3e1ad62898b636271f534ea27ef"
     },
     {
+      "path": "packages/domain/src/canvas-layout-hint.ts",
+      "sha256": "1411ac7964e7ed632c9288d76064f00a649617636a8c26fad464b0fda2338924"
+    },
+    {
       "path": "packages/domain/src/canvas-layout.ts",
-      "sha256": "c69c03e691fb0a858b3a74f71e6ae116429836bec6ac8ac5fb5a801f8c7e1344"
+      "sha256": "e35d8f642c786dbedc64e80304e58eed195cda71e8dd524110fdd9400aaea7c9"
     },
     {
       "path": "packages/domain/src/canvas.ts",
@@ -97,15 +193,15 @@
     },
     {
       "path": "packages/domain/src/connectors.ts",
-      "sha256": "61b86abdec227301cd2f1e719df8fb6c27d6f893261bb164cb5b17f25a9a066b"
+      "sha256": "e59abaea482794bde64685cca1734565d8f9968660194967be5a2b59003be640"
     },
     {
       "path": "packages/domain/src/conversation.ts",
-      "sha256": "9f4b45e0f35f325ef8fdcd9fe09d998c8459dd6e8324887bc63f80ec88e94444"
+      "sha256": "34be185f847fbd09b606d1454023882fb540c59cd03030f593c1816f311e0fa4"
     },
     {
       "path": "packages/domain/src/desktop.ts",
-      "sha256": "9fc5e8a785732389a852f388af456c158e2224ce3cbf57418ff68abbaa2b4eac"
+      "sha256": "f9a6728cf1ed91de6afd863d5706b1dddc9affd8ec5daba1889cedc0e2ffd665"
     },
     {
       "path": "packages/domain/src/dispatch-guard.ts",
@@ -136,6 +232,10 @@
       "sha256": "b93ab87d43f60ddce06eb302ca096935f12090564f40db5a877679cdfc219043"
     },
     {
+      "path": "packages/domain/src/forget-review.ts",
+      "sha256": "c0d68bfbf03efea312f92b4b37730f653121534c007d796600d0eed2e0c38508"
+    },
+    {
       "path": "packages/domain/src/graph.ts",
       "sha256": "359126c52c112f33c582ee8a7f597172f78bb608ef672462f686020720477789"
     },
@@ -144,12 +244,52 @@
       "sha256": "9e430879d139690a007c721207f3f07e1bfdb029ab66ce21e399d2baeb3633c7"
     },
     {
+      "path": "packages/domain/src/household-bill.ts",
+      "sha256": "5fefc584b2d84eb63cfbfcc04f4d7ef7418f028d424392c425f1172a7ce9bb1d"
+    },
+    {
+      "path": "packages/domain/src/household-budget.ts",
+      "sha256": "c7763ea77e14e98c911edaf7cfcbe4bbf104f46637de4410026daa17d6f85bf0"
+    },
+    {
+      "path": "packages/domain/src/household-duplicates.ts",
+      "sha256": "a053e04a77a9a8927af485284bd723d5a7930b15dc5dd9a86cdae672ca8d87e1"
+    },
+    {
+      "path": "packages/domain/src/household-export.ts",
+      "sha256": "2bd5f8519657957d0acf1aaca628c0200fbb81048d508afb74d021883ea7df5c"
+    },
+    {
+      "path": "packages/domain/src/household-import.ts",
+      "sha256": "d78c8225a650901b1764cbe23d0df949f0ce2c28e547631a5028f6b5c4d6ed0f"
+    },
+    {
+      "path": "packages/domain/src/household-notice.ts",
+      "sha256": "abae5ef4944d550205919f4b249344ab0860af6f33437f0eb9b0740596b26eb3"
+    },
+    {
+      "path": "packages/domain/src/household-receipt.ts",
+      "sha256": "9cc626d934857f08070fd59c69d43cb901b78e2e464b9efe8a3ea34fa623e46d"
+    },
+    {
+      "path": "packages/domain/src/household-recurring.ts",
+      "sha256": "16171f3dfd0c9a7c4316c4f9180dcd06f68070338de50baadad0df2c09f42e8e"
+    },
+    {
+      "path": "packages/domain/src/household-utterance.ts",
+      "sha256": "7c735af86f5082993dee66175b90bc942e19bbbb9933fea690bf82e8702c567c"
+    },
+    {
+      "path": "packages/domain/src/household.ts",
+      "sha256": "b48b420b2c63c39637d70fa8410d50af0e5491ae28b438008a397ab170bafad8"
+    },
+    {
       "path": "packages/domain/src/hub-host.ts",
       "sha256": "5aa40a1ccdaf90e7d90dc914be62076cea36a1b2c1e4f7bd21f826e7c5dbec61"
     },
     {
       "path": "packages/domain/src/index.ts",
-      "sha256": "5a6dedd11a0b62e6f27ec7eb7ebddda38035c266dfe1173b8a380e005b0db892"
+      "sha256": "5dbb30e2c8edb74d531955cdf940830873dfd443558cb75a5fd6a3213636fcf1"
     },
     {
       "path": "packages/domain/src/intents.ts",
@@ -169,7 +309,7 @@
     },
     {
       "path": "packages/domain/src/memory.ts",
-      "sha256": "e4d33cf3efbb7ea1a58b18b8dac1b18d6ae6496267d5749dd1a6779fefc51a90"
+      "sha256": "d0631acd57ac617e82944da561b71f57d8a5fdc4e8dd05c4430eb78e28f3bead"
     },
     {
       "path": "packages/domain/src/notification.ts",
@@ -197,7 +337,7 @@
     },
     {
       "path": "packages/domain/src/restore-aftermath.ts",
-      "sha256": "8e9b14c97b469b8940dce6e50158a3e2d2af8df9f17788ec7835437c15e139e1"
+      "sha256": "e63eaf93f2898cdb8b27f41cb1500e1a2060e14c6c985bc7e97e5357982180bb"
     },
     {
       "path": "packages/domain/src/restore-plan.ts",
@@ -212,12 +352,20 @@
       "sha256": "c51e08a6d92f0ab39a6332a26f099ada175c333b8e105b760273c7da35e1d74f"
     },
     {
+      "path": "packages/domain/src/schedule-overlap.ts",
+      "sha256": "102e465ac854c66b837c5f6aa4c5b5c066df828fe51f0a112a1056ba63595e7f"
+    },
+    {
       "path": "packages/domain/src/storage-mode.ts",
       "sha256": "d6c69b1d8a48e3c449f3f9384462489d17cec4ff1733563e42c772a13966499e"
     },
     {
       "path": "packages/domain/src/sync.ts",
-      "sha256": "2891b339d9b2493d4ec12e677b54f41abb279b71a4d2a54b7c04317a9afdae3f"
+      "sha256": "c5509b9d99b979d8cf4658c807e155cc2203e0096536157bc88205f25ec9aee6"
+    },
+    {
+      "path": "packages/domain/src/target-discovery.ts",
+      "sha256": "0f07382c5424b0cf34a1d88115b25320344bf36d65b2a4c76b59330277d344bc"
     },
     {
       "path": "packages/domain/src/voice-commentary.ts",
@@ -225,11 +373,11 @@
     },
     {
       "path": "packages/domain/src/voice-input.ts",
-      "sha256": "15450031b90a693b707f018056dd4ebdcba2294d4dff34b661256016fe92e8e2"
+      "sha256": "70c927e11ba8dd9b1e38be7f525fc9bd674938b4f9d71c5195c70a3583411b8b"
     },
     {
       "path": "packages/domain/src/voice-interaction.ts",
-      "sha256": "145320761ccaef2d8efaba29285ec633c57d04d3de0238c3f6eddbed3512145b"
+      "sha256": "bc7c8d694ee22b99442fa7ba7d3e50b9b626210b840612c9a7a497011cb7b427"
     },
     {
       "path": "packages/domain/src/voice-lease.ts",
@@ -253,7 +401,7 @@
     },
     {
       "path": "packages/domain/src/voice-silence.ts",
-      "sha256": "93f7a9b431cfa5697ef1a06ce8d2c74e6744f8e06955d6db4be840d53113c10f"
+      "sha256": "b439f41c068ba84f4c26b4847c61eefe6944ebff91f256ef043027165ef07903"
     },
     {
       "path": "packages/domain/src/voice-start.ts",
@@ -265,7 +413,23 @@
     },
     {
       "path": "packages/domain/src/voice.ts",
-      "sha256": "6a28c15f32854dccde8a325fcabf1731106d673c108db8c2ffce8545095859d1"
+      "sha256": "e7fb2fa2176a157922c402f8f30f181e95050a5d545b49f19cc078c098ae2454"
+    },
+    {
+      "path": "packages/domain/src/web-query-screening.ts",
+      "sha256": "494319bc71d61a6e5139acda334537388058714dd29a5730f4f9080602484237"
+    },
+    {
+      "path": "packages/domain/src/web-research-limits.ts",
+      "sha256": "d623bb2916409abec8f48bdb8661c4f4ab4096a1f00c07fbb2d057a5ba2ccbbe"
+    },
+    {
+      "path": "packages/domain/src/web-research-status.ts",
+      "sha256": "3c6cf92bdbaa461a5f22c21bd31b757e8e51a46e8ea4a7c9d4d214ab3c7bc2bc"
+    },
+    {
+      "path": "packages/domain/src/web-research.ts",
+      "sha256": "e7fc1eb59df69eb5168ce5b9ef1db752150896e42f0578e0a735b50684b0e003"
     },
     {
       "path": "packages/storage/migrations/0001_initial.sql",
@@ -316,16 +480,80 @@
       "sha256": "e9d14a997c0c5f6989e66ae399af375d3e0bd24237d55871a5dfd36887e997fe"
     },
     {
+      "path": "packages/storage/migrations/0013_candidates.sql",
+      "sha256": "a5fde060cba878b90a8d6e9f96a46bbb8e0ac0e2371790ad14424a39eb62c78d"
+    },
+    {
+      "path": "packages/storage/migrations/0014_research.sql",
+      "sha256": "3664a3d714dbf141ca9b82ec5b7bf5a8b1b994954f5b3761d18ba33553883bbb"
+    },
+    {
+      "path": "packages/storage/migrations/0015_auto_candidate_guard.sql",
+      "sha256": "843cb142e572f510d5969890b53de8a2a31aef021dd24dd7ade9f103def888a3"
+    },
+    {
+      "path": "packages/storage/migrations/0016_household.sql",
+      "sha256": "cf98d7ae30737b0f3dd0e34da39e7b33f6b418d6ee96a32cc3f01741625c7841"
+    },
+    {
+      "path": "packages/storage/migrations/0017_household_mail_checks.sql",
+      "sha256": "a2ded5117f77a46be9bebacca6224f4fa5c60d37bfd6828174571584e7f64ddc"
+    },
+    {
+      "path": "packages/storage/migrations/0018_household_settings.sql",
+      "sha256": "bba53e91a0d229c2e22770e803101c026d0188501518b798e79d727a530ea363"
+    },
+    {
+      "path": "packages/storage/migrations/0019_household_budgets.sql",
+      "sha256": "a833d7ad24a07bacbaadd1b92d0296d0bc373dd2fa9d6162fa4623ffcd295756"
+    },
+    {
+      "path": "packages/storage/migrations/0020_household_mail_baselines_scope.sql",
+      "sha256": "a1b0b8337268fe178c1c6642709413195ceef2237e9b6cb54283424060ecaba3"
+    },
+    {
+      "path": "packages/storage/migrations/0021_household_bills.sql",
+      "sha256": "a235e0208e53e6c2c55f5a2d2c97066bc3104d8bf201ab3bb31784169f442179"
+    },
+    {
+      "path": "packages/storage/migrations/0022_household_bills_settings.sql",
+      "sha256": "df85fc438413a5ef9be9cb91ebccf985a72685d429374a492507dfdf82a79d14"
+    },
+    {
+      "path": "packages/storage/migrations/0023_household_entries_no_replace.sql",
+      "sha256": "bf78952bba1d691be1e50f698f7f3d2278593cec940ea18fc8d54ae354abceba"
+    },
+    {
+      "path": "packages/storage/migrations/0024_memory_settings.sql",
+      "sha256": "890b8ae416710dadcffb49e8f387dcb13fb4f478064d18701381c54e291ef18c"
+    },
+    {
+      "path": "packages/storage/migrations/0025_candidate_alert_settings.sql",
+      "sha256": "14181fb674aa3908db1b6bcef2eff7cd5b79456acdf1b441eb29ddab92455b78"
+    },
+    {
+      "path": "packages/storage/migrations/0026_candidate_origin_locations.sql",
+      "sha256": "3565e70acd105bf1857ba043d062ce0b16ba86aff560241444b59b60c1e06883"
+    },
+    {
+      "path": "packages/storage/migrations/0027_approvals_candidate_index.sql",
+      "sha256": "dc8f5cc476e61467220f82633115ab86a7be050c3df4d0de79824da912ca163b"
+    },
+    {
       "path": "packages/storage/migrations/connection.sql",
       "sha256": "43dab403fa9aac2dbc4aa82fd13aef3522fae16438cf9b5edf11d95997e930a7"
     },
     {
       "path": "packages/storage/package.json",
-      "sha256": "2c29304321a6a48ac0c474b82c852e1f800bbdef60ec44d79bb815754b8e6b1c"
+      "sha256": "85384dc0e32f99879f16ccf9860f5eadac3739dd04486d53d4fc8e31f447e049"
     },
     {
       "path": "packages/storage/src/aes-gcm.ts",
       "sha256": "33f22b0984334e25d8fedcc400db20c7a3b196ce11c3a3ba18781cde2bf39b1f"
+    },
+    {
+      "path": "packages/storage/src/auto-execution-state.ts",
+      "sha256": "66a6b8f5d971245b3c01f00439d104660619923c51d5137076865dcb2b8b60d2"
     },
     {
       "path": "packages/storage/src/backup-crypto.ts",
@@ -348,6 +576,14 @@
       "sha256": "bfe1b6ba5232806dd1d8102d7f25e8503652d45481bc2495a909bb87c246f500"
     },
     {
+      "path": "packages/storage/src/candidate-store.ts",
+      "sha256": "5fb6f84594ec68144c5c76e0713433ea7bf758bc35546440606188ff74e88e10"
+    },
+    {
+      "path": "packages/storage/src/connection-targets-store.ts",
+      "sha256": "a93c82ddfb31e059a5e12a948af3f68993366d654ebcc608d9403127350e8654"
+    },
+    {
       "path": "packages/storage/src/connection.ts",
       "sha256": "fcda1584ea03a8f43210a427a17b1827d16008751b1e1a158c88df49d3a79e6f"
     },
@@ -357,23 +593,23 @@
     },
     {
       "path": "packages/storage/src/conversation-store.ts",
-      "sha256": "75796235fe16a9fb656afc14084e7279d97a3d54925f3155f6e45653f8639e74"
+      "sha256": "8d2faace8e99a1ab98b5d4775b59d66ab985755b2297122094e55926d6ed0124"
     },
     {
       "path": "packages/storage/src/db-client.ts",
-      "sha256": "85d1b761d8bf13489fab9a0b269d9996cbfd6a36c429ab49f2cd2638d0cb40d3"
+      "sha256": "1aecb0db2a5bad79fda8ca8c459f0b6dbab2684a35d5b4ac6733272eb7b2f4f1"
     },
     {
       "path": "packages/storage/src/db-protocol.ts",
-      "sha256": "c407b1ebf7d76e9b258d4d63be0ef6cea1e9c8d5c4021662de9ed900b1b86552"
+      "sha256": "429453a40d39d8dc3d42a0c6e8189fcb1859c60e5bbc2092e2802332460812b9"
     },
     {
       "path": "packages/storage/src/db-worker.ts",
-      "sha256": "ae2f7cf2dc7b78a677e75c95c1d21b636a701c10a49af44dc8164f06092eea4e"
+      "sha256": "8f8c5921a40b1bb33e636f23c6f5f9f79a8cf28a1529d362dba9a7dacb2fe15d"
     },
     {
       "path": "packages/storage/src/derivation-store.ts",
-      "sha256": "0d10693bea81cfcfc977948eba442a308362a6a8e6c3aad80587c5bb65550475"
+      "sha256": "1e744d2b7bb222c6b2d8e7ee3735f429cf11b66085e10bb81f19468ef17fcc7d"
     },
     {
       "path": "packages/storage/src/device-store.ts",
@@ -385,11 +621,11 @@
     },
     {
       "path": "packages/storage/src/event-store.ts",
-      "sha256": "c8aaec5f52bb4c5c3b8517bb2385e4d34207a539e69d9f1d79182ef3a79fdeb5"
+      "sha256": "d6ca856c819c41eadd55626ff65bf09323182b744a34dd42594af13a118d01c9"
     },
     {
       "path": "packages/storage/src/expiry-store.ts",
-      "sha256": "56fc3e87a09d0165d64463dfbf2a32585a5f27ccc54dc162d538935dcca93c74"
+      "sha256": "98f231fbaf451ef30933205a8544c4173c09cd87ab6ee71c9243af6b330694b6"
     },
     {
       "path": "packages/storage/src/forget-ledger-file.ts",
@@ -397,15 +633,23 @@
     },
     {
       "path": "packages/storage/src/forget-store.ts",
-      "sha256": "53a305e1be6c39686abf17f5eb8fe388097835cb994116dac7ac83dd08922998"
+      "sha256": "dff25291423ae336b1fd1047700c5399c6a29085ec6a35a766e7fffd3acf583b"
     },
     {
       "path": "packages/storage/src/home-network-store.ts",
       "sha256": "7a382e90e5ef3951af0335e15572f3fd693fa3eacdc87c120950e2d0aa217134"
     },
     {
+      "path": "packages/storage/src/household-content.ts",
+      "sha256": "63abe8401ddaa500b056e8641f0c1cf7c032488bf997c9bbff33220e20085381"
+    },
+    {
+      "path": "packages/storage/src/household-store.ts",
+      "sha256": "3c1664c92b7a3ec212d613c5d37206028575ed7492a375fd0692c2b2568b12b8"
+    },
+    {
       "path": "packages/storage/src/index.ts",
-      "sha256": "60ff3664988c4ff2fcd04ede6c806a86130276aeef388dd5b4b82114d0c8bf4a"
+      "sha256": "e9c2082a7f5fa5e0e307c46289cb2ed774c81e12ba8ec7d3379018bd19890a00"
     },
     {
       "path": "packages/storage/src/intent-shadow-store.ts",
@@ -413,7 +657,7 @@
     },
     {
       "path": "packages/storage/src/memory-store.ts",
-      "sha256": "c05bfa131e75557755136d168f49084e7b475916bd056fd9e1b5012ff974bfcf"
+      "sha256": "02f8a43363dc9688a33c77b1e831d772d0cd7b49d7b551e73316bc1dbdf318ea"
     },
     {
       "path": "packages/storage/src/migrations.ts",
@@ -421,11 +665,11 @@
     },
     {
       "path": "packages/storage/src/operation-commands.ts",
-      "sha256": "811cf6015a4bceca731823b12c504f083107fcd0e8392b77ac38364c7cba6c06"
+      "sha256": "a93985f654628cb50640fdb97670df5fe696bca05cdba11c6ab616e7d7f5e3fb"
     },
     {
       "path": "packages/storage/src/operation-store.ts",
-      "sha256": "f78acf073862bc3d014ee298ba2be29e75b21ce85a010fdebe5af7b3efd49829"
+      "sha256": "de976520c5e7ebaaeab430ff3bab8a99c8eea88e3c517947ee43ab6d74de7cfb"
     },
     {
       "path": "packages/storage/src/pairing-store.ts",
@@ -433,11 +677,15 @@
     },
     {
       "path": "packages/storage/src/policy.ts",
-      "sha256": "b4d5fb0a7f6890807a5d5227c5461e3b9258a5c27d6cad9351e4d5a67ac642f9"
+      "sha256": "d5004ed27d8b157c4d7716c34de7bfd66d89974d3774a79db4b1c843e351f9f5"
+    },
+    {
+      "path": "packages/storage/src/research-store.ts",
+      "sha256": "61c39393b61d83eebb206f8a5ed43737d9f72118916da0a35f366ff3f0ae01c7"
     },
     {
       "path": "packages/storage/src/restore-aftermath-store.ts",
-      "sha256": "9be2bc2d3b832cdc71723387fd2b804a6329b95935a737efaa662b40241f72bf"
+      "sha256": "ee0c15831d90b851551f5634ed0303be833e64384c0cc73c5195eafcef7c8c40"
     },
     {
       "path": "packages/storage/src/restore-facts.ts",
@@ -448,8 +696,12 @@
       "sha256": "7d5630915562454de6b9c232d06579d4ffd477c60eabea39f92ec998edc5841a"
     },
     {
+      "path": "packages/storage/src/safety-store.ts",
+      "sha256": "6c940fb26f1feb2cc805147e3f4e9adaaddf1dd3759e01675c2419214fc2c4de"
+    },
+    {
       "path": "packages/storage/src/sealed-blob.ts",
-      "sha256": "deb16a12a4b4efff6732b6476259c1b35f17856e4a66fa7b006b66ecfd1523c4"
+      "sha256": "6db6a225e5d7a3bb73f1ed34d2a946f7d2db3cedb87be317e4ad22dda1d0cfd7"
     },
     {
       "path": "packages/storage/src/snapshot-store.ts",
@@ -458,6 +710,10 @@
     {
       "path": "packages/storage/src/store-binding.ts",
       "sha256": "d3b442c704a90cafa5a598a080b9caa8671df38c78dde09f1133b5f3944779e9"
+    },
+    {
+      "path": "packages/storage/src/sync-store.ts",
+      "sha256": "ee46500ee4a7060ed25589fc5840a41809a4084dddf8d31fc802e082173db02c"
     },
     {
       "path": "packages/storage/src/task-content.ts",
@@ -481,7 +737,7 @@
     },
     {
       "path": "tests/integration/b07-expectations.json",
-      "sha256": "5b50787f9667aadeaeb7980182c14726f9233b76a0bc8150079e302a7613e469"
+      "sha256": "3f064135a744b327e50e3d13ba6895fd22156fa54782d909bc5d9eba9831d12c"
     },
     {
       "path": "tests/integration/b07-support.mjs",
@@ -504,11 +760,11 @@
     {
       "case_id": "X18-boundary-concurrency",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -518,7 +774,7 @@
       "provider_state_changes": 6,
       "approvals": 0,
       "final_state": "settled:3,usage_unknown:0,released:0,reserved:0 | settled:3,usage_unknown:0,released:0,reserved:0",
-      "observed_at": "2026-11-14T07:07:49.250Z",
+      "observed_at": "2026-12-01T23:46:15.739Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -526,11 +782,11 @@
     {
       "case_id": "X18-overage-concurrency",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -540,7 +796,7 @@
       "provider_state_changes": 4,
       "approvals": 3,
       "final_state": "settled:4,usage_unknown:0,released:0,reserved:0",
-      "observed_at": "2026-11-14T07:07:49.250Z",
+      "observed_at": "2026-12-01T23:46:15.739Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -548,11 +804,11 @@
     {
       "case_id": "X18-pools-concurrency",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -562,7 +818,7 @@
       "provider_state_changes": 4,
       "approvals": 0,
       "final_state": "settled:2,usage_unknown:2,released:0,reserved:0",
-      "observed_at": "2026-11-14T07:07:49.250Z",
+      "observed_at": "2026-12-01T23:46:15.739Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -570,11 +826,11 @@
     {
       "case_id": "X18-topup-concurrency",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -584,7 +840,7 @@
       "provider_state_changes": 4,
       "approvals": 0,
       "final_state": "settled:2,usage_unknown:0,released:0,reserved:0 | settled:2,usage_unknown:0,released:0,reserved:0",
-      "observed_at": "2026-11-14T07:07:49.250Z",
+      "observed_at": "2026-12-01T23:46:15.739Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -592,11 +848,11 @@
     {
       "case_id": "QA42-admission-by-m",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -606,7 +862,7 @@
       "provider_state_changes": 3,
       "approvals": 0,
       "final_state": "settled:2,usage_unknown:1,released:0,reserved:1",
-      "observed_at": "2026-11-14T07:07:49.250Z",
+      "observed_at": "2026-12-01T23:46:15.739Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -614,11 +870,11 @@
     {
       "case_id": "QA42-usage-duplicate-missing",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -628,7 +884,7 @@
       "provider_state_changes": 2,
       "approvals": 0,
       "final_state": "settled:2,usage_unknown:1,released:0,reserved:0",
-      "observed_at": "2026-11-14T07:07:49.250Z",
+      "observed_at": "2026-12-01T23:46:15.739Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -636,11 +892,11 @@
     {
       "case_id": "QA42-timeout-discard",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -650,7 +906,7 @@
       "provider_state_changes": 3,
       "approvals": 0,
       "final_state": "settled:3,usage_unknown:0,released:0,reserved:0",
-      "observed_at": "2026-11-14T07:07:49.250Z",
+      "observed_at": "2026-12-01T23:46:15.739Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -658,11 +914,11 @@
     {
       "case_id": "QA42-month-rollover",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -672,7 +928,7 @@
       "provider_state_changes": 4,
       "approvals": 0,
       "final_state": "settled:4,usage_unknown:0,released:0,reserved:0",
-      "observed_at": "2026-11-14T07:07:49.250Z",
+      "observed_at": "2026-12-01T23:46:15.739Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -680,11 +936,11 @@
     {
       "case_id": "QA42-overrun-hold",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -694,7 +950,7 @@
       "provider_state_changes": 2,
       "approvals": 1,
       "final_state": "settled:2,usage_unknown:0,released:1,reserved:0",
-      "observed_at": "2026-11-14T07:07:49.250Z",
+      "observed_at": "2026-12-01T23:46:15.739Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -702,11 +958,11 @@
     {
       "case_id": "QA42-overage-approval",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -716,7 +972,7 @@
       "provider_state_changes": 4,
       "approvals": 3,
       "final_state": "settled:4,usage_unknown:0,released:0,reserved:0",
-      "observed_at": "2026-11-14T07:07:49.250Z",
+      "observed_at": "2026-12-01T23:46:15.739Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -724,11 +980,11 @@
     {
       "case_id": "QA42-voice-isolation",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -738,7 +994,7 @@
       "provider_state_changes": 8,
       "approvals": 1,
       "final_state": "settled:3,usage_unknown:0,released:0,reserved:0 | settled:5,usage_unknown:0,released:0,reserved:0",
-      "observed_at": "2026-11-14T07:07:49.250Z",
+      "observed_at": "2026-12-01T23:46:15.739Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -746,11 +1002,11 @@
     {
       "case_id": "QA20-price-boundary",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -760,7 +1016,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "settled:0,usage_unknown:0,released:0,reserved:3 | settled:0,usage_unknown:0,released:0,reserved:1 | settled:0,usage_unknown:0,released:0,reserved:0",
-      "observed_at": "2026-11-14T07:07:49.250Z",
+      "observed_at": "2026-12-01T23:46:15.739Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -768,11 +1024,11 @@
     {
       "case_id": "QA20-limit-unknown",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -782,7 +1038,7 @@
       "provider_state_changes": 1,
       "approvals": 0,
       "final_state": "settled:1,usage_unknown:0,released:0,reserved:0 | settled:0,usage_unknown:0,released:0,reserved:1 | settled:0,usage_unknown:0,released:0,reserved:0",
-      "observed_at": "2026-11-14T07:07:49.250Z",
+      "observed_at": "2026-12-01T23:46:15.739Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -790,11 +1046,11 @@
     {
       "case_id": "X53-autonomous-own-slot",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -804,7 +1060,7 @@
       "provider_state_changes": 3,
       "approvals": 1,
       "final_state": "settled:3,usage_unknown:0,released:0,reserved:0",
-      "observed_at": "2026-11-14T07:07:49.250Z",
+      "observed_at": "2026-12-01T23:46:15.739Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -812,11 +1068,11 @@
     {
       "case_id": "B07-runtime-config",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -826,7 +1082,7 @@
       "provider_state_changes": 3,
       "approvals": 0,
       "final_state": "settled:2,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:0,usage_unknown:0,released:0,reserved:0",
-      "observed_at": "2026-11-14T07:07:49.250Z",
+      "observed_at": "2026-12-01T23:46:15.739Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -834,11 +1090,11 @@
     {
       "case_id": "B07-failure-paths",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -848,7 +1104,7 @@
       "provider_state_changes": 1,
       "approvals": 0,
       "final_state": "settled:1,usage_unknown:1,released:2,reserved:0",
-      "observed_at": "2026-11-14T07:07:49.250Z",
+      "observed_at": "2026-12-01T23:46:15.739Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -856,11 +1112,11 @@
     {
       "case_id": "B07-settlement-once",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -870,7 +1126,7 @@
       "provider_state_changes": 4,
       "approvals": 0,
       "final_state": "settled:4,usage_unknown:0,released:0,reserved:0",
-      "observed_at": "2026-11-14T07:07:49.250Z",
+      "observed_at": "2026-12-01T23:46:15.739Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -878,11 +1134,11 @@
     {
       "case_id": "B07-restart-reconcile",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -892,7 +1148,7 @@
       "provider_state_changes": 1,
       "approvals": 0,
       "final_state": "settled:1,usage_unknown:1,released:1,reserved:0",
-      "observed_at": "2026-11-14T07:07:49.250Z",
+      "observed_at": "2026-12-01T23:46:15.739Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -900,11 +1156,11 @@
     {
       "case_id": "MA03-credit-split-once",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -914,7 +1170,7 @@
       "provider_state_changes": 6,
       "approvals": 0,
       "final_state": "settled:3,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:1,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0",
-      "observed_at": "2026-11-14T07:07:49.250Z",
+      "observed_at": "2026-12-01T23:46:15.739Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -922,11 +1178,11 @@
     {
       "case_id": "MA04-cycle-and-month-are-separate",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -936,7 +1192,7 @@
       "provider_state_changes": 6,
       "approvals": 0,
       "final_state": "settled:6,usage_unknown:0,released:0,reserved:0",
-      "observed_at": "2026-11-14T07:07:49.250Z",
+      "observed_at": "2026-12-01T23:46:15.739Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -944,11 +1200,11 @@
     {
       "case_id": "MA05-hold-until-balance-is-known",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -958,7 +1214,7 @@
       "provider_state_changes": 12,
       "approvals": 0,
       "final_state": "settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:1 | settled:0,usage_unknown:0,released:0,reserved:2 | settled:2,usage_unknown:0,released:0,reserved:0",
-      "observed_at": "2026-11-14T07:07:49.250Z",
+      "observed_at": "2026-12-01T23:46:15.739Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -966,11 +1222,11 @@
     {
       "case_id": "MA05-credit-rechecked-before-sending-and-top-up",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -980,7 +1236,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "settled:0,usage_unknown:0,released:1,reserved:0 | settled:0,usage_unknown:0,released:1,reserved:0 | settled:0,usage_unknown:0,released:1,reserved:0 | settled:0,usage_unknown:0,released:1,reserved:0 | settled:0,usage_unknown:0,released:0,reserved:1 | settled:0,usage_unknown:0,released:0,reserved:2 | settled:0,usage_unknown:0,released:0,reserved:1",
-      "observed_at": "2026-11-14T07:07:49.250Z",
+      "observed_at": "2026-12-01T23:46:15.739Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -988,11 +1244,11 @@
     {
       "case_id": "MA05-observations-are-adopted-once",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -1002,7 +1258,7 @@
       "provider_state_changes": 1,
       "approvals": 0,
       "final_state": "settled:0,usage_unknown:0,released:0,reserved:1 | settled:1,usage_unknown:0,released:0,reserved:0",
-      "observed_at": "2026-11-14T07:07:49.250Z",
+      "observed_at": "2026-12-01T23:46:15.739Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1010,11 +1266,11 @@
     {
       "case_id": "MA06-credit-only-for-claude",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -1024,7 +1280,7 @@
       "provider_state_changes": 6,
       "approvals": 0,
       "final_state": "settled:4,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:1,released:0,reserved:0",
-      "observed_at": "2026-11-14T07:07:49.250Z",
+      "observed_at": "2026-12-01T23:46:15.739Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1218,7 +1474,7 @@
         "provider_state_changes": 2,
         "approvals": 1,
         "final_state": "settled:2,usage_unknown:0,released:1,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -1432,7 +1688,7 @@
         "provider_state_changes": 4,
         "approvals": 0,
         "final_state": "settled:2,usage_unknown:0,released:0,reserved:0 | settled:2,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -2336,7 +2592,7 @@
         "provider_state_changes": 12,
         "approvals": 0,
         "final_state": "settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:1 | settled:0,usage_unknown:0,released:0,reserved:2 | settled:2,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -2519,7 +2775,7 @@
         "provider_state_changes": 4,
         "approvals": 3,
         "final_state": "settled:4,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -2775,7 +3031,7 @@
         "provider_state_changes": 1,
         "approvals": 0,
         "final_state": "settled:1,usage_unknown:0,released:0,reserved:0 | settled:0,usage_unknown:0,released:0,reserved:1 | settled:0,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -2935,7 +3191,7 @@
         "provider_state_changes": 3,
         "approvals": 0,
         "final_state": "settled:2,usage_unknown:1,released:0,reserved:1",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -3134,7 +3390,7 @@
         "provider_state_changes": 4,
         "approvals": 0,
         "final_state": "settled:4,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -3408,7 +3664,7 @@
         "provider_state_changes": 8,
         "approvals": 1,
         "final_state": "settled:3,usage_unknown:0,released:0,reserved:0 | settled:5,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -3656,7 +3912,7 @@
         "provider_state_changes": 6,
         "approvals": 0,
         "final_state": "settled:6,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -3800,7 +4056,7 @@
         "provider_state_changes": 1,
         "approvals": 0,
         "final_state": "settled:1,usage_unknown:1,released:1,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -4042,7 +4298,7 @@
         "provider_state_changes": 0,
         "approvals": 0,
         "final_state": "settled:0,usage_unknown:0,released:0,reserved:3 | settled:0,usage_unknown:0,released:0,reserved:1 | settled:0,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -4201,7 +4457,7 @@
         "provider_state_changes": 1,
         "approvals": 0,
         "final_state": "settled:1,usage_unknown:1,released:2,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -4366,7 +4622,7 @@
         "provider_state_changes": 2,
         "approvals": 0,
         "final_state": "settled:2,usage_unknown:1,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -4562,7 +4818,7 @@
         "provider_state_changes": 1,
         "approvals": 0,
         "final_state": "settled:0,usage_unknown:0,released:0,reserved:1 | settled:1,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -4826,7 +5082,7 @@
         "provider_state_changes": 6,
         "approvals": 0,
         "final_state": "settled:4,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:1,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -5313,7 +5569,7 @@
         "provider_state_changes": 0,
         "approvals": 0,
         "final_state": "settled:0,usage_unknown:0,released:1,reserved:0 | settled:0,usage_unknown:0,released:1,reserved:0 | settled:0,usage_unknown:0,released:1,reserved:0 | settled:0,usage_unknown:0,released:1,reserved:0 | settled:0,usage_unknown:0,released:0,reserved:1 | settled:0,usage_unknown:0,released:0,reserved:2 | settled:0,usage_unknown:0,released:0,reserved:1",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -5512,7 +5768,7 @@
         "provider_state_changes": 3,
         "approvals": 1,
         "final_state": "settled:3,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -5666,7 +5922,7 @@
         "provider_state_changes": 3,
         "approvals": 0,
         "final_state": "settled:3,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -5831,7 +6087,7 @@
         "provider_state_changes": 4,
         "approvals": 3,
         "final_state": "settled:4,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -6092,7 +6348,7 @@
         "provider_state_changes": 3,
         "approvals": 0,
         "final_state": "settled:2,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:0,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -6246,7 +6502,7 @@
         "provider_state_changes": 4,
         "approvals": 0,
         "final_state": "settled:4,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -6378,7 +6634,7 @@
         "provider_state_changes": 4,
         "approvals": 0,
         "final_state": "settled:2,usage_unknown:2,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -6616,7 +6872,7 @@
         "provider_state_changes": 6,
         "approvals": 0,
         "final_state": "settled:3,usage_unknown:0,released:0,reserved:0 | settled:3,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -7002,7 +7258,7 @@
         "provider_state_changes": 6,
         "approvals": 0,
         "final_state": "settled:3,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:1,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -7167,7 +7423,7 @@
         "provider_state_changes": 4,
         "approvals": 3,
         "final_state": "settled:4,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -7415,7 +7671,7 @@
         "provider_state_changes": 6,
         "approvals": 0,
         "final_state": "settled:6,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -7611,7 +7867,7 @@
         "provider_state_changes": 1,
         "approvals": 0,
         "final_state": "settled:0,usage_unknown:0,released:0,reserved:1 | settled:1,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -7776,7 +8032,7 @@
         "provider_state_changes": 2,
         "approvals": 0,
         "final_state": "settled:2,usage_unknown:1,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -7935,7 +8191,7 @@
         "provider_state_changes": 1,
         "approvals": 0,
         "final_state": "settled:1,usage_unknown:1,released:2,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -8095,7 +8351,7 @@
         "provider_state_changes": 3,
         "approvals": 0,
         "final_state": "settled:2,usage_unknown:1,released:0,reserved:1",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -8999,7 +9255,7 @@
         "provider_state_changes": 12,
         "approvals": 0,
         "final_state": "settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:1 | settled:0,usage_unknown:0,released:0,reserved:2 | settled:2,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -9143,7 +9399,7 @@
         "provider_state_changes": 1,
         "approvals": 0,
         "final_state": "settled:1,usage_unknown:1,released:1,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -9381,7 +9637,7 @@
         "provider_state_changes": 6,
         "approvals": 0,
         "final_state": "settled:3,usage_unknown:0,released:0,reserved:0 | settled:3,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -9637,7 +9893,7 @@
         "provider_state_changes": 1,
         "approvals": 0,
         "final_state": "settled:1,usage_unknown:0,released:0,reserved:0 | settled:0,usage_unknown:0,released:0,reserved:1 | settled:0,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -9836,7 +10092,7 @@
         "provider_state_changes": 4,
         "approvals": 0,
         "final_state": "settled:4,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -10323,7 +10579,7 @@
         "provider_state_changes": 0,
         "approvals": 0,
         "final_state": "settled:0,usage_unknown:0,released:1,reserved:0 | settled:0,usage_unknown:0,released:1,reserved:0 | settled:0,usage_unknown:0,released:1,reserved:0 | settled:0,usage_unknown:0,released:1,reserved:0 | settled:0,usage_unknown:0,released:0,reserved:1 | settled:0,usage_unknown:0,released:0,reserved:2 | settled:0,usage_unknown:0,released:0,reserved:1",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -10522,7 +10778,7 @@
         "provider_state_changes": 3,
         "approvals": 1,
         "final_state": "settled:3,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -10712,7 +10968,7 @@
         "provider_state_changes": 2,
         "approvals": 1,
         "final_state": "settled:2,usage_unknown:0,released:1,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -10926,7 +11182,7 @@
         "provider_state_changes": 4,
         "approvals": 0,
         "final_state": "settled:2,usage_unknown:0,released:0,reserved:0 | settled:2,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -11080,7 +11336,7 @@
         "provider_state_changes": 4,
         "approvals": 0,
         "final_state": "settled:4,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -11354,7 +11610,7 @@
         "provider_state_changes": 8,
         "approvals": 1,
         "final_state": "settled:3,usage_unknown:0,released:0,reserved:0 | settled:5,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -11618,7 +11874,7 @@
         "provider_state_changes": 6,
         "approvals": 0,
         "final_state": "settled:4,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:1,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -11879,7 +12135,7 @@
         "provider_state_changes": 3,
         "approvals": 0,
         "final_state": "settled:2,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:0,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -12265,7 +12521,7 @@
         "provider_state_changes": 6,
         "approvals": 0,
         "final_state": "settled:3,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:1,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -12507,7 +12763,7 @@
         "provider_state_changes": 0,
         "approvals": 0,
         "final_state": "settled:0,usage_unknown:0,released:0,reserved:3 | settled:0,usage_unknown:0,released:0,reserved:1 | settled:0,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -12661,7 +12917,7 @@
         "provider_state_changes": 3,
         "approvals": 0,
         "final_state": "settled:3,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -12844,7 +13100,7 @@
         "provider_state_changes": 4,
         "approvals": 3,
         "final_state": "settled:4,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -12976,7 +13232,7 @@
         "provider_state_changes": 4,
         "approvals": 0,
         "final_state": "settled:2,usage_unknown:2,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -13141,7 +13397,7 @@
         "provider_state_changes": 4,
         "approvals": 3,
         "final_state": "settled:4,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -13301,7 +13557,7 @@
         "provider_state_changes": 3,
         "approvals": 0,
         "final_state": "settled:2,usage_unknown:1,released:0,reserved:1",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -13515,7 +13771,7 @@
         "provider_state_changes": 4,
         "approvals": 0,
         "final_state": "settled:2,usage_unknown:0,released:0,reserved:0 | settled:2,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -13680,7 +13936,7 @@
         "provider_state_changes": 2,
         "approvals": 0,
         "final_state": "settled:2,usage_unknown:1,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -13922,7 +14178,7 @@
         "provider_state_changes": 0,
         "approvals": 0,
         "final_state": "settled:0,usage_unknown:0,released:0,reserved:3 | settled:0,usage_unknown:0,released:0,reserved:1 | settled:0,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -14308,7 +14564,7 @@
         "provider_state_changes": 6,
         "approvals": 0,
         "final_state": "settled:3,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:1,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -14462,7 +14718,7 @@
         "provider_state_changes": 4,
         "approvals": 0,
         "final_state": "settled:4,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -14661,7 +14917,7 @@
         "provider_state_changes": 3,
         "approvals": 1,
         "final_state": "settled:3,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -15148,7 +15404,7 @@
         "provider_state_changes": 0,
         "approvals": 0,
         "final_state": "settled:0,usage_unknown:0,released:1,reserved:0 | settled:0,usage_unknown:0,released:1,reserved:0 | settled:0,usage_unknown:0,released:1,reserved:0 | settled:0,usage_unknown:0,released:1,reserved:0 | settled:0,usage_unknown:0,released:0,reserved:1 | settled:0,usage_unknown:0,released:0,reserved:2 | settled:0,usage_unknown:0,released:0,reserved:1",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -15302,7 +15558,7 @@
         "provider_state_changes": 3,
         "approvals": 0,
         "final_state": "settled:3,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -15492,7 +15748,7 @@
         "provider_state_changes": 2,
         "approvals": 1,
         "final_state": "settled:2,usage_unknown:0,released:1,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -15651,7 +15907,7 @@
         "provider_state_changes": 1,
         "approvals": 0,
         "final_state": "settled:1,usage_unknown:1,released:2,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -16555,7 +16811,7 @@
         "provider_state_changes": 12,
         "approvals": 0,
         "final_state": "settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:1 | settled:0,usage_unknown:0,released:0,reserved:2 | settled:2,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -16751,7 +17007,7 @@
         "provider_state_changes": 1,
         "approvals": 0,
         "final_state": "settled:0,usage_unknown:0,released:0,reserved:1 | settled:1,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -17007,7 +17263,7 @@
         "provider_state_changes": 1,
         "approvals": 0,
         "final_state": "settled:1,usage_unknown:0,released:0,reserved:0 | settled:0,usage_unknown:0,released:0,reserved:1 | settled:0,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -17151,7 +17407,7 @@
         "provider_state_changes": 1,
         "approvals": 0,
         "final_state": "settled:1,usage_unknown:1,released:1,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -17350,7 +17606,7 @@
         "provider_state_changes": 4,
         "approvals": 0,
         "final_state": "settled:4,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -17624,7 +17880,7 @@
         "provider_state_changes": 8,
         "approvals": 1,
         "final_state": "settled:3,usage_unknown:0,released:0,reserved:0 | settled:5,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -17807,7 +18063,7 @@
         "provider_state_changes": 4,
         "approvals": 3,
         "final_state": "settled:4,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -18071,7 +18327,7 @@
         "provider_state_changes": 6,
         "approvals": 0,
         "final_state": "settled:4,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:1,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -18332,7 +18588,7 @@
         "provider_state_changes": 3,
         "approvals": 0,
         "final_state": "settled:2,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:0,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -18570,7 +18826,7 @@
         "provider_state_changes": 6,
         "approvals": 0,
         "final_state": "settled:3,usage_unknown:0,released:0,reserved:0 | settled:3,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -18818,7 +19074,7 @@
         "provider_state_changes": 6,
         "approvals": 0,
         "final_state": "settled:6,usage_unknown:0,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     },
     {
@@ -18950,7 +19206,7 @@
         "provider_state_changes": 4,
         "approvals": 0,
         "final_state": "settled:2,usage_unknown:2,released:0,reserved:0",
-        "db_version": "12"
+        "db_version": "27"
       }
     }
   ]

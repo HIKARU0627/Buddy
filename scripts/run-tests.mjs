@@ -8,6 +8,7 @@ import {
   parseShard,
   partition,
   readWeights,
+  splitSerial,
 } from './test-shards.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -35,17 +36,32 @@ console.log(
     ? `試験 shard ${shard.index}/${shard.total}: ${files.length} / ${all} ファイル`
     : `試験: ${all} ファイル`,
 );
-if (listOnly) {
-  for (const file of files) console.log(file);
-} else {
+const run = (group, extra = []) => {
   const result = spawnSync(
     process.execPath,
-    ['--test', '--test-reporter=spec', ...files],
+    ['--test', '--test-reporter=spec', ...extra, ...group],
     {
       cwd: root,
       stdio: 'inherit',
     },
   );
   if (result.error) throw result.error;
-  process.exitCode = result.status ?? 1;
+  return result.status ?? 1;
+};
+if (listOnly) {
+  for (const file of files) console.log(file);
+} else if (shard) {
+  // shard では、固定した重い統合試験を残りの後に 1 つずつ実行する（splitSerial の説明を参照）。
+  const { parallel, serial } = splitSerial(files, await readWeights());
+  const statuses = [];
+  if (parallel.length > 0) statuses.push(run(parallel));
+  if (serial.length > 0) {
+    console.log(
+      `固定した統合試験を 1 つずつ実行します: ${serial.length} ファイル`,
+    );
+    statuses.push(run(serial, ['--test-concurrency=1']));
+  }
+  process.exitCode = statuses.find((status) => status !== 0) ?? 0;
+} else {
+  process.exitCode = run(files);
 }

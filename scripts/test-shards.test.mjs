@@ -7,6 +7,7 @@ import {
   parseShard,
   partition,
   readWeights,
+  splitSerial,
 } from './test-shards.mjs';
 
 const synthetic = Array.from(
@@ -86,6 +87,37 @@ test('pinned のファイルは重みに依らず指定の shard に入り、番
   ]);
   for (let total = 1; total <= 5; total += 1)
     assertExactlyOnce(files, partition(files, total, weights));
+});
+
+test('shard の中で、pinned の統合試験は残りと分けて後に 1 つずつ実行する（並びは保つ）', () => {
+  const weights = {
+    pinned: { 'p.test.mjs': 1, 'q.test.mjs': 3 },
+  };
+  assert.deepEqual(
+    splitSerial(
+      ['q.test.mjs', 'a.test.mjs', 'p.test.mjs', 'b.test.mjs'],
+      weights,
+    ),
+    {
+      parallel: ['a.test.mjs', 'b.test.mjs'],
+      serial: ['q.test.mjs', 'p.test.mjs'],
+    },
+  );
+  assert.deepEqual(splitSerial(['a.test.mjs'], {}), {
+    parallel: ['a.test.mjs'],
+    serial: [],
+  });
+});
+
+test('実在の重みで、B04 と B13 は同じ shard の中で 1 つずつ実行する側に入る', async () => {
+  const weights = await readWeights();
+  const files = await discoverTests();
+  const shard = partition(files, 4, weights).find((group) =>
+    group.includes('tests/integration/b04.test.mjs'),
+  );
+  const { serial } = splitSerial(shard, weights);
+  assert.ok(serial.includes('tests/integration/b04.test.mjs'));
+  assert.ok(serial.includes('tests/integration/b13.test.mjs'));
 });
 
 test('B04 と B07 の統合試験は同じ shard に入らず、全体の総数 4 でも別々になる', async () => {

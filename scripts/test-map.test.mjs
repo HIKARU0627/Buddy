@@ -14,6 +14,7 @@ import {
 import { b05SourceFiles, b05SourceSha256 } from './b05-evidence-sources.mjs';
 import { b06SourceFiles, b06SourceSha256 } from './b06-evidence-sources.mjs';
 import { b07SourceFiles, b07SourceSha256 } from './b07-evidence-sources.mjs';
+import { b11SourceFiles, b11SourceSha256 } from './b11-evidence-sources.mjs';
 import { b12SourceFiles, b12SourceSha256 } from './b12-evidence-sources.mjs';
 
 // 試験 ID の対応表・B04 へ渡す故障点・証拠の形式を検査する（B00-10 #29、ADR 0011）。
@@ -1161,6 +1162,7 @@ test('B12 の証拠の対象は実行器が読み込むファイルだけで、B
     b05SourceFiles,
     b06SourceFiles,
     b07SourceFiles,
+    b11SourceFiles,
   ])
     assert(!other().some((path) => /\/b12[-.]/u.test(path)));
 });
@@ -1182,5 +1184,161 @@ test('B12 の証拠の対象外のファイルが変わっても hash は同じ�
       [path]: `${readOverridden({})(path)}\n// 合成の変更\n`,
     });
     assert.notDeepEqual(b12SourceSha256(inside), base, path);
+  }
+});
+
+// B11 の証拠（気づき、ADR 0217）。手書きの期待値・全ケース・seed・順序・対応表の範囲・証拠の対象を、B04〜B07・B12 と同じ
+// 規則で検査する。本物の Core に模擬の Google と合成の OAuth の提供元の口をつないだ統合だけで、実 API・実機の合格を意味しない。
+test('B11 のケース・seed・観測値・順序・対応表の範囲が証拠と一致する', async () => {
+  const spec = await read('tests/integration/b11-expectations.json');
+  const evidence = await read('tests/integration/evidence-b11-simulated.json');
+  const ids = spec.cases.map((c) => c.id);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.equal(evidence.runs.length, ids.length * spec.seeds.length);
+  const orders = new Set();
+  for (const seed of spec.seeds) {
+    const runs = evidence.runs.filter((r) => r.seed === String(seed));
+    assert.deepEqual(runs.map((r) => r.case_id).sort(), [...ids].sort());
+    assert.deepEqual(
+      runs.map((r) => r.case_id),
+      runs[0].order,
+    );
+    orders.add(runs[0].order.join(','));
+    for (const run of runs) {
+      const entry = spec.cases.find((c) => c.id === run.case_id);
+      // 観測した値は、手書きの期待値と完全に一致する。
+      assert.deepEqual(run.observed.checked, entry.expected, run.case_id);
+      assert.deepEqual(run.faults, entry.faults);
+      // 目印はログ・一覧の応答に出ず、保存されたのは保存してよい値（予定の ID・口座の ID）だけ。予定の題・本文・場所・
+      // 参加者のアドレス・トークン・口座のアドレスは保存されない。Google への要求はすべて合成のトークンだけを持つ。
+      const residue = run.observed.checked.residue;
+      assert.deepEqual(residue.logs, [], run.case_id);
+      assert.deepEqual(residue.responses, [], run.case_id);
+      assert.deepEqual(residue.stored, ['account_id', 'event_id'], run.case_id);
+      assert.equal(run.observed.checked.credential_mismatches, 0);
+    }
+  }
+  assert(orders.size > 1);
+  assert.equal(evidence.records.length, ids.length);
+  assertCurrentEvidenceDbVersion(
+    evidence,
+    b11SourceSha256(),
+    spec.db_version,
+    'B11',
+  );
+  for (const entry of spec.cases) {
+    const record = evidence.records.find((r) => r.case_id === entry.id);
+    assert(record, entry.id);
+    assert.equal(record.kind, 'simulated');
+    assert.equal(record.outcome, 'matched_expectation');
+    assert.equal(record.seed, spec.seeds.join(','));
+    assert.equal(record.provider_state_changes, 0);
+    assert.match(record.deviation, /実 API・実 OAuth・実機/u);
+    assert.match(record.deviation, /未実施/u);
+  }
+  // 対応表: B11 の担当の試験 ID のうち、観測した範囲だけを X12 の証拠にする（ACK の喪失・端末の移動は観測していないので
+  // simulated_partial）。他の ID は足さない（設計 09 の B11 の試験 ID は原本が手元に無い。U943）。
+  const x12 = map.tests.find((e) => e.id === 'X12');
+  assert.equal(x12.product_test, 'simulated_partial');
+  assert.deepEqual(
+    x12.product_evidence.map((ref) => ref.split('#')[1]),
+    [
+      'B11-new-overlap-alerted-once',
+      'B11-resync-no-duplicate',
+      'B11-reconnect-no-duplicate',
+      'B11-snooze-reminder-once',
+    ],
+  );
+  for (const ref of x12.product_evidence)
+    assert(ref.startsWith('tests/integration/evidence-b11-simulated.json#'));
+  assert.match(x12.product_scope, /ADR 0217/u);
+  assert.match(x12.product_scope, /ACK の喪失/u);
+  assert.match(x12.product_scope, /実 API・実 OAuth・実機.*未実施/u);
+  for (const entry of map.tests)
+    if (entry.id !== 'X12')
+      assert(
+        !(entry.product_evidence ?? []).some((ref) =>
+          ref.includes('evidence-b11-'),
+        ),
+        entry.id,
+      );
+  // 期待値は合成の値だけ（URL・アドレス・実在の通貨を入れない）。
+  const text = JSON.stringify(spec);
+  assert(!/https?:\/\//u.test(text));
+  assert(!/@/u.test(text));
+  assert(!/"(JPY|USD|EUR)"/u.test(text));
+});
+
+test('B11 の証拠の対象は実行器が読み込むファイルだけで、他の工程の実行器・画面・別の試験を含めない', () => {
+  const files = b11SourceFiles();
+  for (const path of [
+    'tests/integration/b11.test.mjs',
+    'tests/integration/b11-cases.mjs',
+    'tests/integration/b11-support.mjs',
+    'tests/integration/b11-world.mjs',
+    'tests/integration/b11-expectations.json',
+    'tests/integration/evidence-run.mjs',
+    'scripts/b11-evidence-sources.mjs',
+    'scripts/evidence-sources.mjs',
+    'apps/core/src/core.ts',
+    'apps/core/src/oauth.ts',
+    'apps/core/src/api-candidates.ts',
+    'apps/core/src/calendar-candidate-intake.ts',
+    'apps/core/src/candidate-evidence.ts',
+    'apps/core/src/candidate-alerts.ts',
+    'apps/core/src/candidate-list-refresh.ts',
+    'apps/core/src/retention-sweeper.ts',
+    'apps/core/src/sync-scheduler.ts',
+    'apps/core/src/sync-executor.ts',
+    'packages/connectors/src/adapter/google-http.ts',
+    'packages/connectors/src/adapter/google-calendar.ts',
+    'packages/domain/src/candidate-notification.ts',
+    'packages/storage/src/candidate-store.ts',
+    'packages/storage/src/forget-store.ts',
+    'packages/storage/src/db-worker.ts',
+    'packages/storage/migrations/0026_candidate_origin_locations.sql',
+  ])
+    assert(files.includes(path), path);
+  for (const path of [
+    'apps/desktop/src/renderer/screens/work/WorkPanel.tsx',
+    'apps/core/src/candidate-evidence.test.ts',
+    'apps/core/src/candidate-alert-core.test.ts',
+    'tests/integration/b04-cases.mjs',
+    'tests/integration/b06-support.mjs',
+    'tests/integration/b12-cases.mjs',
+    'scripts/b12-evidence-sources.mjs',
+    'tests/integration/evidence-b11-simulated.json',
+    'docs/b11/README.md',
+  ])
+    assert(!files.includes(path), path);
+  assert(files.every((path) => !path.startsWith('apps/desktop/src/renderer/')));
+  // 他の工程の対象に B11 の実行器は入らない（B11 の変更で他の工程の証拠を作り直さない）。
+  for (const other of [
+    b04SourceFiles,
+    b05SourceFiles,
+    b06SourceFiles,
+    b07SourceFiles,
+    b12SourceFiles,
+  ])
+    assert(!other().some((path) => /\/b11[-.]/u.test(path)));
+});
+
+test('B11 の証拠の対象外のファイルが変わっても hash は同じで、対象のファイルが変われば hash が変わる', () => {
+  const base = b11SourceSha256();
+  const outside = readOverridden({
+    'apps/desktop/src/renderer/screens/work/WorkPanel.tsx': '// 合成の変更\n',
+    'apps/core/src/candidate-evidence.test.ts': '// 合成の変更\n',
+  });
+  assert.deepEqual(b11SourceSha256(outside), base);
+  for (const path of [
+    'apps/core/src/candidate-evidence.ts',
+    'apps/core/src/calendar-candidate-intake.ts',
+    'packages/storage/src/candidate-store.ts',
+    'tests/integration/b11-expectations.json',
+  ]) {
+    const inside = readOverridden({
+      [path]: `${readOverridden({})(path)}\n// 合成の変更\n`,
+    });
+    assert.notDeepEqual(b11SourceSha256(inside), base, path);
   }
 });

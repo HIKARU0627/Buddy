@@ -2,6 +2,7 @@
 // 再試行の正本は @buddy/domain の CONNECTOR_RETRY_POLICY。読み取り（GET）だけを扱い、書込みはここに置かない。
 // トークン・URL のクエリ値・応答本文は、ログ・エラー・例外メッセージに出さない。
 import { request } from 'node:https';
+import type { PeerCertificate } from 'node:tls';
 import {
   CONNECTOR_RETRY_POLICY,
   type ConnectorRetryPolicy,
@@ -36,8 +37,31 @@ export class GoogleTransportFailure extends Error {
   }
 }
 
+export interface GoogleHttpTransportOptions {
+  // 試験だけ: 接続する先（127.0.0.1 の模擬のサーバー。ADR 0217）。製品は省略し、URL のホストへつなぐ。Host の見出しと
+  // TLS の名前（SNI）は URL のホストのまま送る。
+  readonly connectTo?: () => { readonly host: string; readonly port: number };
+  // 試験だけ: 模擬のサーバーの証明書を信頼する。製品は省略し、Node の既定（信頼する CA と名前の検証）を使う。
+  readonly tls?: {
+    readonly ca: string;
+    readonly checkServerIdentity?: (
+      hostname: string,
+      cert: PeerCertificate,
+    ) => Error | undefined;
+  };
+}
+
 // node:https で 1 回だけ GET する。自動再送はしない（keep-alive も使わず、毎回新しい接続で送る）。
-export const defaultGoogleHttpTransport: GoogleHttpTransport = (call) =>
+export function createGoogleHttpTransport(
+  options: GoogleHttpTransportOptions = {},
+): GoogleHttpTransport {
+  return (call) => sendOnce(call, options);
+}
+
+const sendOnce = (
+  call: GoogleHttpTransportRequest,
+  options: GoogleHttpTransportOptions,
+): Promise<GoogleHttpTransportResponse> =>
   new Promise((resolve, reject) => {
     let settled = false;
     const finish = (
@@ -51,12 +75,33 @@ export const defaultGoogleHttpTransport: GoogleHttpTransport = (call) =>
       if (outcome.ok) resolve(outcome.response);
       else reject(new GoogleTransportFailure(outcome.reason));
     };
+    const connect = options.connectTo?.() ?? null;
+    const target = connect === null ? null : new URL(call.url);
     const req = request(
       call.url,
       {
         method: 'GET',
         agent: false,
-        headers: { ...call.headers, connection: 'close' },
+        headers: {
+          ...call.headers,
+          ...(target === null ? {} : { host: target.host }),
+          connection: 'close',
+        },
+        ...(connect === null || target === null
+          ? {}
+          : {
+              hostname: connect.host,
+              port: connect.port,
+              servername: target.hostname,
+            }),
+        ...(options.tls === undefined
+          ? {}
+          : {
+              ca: options.tls.ca,
+              ...(options.tls.checkServerIdentity === undefined
+                ? {}
+                : { checkServerIdentity: options.tls.checkServerIdentity }),
+            }),
       },
       (res) => {
         const chunks: Buffer[] = [];
@@ -98,6 +143,10 @@ export const defaultGoogleHttpTransport: GoogleHttpTransport = (call) =>
     });
     req.end();
   });
+
+// 製品の既定の送信の口（URL のホストへ、Node の既定の検証でつなぐ）。
+export const defaultGoogleHttpTransport: GoogleHttpTransport =
+  createGoogleHttpTransport();
 
 export interface GoogleAccessTokenSource {
   getAccessToken(): Promise<string>;

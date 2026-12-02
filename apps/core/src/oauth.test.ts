@@ -9,6 +9,8 @@ import type { ConnectionRecord } from '@buddy/storage';
 import type { ApiHandlerRequest } from './api-server.js';
 import { DATA_KEY_MATERIAL, startEventCore } from './event-test-support.js';
 import { createOAuthService } from './oauth.js';
+import { connectionSummary } from './api-connections.js';
+import { sharedApiContract } from './api-test-support.js';
 import type {
   OAuthProviderPort,
   OAuthProviderResult,
@@ -150,7 +152,7 @@ async function startAndCallback(
 test('the full flow creates one connection with initial targets, scopes, and stored tokens', async (t) => {
   const h = await harness(t);
   const connectionId = await startAndCallback(h);
-  assert.equal(connectionId, 'conn-id-1');
+  assert.equal(connectionId, 'id-1');
 
   const listed = await h.store.connectionTargets({ kind: 'connections.list' });
   assert.ok(listed.ok);
@@ -209,6 +211,55 @@ test('the full flow creates one connection with initial targets, scopes, and sto
   assert.equal(await source.getAccessToken(), 'access-1');
   // Microsoft の出所は Google の接続には無い。
   assert.equal(h.service.graphTokenSourceFor(connection), null);
+});
+
+// ADR 0217（B11 の統合試験で見つけた不具合）: OAuth で作った接続の ID は、接続の経路（取得対象・同期の状態・選べる取得対象・
+// 切断）の path と一覧の応答の契約（Id: UUID v4）に合う。前は `conn-<UUID>` で、取得対象の変更が 422 になり、本人が
+// カレンダーを選べなかった。ID の生成は製品の既定（newId を渡さない）。
+test('the connection ID made by OAuth is a contract Id that the connection routes accept', async (t) => {
+  const core = await startEventCore(t);
+  const service = createOAuthService({
+    store: core.handle.store,
+    keyStore: {
+      loadDataKey: () =>
+        Promise.resolve({ ok: true, dataKey: DATA_KEY_MATERIAL }),
+    },
+    tokenStore: createMockOAuthTokenStore(),
+    providers: { google: { port: new FakePort() } },
+    redirectUri: 'http://127.0.0.1:47445/oauth/callback',
+    now: () => new Date('2026-11-23T00:00:00.000Z'),
+  });
+  const started = await service.handlers.startOAuth(
+    request({
+      request_id: 'req-1',
+      command_scope_id: 'scope-1',
+      provider: 'google',
+      access: 'read',
+    }),
+  );
+  const state = new URL(
+    (started.body as { authorization_url: string }).authorization_url,
+  ).searchParams.get('state');
+  assert.ok(state !== null);
+  assert.deepEqual(
+    await service.handleCallback(new URLSearchParams({ state, code: 'c' })),
+    { kind: 'connected', provider: 'google' },
+  );
+  const listed = await core.handle.store.connectionTargets({
+    kind: 'connections.list',
+  });
+  assert.ok(listed.ok);
+  const connection = listed.value[0] as ConnectionRecord;
+  assert.match(
+    connection.connection_id,
+    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u,
+  );
+  assert.ok(
+    sharedApiContract().valid(
+      'ConnectionSummary',
+      connectionSummary(connection),
+    ),
+  );
 });
 
 test('authorizing the same account again is a reauthorization, not a second connection', async (t) => {

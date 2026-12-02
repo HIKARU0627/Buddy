@@ -36,6 +36,10 @@ import {
   createGoogleReadConnector,
   createGraphMailConnector,
 } from '@buddy/connectors';
+import type {
+  GoogleAccessTokenSource,
+  GoogleHttpTransport,
+} from '@buddy/connectors';
 import type { ResearchJobRecord } from '@buddy/storage';
 import {
   UNAVAILABLE_TAILSCALE_STATUS,
@@ -518,6 +522,10 @@ export interface CoreSyncOptions {
     readonly pollIntervalMs?: number;
     readonly jitterMs?: number;
   };
+  // 試験だけ: Core の中で作る Google の connector（同期の走査・予定の重複の取り込み・根拠の取り直し・家計簿の取り込み・
+  // 取得対象の発見）の送信の口（B11 の統合試験、ADR 0217）。模擬の Google（127.0.0.1 の HTTPS）へ向ける。製品は省略し、
+  // connector の既定（URL のホストへ、Node の既定の検証でつなぐ）を使う。
+  readonly google?: { readonly transport?: GoogleHttpTransport };
 }
 
 export interface CoreBackupOptions {
@@ -1239,8 +1247,18 @@ export async function startCore(
         ? undefined
         : (connection: ConnectionRecord) =>
             oauthRun?.service.graphTokenSourceFor(connection) ?? null);
+    // Google の connector の作り方（送信の口は試験だけ差し替える。ADR 0217）。
+    const googleTransport = options.sync?.google?.transport;
+    const googleReader = (tokenSource: GoogleAccessTokenSource) =>
+      createGoogleReadConnector({
+        tokenSource,
+        ...(googleTransport === undefined
+          ? {}
+          : { transport: googleTransport }),
+      });
     const googleSyncExecutor = createSyncExecutor({
       store: opened.store,
+      createConnector: googleReader,
       ...(googleTokenSourceFor === undefined
         ? {}
         : { tokenSourceFor: googleTokenSourceFor }),
@@ -1287,7 +1305,7 @@ export async function startCore(
               const tokenSource = googleTokenSourceFor(connection);
               return tokenSource === null
                 ? null
-                : createGoogleReadConnector({ tokenSource }).gmail;
+                : googleReader(tokenSource).gmail;
             },
             dataKey: async () => {
               const keyResult = await options.keyStore.loadDataKey();
@@ -1316,7 +1334,7 @@ export async function startCore(
               const tokenSource = googleTokenSourceFor(connection);
               return tokenSource === null
                 ? null
-                : createGoogleReadConnector({ tokenSource }).calendar;
+                : googleReader(tokenSource).calendar;
             },
             dataKey: async () => {
               const keyResult = await options.keyStore.loadDataKey();
@@ -1360,13 +1378,13 @@ export async function startCore(
               const tokenSource = googleTokenSourceFor?.(connection) ?? null;
               return tokenSource === null
                 ? null
-                : createGoogleReadConnector({ tokenSource }).calendar;
+                : googleReader(tokenSource).calendar;
             },
             gmailFor: (connection) => {
               const tokenSource = googleTokenSourceFor?.(connection) ?? null;
               return tokenSource === null
                 ? null
-                : createGoogleReadConnector({ tokenSource }).gmail;
+                : googleReader(tokenSource).gmail;
             },
             outlookFor: (connection) => {
               const accessToken = graphTokenSourceFor?.(connection) ?? null;
@@ -1666,6 +1684,7 @@ export async function startCore(
         googleTokenSourceFor === undefined && graphTokenSourceFor === undefined
           ? undefined
           : createConnectionDiscovery({
+              createGoogleReader: googleReader,
               ...(googleTokenSourceFor === undefined
                 ? {}
                 : { googleTokenSourceFor }),

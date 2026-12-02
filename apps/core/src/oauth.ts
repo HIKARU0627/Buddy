@@ -299,8 +299,9 @@ export function createOAuthService(options: OAuthServiceOptions): OAuthService {
       return { kind: 'connected', provider: entry.provider };
     }
 
-    // 新しい接続。トークンを先に置き、失敗したら接続を作らない。
-    const connectionId = `conn-${newId()}`;
+    // 新しい接続。トークンを先に置き、失敗したら接続を作らない。ID は接続の経路の path と一覧の応答の契約（Id: UUID v4）に
+    // 合わせる（前の `conn-<UUID>` は取得対象の変更などが 422 になった。ADR 0217）。
+    const connectionId = newId();
     const written = await tokenStore.write(connectionId, tokens);
     if (!written.ok) {
       log(`OAuth トークンの保存に失敗しました（${written.reason}）`);

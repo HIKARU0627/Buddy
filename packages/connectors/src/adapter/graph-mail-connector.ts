@@ -1,4 +1,5 @@
-// Microsoft Graph（Outlook）の読み取り connector（B09-02、ADR 0134。添付の列挙・取得は B09-03、ADR 0140）。
+// Microsoft Graph（Outlook）の読み取り connector（B09-02、ADR 0134。添付の列挙・取得は B09-03、ADR 0140。
+// 1 通を ID で読む getMessage は気づきの根拠の取り直し、ADR 0201・U682）。
 // 読み取りだけを持ち、状態を変える要求（カテゴリの付与・移動・送信）は作らない（ADR 0072: カテゴリは display_only）。
 // - 委任トークンは取得関数の注入で受け取り、保持・記録しない。Authorization ヘッダーにだけ使う。
 // - すべての要求（nextLink を含む）に Prefer: IdType="ImmutableId" を付ける（設計 04）。基本キーは immutable_id で、
@@ -53,6 +54,13 @@ const ACCOUNT_SELECT = 'id,displayName,mail,userPrincipalName';
 const CATEGORY_SELECT = 'id,displayName,color';
 // 添付の列挙の最小集合。内容（contentBytes）は含めない（一覧では返らず、個別取得でだけ取る。設計 04）。
 const ATTACHMENT_SELECT = 'id,name,contentType,size,isInline';
+// 1 通を ID で読むときの最小集合（気づきの根拠の取り直し、ADR 0201・U682）。照合に要る受信時刻・版・所属フォルダー
+// だけで、件名（subject）・本文（body）は引用に要るときだけ足す。送信者・カテゴリ・会話は取らない。
+const MESSAGE_DETAIL_SELECT =
+  'id,receivedDateTime,lastModifiedDateTime,parentFolderId';
+
+/** 1 通の読み取りで本文を返す長さ（コードポイント）の上限。これを超える本文は先頭だけを返し、残りは捨てる。 */
+export const GRAPH_MESSAGE_BODY_MAX_CODE_POINTS = 100_000;
 
 // フィルターに入れる日時（ISO 8601 の日時。式の注入を防ぐため、この形だけを受け付ける）。
 const DATE_TIME =
@@ -138,6 +146,38 @@ export interface GraphMailMessage {
   readonly has_attachments: boolean;
   readonly is_read: boolean | null;
   readonly conversation_id: string | null;
+}
+
+// 1 通の読み取りの本文（ADR 0201・U682）。Graph は本文の一部の範囲を読めないので、受け取った本文の先頭から
+// 求めた長さまでだけを残し、残りは捨てる（保持・記録しない）。
+export interface GraphMailMessageBody {
+  /** Graph の body.contentType（text・html）。読めなければ null。 */
+  readonly content_type: 'text' | 'html' | null;
+  /** 本文の先頭から、求めた長さ（コードポイント）まで。 */
+  readonly content: string;
+  /** 本文が求めた長さより長く、先頭だけを返したか。 */
+  readonly truncated: boolean;
+}
+
+// 1 通を ID で読んだ結果（気づきの根拠の取り直し、ADR 0201・U682）。照合に要る項目だけを持つ。
+export interface GraphMailMessageDetail {
+  /** 基本キー（ImmutableId）。同期の基本キー（GraphMailMessage.immutable_id）と同じ。 */
+  readonly immutable_id: string;
+  /** 所属フォルダー（parentFolderId）。読めなければ null。 */
+  readonly folder_id: string | null;
+  readonly received_at: string | null;
+  readonly last_modified_at: string | null;
+  /** 求めたときだけ。求めなければ常に null。 */
+  readonly subject: string | null;
+  /** 求めたときだけ。求めない・本文が無ければ null。 */
+  readonly body: GraphMailMessageBody | null;
+}
+
+export interface GraphMessageReadOptions {
+  /** 件名を読むか（既定 false）。 */
+  readonly subject?: boolean;
+  /** 本文を読むか。読むときは先頭から maxCodePoints（1〜GRAPH_MESSAGE_BODY_MAX_CODE_POINTS）までだけを返す。 */
+  readonly body?: { readonly maxCodePoints: number };
 }
 
 export interface GraphMessagePage {
@@ -241,6 +281,13 @@ export interface GraphMailConnector {
     messageId: string,
     attachmentId: string,
   ): Promise<GraphReadResult<GraphMailAttachmentContent>>;
+  /** 1 通を ID（ImmutableId）で読む（GET /me/messages/{id}、気づきの根拠の取り直し。ADR 0201・U682）。
+   *  照合に要る項目だけを $select で求め、件名・本文は options で求めたときだけ読む。消えた（404・410）は
+   *  rejected の status で返す（ほかの読み取りと同じ分類）。 */
+  getMessage(
+    messageId: string,
+    options?: GraphMessageReadOptions,
+  ): Promise<GraphReadResult<GraphMailMessageDetail>>;
 }
 
 /** テナントからアカウント種別を判定する。未取得・空は null（断定しない）。模擬の判定規則（実 API は B15）。 */
@@ -615,6 +662,55 @@ export function createGraphMailConnector(
     return { kind: 'ok', value: { data: null, size_bytes: size } };
   };
 
+  // 1 通の読み取りの応答を写す。id の無い・空の応答は同一と断定できないので不正とする（一覧の skip と違い、
+  // 1 通だけを求めたので数えて済ませられない）。
+  const parseMessageDetail = (
+    body: unknown,
+    read: GraphMessageReadOptions,
+  ): GraphReadResult<GraphMailMessageDetail> => {
+    const invalid: GraphReadResult<GraphMailMessageDetail> = {
+      kind: 'unavailable',
+      reason: 'invalid_response',
+    };
+    if (!isRecord(body)) return invalid;
+    const id = body['id'];
+    if (typeof id !== 'string' || id.length === 0) return invalid;
+    let messageBody: GraphMailMessageBody | null = null;
+    if (read.body !== undefined) {
+      const raw = body['body'];
+      if (raw !== undefined && raw !== null) {
+        if (!isRecord(raw) || typeof raw['content'] !== 'string')
+          return invalid;
+        const type = raw['contentType'];
+        const points = [...raw['content']];
+        const keep = read.body.maxCodePoints;
+        messageBody = {
+          content_type:
+            typeof type === 'string' &&
+            (type.toLowerCase() === 'text' || type.toLowerCase() === 'html')
+              ? (type.toLowerCase() as 'text' | 'html')
+              : null,
+          content:
+            points.length > keep
+              ? points.slice(0, keep).join('')
+              : raw['content'],
+          truncated: points.length > keep,
+        };
+      }
+    }
+    return {
+      kind: 'ok',
+      value: {
+        immutable_id: id,
+        folder_id: textOrNull(body['parentFolderId']),
+        received_at: textOrNull(body['receivedDateTime']),
+        last_modified_at: textOrNull(body['lastModifiedDateTime']),
+        subject: read.subject === true ? textOrNull(body['subject']) : null,
+        body: messageBody,
+      },
+    };
+  };
+
   function messagesUrl(
     folderId: string,
     query: Omit<GraphMessageQuery, 'cursor'>,
@@ -766,6 +862,33 @@ export function createGraphMailConnector(
       );
       if (!('ok' in result)) return result;
       return parseAttachmentContent(result.body);
+    },
+
+    async getMessage(messageId, read = {}) {
+      if (typeof messageId !== 'string' || messageId.length === 0)
+        throw new TypeError('messageId は空でない文字列で渡してください。');
+      const limit = read.body?.maxCodePoints;
+      if (
+        limit !== undefined &&
+        (!Number.isInteger(limit) ||
+          limit <= 0 ||
+          limit > GRAPH_MESSAGE_BODY_MAX_CODE_POINTS)
+      )
+        throw new TypeError(
+          'maxCodePoints は 1 から上限までの整数で渡してください。',
+        );
+      const select = [
+        MESSAGE_DETAIL_SELECT,
+        ...(read.subject === true ? ['subject'] : []),
+        ...(read.body === undefined ? [] : ['body']),
+      ].join(',');
+      const result = await get(
+        buildUrl(`/me/messages/${encodeURIComponent(messageId)}`, {
+          $select: select,
+        }),
+      );
+      if (!('ok' in result)) return result;
+      return parseMessageDetail(result.body, read);
     },
   };
 }

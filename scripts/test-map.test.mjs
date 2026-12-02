@@ -16,6 +16,7 @@ import { b06SourceFiles, b06SourceSha256 } from './b06-evidence-sources.mjs';
 import { b07SourceFiles, b07SourceSha256 } from './b07-evidence-sources.mjs';
 import { b11SourceFiles, b11SourceSha256 } from './b11-evidence-sources.mjs';
 import { b12SourceFiles, b12SourceSha256 } from './b12-evidence-sources.mjs';
+import { b13SourceFiles, b13SourceSha256 } from './b13-evidence-sources.mjs';
 
 // 試験 ID の対応表・B04 へ渡す故障点・証拠の形式を検査する（B00-10 #29、ADR 0011）。
 const read = async (path) =>
@@ -1340,5 +1341,178 @@ test('B11 の証拠の対象外のファイルが変わっても hash は同じ�
       [path]: `${readOverridden({})(path)}\n// 合成の変更\n`,
     });
     assert.notDeepEqual(b11SourceSha256(inside), base, path);
+  }
+});
+
+// B13 の証拠（許可済みの自動操作・取り消し・安全停止、ADR 0218）。手書きの期待値・全ケース・seed・順序・対応表の範囲・
+// 証拠の対象を、B04〜B07・B11・B12 と同じ規則で検査する。本物の Core に模擬の提供元をつないだ統合だけで、実 API・実機の
+// 合格を意味しない。
+const B13_MAP = {
+  X39: ['B13-evidence-insufficient-no-change'],
+  X41: ['B13-evidence-insufficient-no-change'],
+  X62: ['B13-evidence-insufficient-no-change'],
+  X63: ['B13-evidence-insufficient-no-change'],
+  X64: ['B13-undo-once'],
+  X65: ['B13-undo-once', 'B13-auto-execute-and-list'],
+  QA45: ['B13-analysis-incomplete-no-change', 'B13-cancelled-no-change'],
+};
+
+test('B13 のケース・seed・観測値・順序・対応表の範囲が証拠と一致する', async () => {
+  const spec = await read('tests/integration/b13-expectations.json');
+  const evidence = await read('tests/integration/evidence-b13-simulated.json');
+  const ids = spec.cases.map((c) => c.id);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.equal(evidence.runs.length, ids.length * spec.seeds.length);
+  const orders = new Set();
+  for (const seed of spec.seeds) {
+    const runs = evidence.runs.filter((r) => r.seed === String(seed));
+    assert.deepEqual(runs.map((r) => r.case_id).sort(), [...ids].sort());
+    assert.deepEqual(
+      runs.map((r) => r.case_id),
+      runs[0].order,
+    );
+    orders.add(runs[0].order.join(','));
+    for (const run of runs) {
+      const entry = spec.cases.find((c) => c.id === run.case_id);
+      // 観測した値は、手書きの期待値と完全に一致する。
+      assert.deepEqual(run.observed.checked, entry.expected, run.case_id);
+      assert.deepEqual(run.faults, entry.faults);
+      // 依頼の要約・引用・下書きの本文の目印は Core のログに出ない。
+      assert.deepEqual(run.observed.checked.log_residue, [], run.case_id);
+    }
+  }
+  assert(orders.size > 1);
+  assert.equal(evidence.records.length, ids.length);
+  assertCurrentEvidenceDbVersion(
+    evidence,
+    b13SourceSha256(),
+    spec.db_version,
+    'B13',
+  );
+  for (const entry of spec.cases) {
+    const record = evidence.records.find((r) => r.case_id === entry.id);
+    assert(record, entry.id);
+    assert.equal(record.kind, 'simulated');
+    assert.equal(record.outcome, 'matched_expectation');
+    assert.equal(record.seed, spec.seeds.join(','));
+    assert.match(record.deviation, /実 API.*実機.*未実施/u);
+  }
+  // 安全停止のケースは停止の理由を残し、結果不明のケースは提供元へ送らない（自動で再送しない）。
+  const checkedOf = (id) =>
+    evidence.runs.find((r) => r.case_id === id).observed.checked;
+  assert.equal(
+    checkedOf('B13-mass-repeat-safety-stop').at_stop.safety.stop_reason,
+    'rate_exceeded',
+  );
+  assert.equal(
+    checkedOf('B13-same-target-safety-stop').db.safety.stop_reason,
+    'same_target_repeated',
+  );
+  assert.equal(checkedOf('B13-unknown-not-resent').provider.requests, 0);
+  // 対応表: 観測した範囲だけを simulated_partial にする。T10・X40・X61・QA32・QA38・X21 は、原本の定義が手元に無い・
+  // 観測していないので足さない（U968）。
+  for (const [id, cases] of Object.entries(B13_MAP)) {
+    const entry = map.tests.find((e) => e.id === id);
+    assert.equal(entry.product_test, 'simulated_partial', id);
+    assert.deepEqual(
+      entry.product_evidence.map((ref) => ref.split('#')[1]),
+      cases,
+      id,
+    );
+    for (const ref of entry.product_evidence)
+      assert(ref.startsWith('tests/integration/evidence-b13-simulated.json#'));
+    assert.match(entry.product_scope, /ADR 0218/u, id);
+    assert.match(entry.product_scope, /未実施/u, id);
+  }
+  for (const entry of map.tests)
+    if (!(entry.id in B13_MAP))
+      assert(
+        !(entry.product_evidence ?? []).some((ref) =>
+          ref.includes('evidence-b13-'),
+        ),
+        entry.id,
+      );
+  for (const id of ['X40', 'X61', 'QA32', 'QA38', 'X21'])
+    assert.equal(map.tests.find((e) => e.id === id).product_test, 'not_run');
+  // 期待値は合成の値だけ（URL・実在の通貨を入れない。アドレスは予約名の example.com の下だけ）。
+  const text = JSON.stringify(spec);
+  assert(!/https?:\/\//u.test(text));
+  for (const address of text.match(/[\w.+-]+@[\w.-]+/gu) ?? [])
+    assert.match(address, /@example\.com$/u);
+  assert(!/"(JPY|USD|EUR)"/u.test(text));
+});
+
+test('B13 の証拠の対象は実行器が読み込むファイルだけで、他の工程の実行器・画面・別の試験を含めない', () => {
+  const files = b13SourceFiles();
+  for (const path of [
+    'tests/integration/b13.test.mjs',
+    'tests/integration/b13-cases.mjs',
+    'tests/integration/b13-support.mjs',
+    'tests/integration/b13-support.test.mjs',
+    'tests/integration/b13-expectations.json',
+    'tests/integration/evidence-run.mjs',
+    'scripts/b13-evidence-sources.mjs',
+    'scripts/evidence-sources.mjs',
+    'apps/core/src/core.ts',
+    'apps/core/src/mail-candidate-automation.ts',
+    'apps/core/src/mail-candidate-intake.ts',
+    'apps/core/src/candidate-auto-execution.ts',
+    'apps/core/src/candidate-intake.ts',
+    'apps/core/src/api-auto-actions.ts',
+    'apps/core/src/operation-runner.ts',
+    'apps/core/src/safety-notices.ts',
+    'apps/core/src/mock-mail-ports.ts',
+    'packages/connectors/src/adapter/mock-mail-connector.ts',
+    'packages/connectors/src/provider/server.ts',
+    'packages/domain/src/auto-execution.ts',
+    'packages/storage/src/safety-store.ts',
+    'packages/storage/src/operation-store.ts',
+    'packages/storage/src/auto-execution-state.ts',
+    'packages/storage/src/db-worker.ts',
+    'packages/storage/migrations/0015_auto_candidate_guard.sql',
+  ])
+    assert(files.includes(path), path);
+  for (const path of [
+    'apps/desktop/src/renderer/screens/work/WorkPanel.tsx',
+    'apps/core/src/candidate-auto-execution.test.ts',
+    'apps/core/src/mail-candidate-automation.test.ts',
+    'tests/integration/b04-cases.mjs',
+    'tests/integration/b11-cases.mjs',
+    'tests/integration/b12-cases.mjs',
+    'scripts/b11-evidence-sources.mjs',
+    'tests/integration/evidence-b13-simulated.json',
+    'docs/b13/README.md',
+  ])
+    assert(!files.includes(path), path);
+  assert(files.every((path) => !path.startsWith('apps/desktop/src/renderer/')));
+  // 他の工程の対象に B13 の実行器は入らない（B13 の変更で他の工程の証拠を作り直さない）。
+  for (const other of [
+    b04SourceFiles,
+    b05SourceFiles,
+    b06SourceFiles,
+    b07SourceFiles,
+    b11SourceFiles,
+    b12SourceFiles,
+  ])
+    assert(!other().some((path) => /\/b13[-.]/u.test(path)));
+});
+
+test('B13 の証拠の対象外のファイルが変わっても hash は同じで、対象のファイルが変われば hash が変わる', () => {
+  const base = b13SourceSha256();
+  const outside = readOverridden({
+    'apps/desktop/src/renderer/screens/work/WorkPanel.tsx': '// 合成の変更\n',
+    'apps/core/src/candidate-auto-execution.test.ts': '// 合成の変更\n',
+  });
+  assert.deepEqual(b13SourceSha256(outside), base);
+  for (const path of [
+    'apps/core/src/candidate-auto-execution.ts',
+    'apps/core/src/mail-candidate-automation.ts',
+    'packages/storage/src/safety-store.ts',
+    'tests/integration/b13-expectations.json',
+  ]) {
+    const inside = readOverridden({
+      [path]: `${readOverridden({})(path)}\n// 合成の変更\n`,
+    });
+    assert.notDeepEqual(b13SourceSha256(inside), base, path);
   }
 });

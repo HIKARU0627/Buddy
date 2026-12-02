@@ -212,9 +212,10 @@ const storeLog = (logs: string[]) =>
   logs.filter((line) => line.startsWith('DB を開きました'));
 
 test('雛形を写したデータディレクトリで起動した Core は、新しいデータディレクトリで起動した Core と同じ扱いになる（ADR 0219）', async (t) => {
-  const dir = await tempDir(t, 'buddy-core-seed-');
-  const freshDir = join(dir, 'fresh', 'data');
-  const seededDir = join(dir, 'seeded', 'data');
+  const dir = await tempDir(t, 'bcs-');
+  // macOS の一時ディレクトリは長く、制御の socket のパスの上限（socket_path_too_long）に当たるので、名前を短くする。
+  const freshDir = join(dir, 'f', 'd');
+  const seededDir = join(dir, 's', 'd');
   assert.equal(seedMigratedCoreDatabase(seededDir), true);
   if (process.platform !== 'win32')
     assert.equal(statSync(seededDir).mode & 0o777, 0o700);

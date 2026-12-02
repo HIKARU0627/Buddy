@@ -867,3 +867,264 @@ test('U440: after close the truncation after a forget is not sent (closing the D
   assert.equal(await job.truncateLogAfterForget(), false);
   assert.equal(port.checkpointCalls, 0);
 });
+
+// --- ADR 0216: 閉じた気づき・保持を過ぎた調査の削除と、定期の掃除の後の追いの処理 ---
+
+class RecordPort extends FakePort {
+  candidateCalls: number[] = [];
+  researchCalls: number[] = [];
+  candidateError: Error | null = null;
+  researchError: Error | null = null;
+  candidateResult = { content_deleted: 0, deleted: 0 };
+  researchResult = { purged: 0 };
+  async sweepCandidates(now: number) {
+    this.calls.push('candidates');
+    this.candidateCalls.push(now);
+    await this.stopAt('candidates');
+    if (this.candidateError !== null) throw this.candidateError;
+    return this.candidateResult;
+  }
+  async purgeExpiredResearch(now: number) {
+    this.calls.push('research');
+    this.researchCalls.push(now);
+    if (this.researchError !== null) throw this.researchError;
+    return this.researchResult;
+  }
+}
+
+const MINUTE = 60_000;
+
+test('ADR 0216: the closed candidates and the expired research are swept on every sweep with the clock-checked time, after the planned deletions', async () => {
+  const port = new RecordPort();
+  port.rows = [operationRow('op-body')];
+  let now = T0;
+  const job = sweeper(port, () => now);
+  const first = await job.runOnce(true);
+  await job.drain();
+  assert.equal(first.status, 'completed');
+  // 操作 op-body は完了（2030-01-01）から 90 日を過ぎているので、本文の削除と 90 日の削除の後に、気づき・調査の順で呼ぶ。
+  // 削除があった（90 日の削除で 1 件）ので、記録の後に後始末が続く。
+  assert.deepEqual(port.calls, [
+    'read',
+    'undo',
+    'erase',
+    'purge',
+    'candidates',
+    'research',
+    'checkpoint',
+    'vacuum',
+    'checkpoint',
+  ]);
+  assert.deepEqual(port.candidateCalls, [T0]);
+  assert.deepEqual(port.researchCalls, [T0]);
+  // 時計が戻っても、命令へは最終確認の時刻（T0）を渡す（期限を延ばさず、早めもしない）。
+  now = REGRESSED;
+  await job.runOnce(true);
+  assert.deepEqual(port.candidateCalls, [T0, T0]);
+  assert.deepEqual(port.researchCalls, [T0, T0]);
+  assert.ok(job.gate().reasons.includes('clock_regression'));
+  await job.drain();
+});
+
+test('ADR 0216: a candidate or research deletion counts as a deletion for the checkpoint, and nothing deleted means no checkpoint', async () => {
+  const idle = new RecordPort();
+  const quiet = sweeper(idle, () => T0);
+  await quiet.runOnce(true);
+  await quiet.drain();
+  assert.equal(idle.checkpointCalls, 0);
+
+  const candidates = new RecordPort();
+  candidates.candidateResult = { content_deleted: 1, deleted: 0 };
+  const a = sweeper(candidates, () => T0);
+  await a.runOnce(true);
+  await a.drain();
+  assert.equal(candidates.checkpointCalls, 2);
+  assert.equal(candidates.vacuumCalls, 1);
+
+  const research = new RecordPort();
+  research.researchResult = { purged: 1 };
+  const b = sweeper(research, () => T0);
+  await b.runOnce(true);
+  await b.drain();
+  assert.equal(research.checkpointCalls, 2);
+});
+
+test('ADR 0216: a failed candidate sweep closes the gate, the research purge still runs, and an unknown research outcome is a failure too', async () => {
+  const port = new RecordPort();
+  port.candidateError = new RetentionSweepCallError(
+    ['transaction_failed'],
+    'rejected',
+  );
+  const job = sweeper(port, () => T0);
+  const record = await job.runOnce(true);
+  assert.equal(record.status, 'failed');
+  assert.equal(record.failed_actions, 1);
+  assert.deepEqual(port.researchCalls, [T0]);
+  assert.deepEqual(job.gate().reasons, ['sweep_failed']);
+  assert.equal(job.gate().search, false);
+  assert.equal(job.gate().cloud_send, false);
+
+  const unknown = new RecordPort();
+  unknown.researchError = new RetentionSweepCallError(
+    ['commit_failed'],
+    'unknown',
+  );
+  const other = sweeper(unknown, () => T0);
+  const failed = await other.runOnce(true);
+  assert.equal(failed.status, 'failed');
+  assert.equal(failed.failed_actions, 1);
+  // 片方の失敗は、次の掃除で直れば開く。
+  port.candidateError = null;
+  const again = await job.runOnce(true);
+  assert.equal(again.status, 'completed');
+  assert.deepEqual(job.gate().reasons, []);
+  await job.drain();
+  await other.drain();
+});
+
+test('ADR 0216: close() while the candidate sweep is awaited stops before the research purge and does not open the gate', async () => {
+  const port = new RecordPort();
+  port.gateOn = 'candidates';
+  const reached = new Promise<void>((resolve) => {
+    port.reached = resolve;
+  });
+  const job = sweeper(port, () => T0);
+  const running = job.runOnce(true);
+  await reached;
+  job.close();
+  port.release?.();
+  const record = await running;
+  await job.drain();
+  assert.equal(record.status, 'running');
+  assert.deepEqual(port.researchCalls, []);
+  assert.equal(job.gate().search, false);
+});
+
+test('ADR 0216: while a send lease is held the sweep waits, so the candidates and the research are not swept until it is returned', async () => {
+  const port = new RecordPort();
+  const job = sweeper(port, () => T0);
+  await job.runOnce(true);
+  const release = job.lease();
+  assert.ok(release !== null);
+  const running = job.runOnce(true);
+  await new Promise((resolve) => setImmediate(resolve));
+  // 掃除は記録を running にしてゲートを閉じ、貸し出しの返却を待つ。本体（命令）には入らない。
+  assert.deepEqual(port.candidateCalls, [T0]);
+  assert.deepEqual(job.gate().reasons, ['sweep_running']);
+  assert.equal(job.lease(), null);
+  release();
+  const record = await running;
+  assert.equal(record.status, 'completed');
+  assert.deepEqual(port.candidateCalls, [T0, T0]);
+  assert.deepEqual(port.researchCalls, [T0, T0]);
+  await job.drain();
+});
+
+// 定期の確認を 1 分ずつ進める（3 分を超えて進めると復帰として扱われるため）。
+const tickMinutes = (
+  job: RetentionSweeper,
+  set: (value: number) => void,
+  from: number,
+  minutes: number,
+): void => {
+  for (let index = 1; index <= minutes; index += 1) {
+    set(from + index * MINUTE);
+    job.tick();
+  }
+};
+
+test('ADR 0216: the follow-up runs once after a periodic sweep with the gate already open, never after the start or a resume', async () => {
+  const port = new RecordPort();
+  let now = T0;
+  const seen: { status: string; search: boolean; at: number }[] = [];
+  const job = sweeper(port, () => now, {
+    followUp: async () => {
+      seen.push({
+        status: job.record().status,
+        search: job.gate().search,
+        at: now,
+      });
+    },
+  });
+  // 起動の直後の掃除の後は回さない（端末が繋ぎ直す前に知らせを出さない）。
+  await job.runOnce(true);
+  await job.drain();
+  assert.deepEqual(seen, []);
+  // 間隔（5 分）の前の確認では掃除も追いの処理もしない。
+  tickMinutes(job, (value) => (now = value), T0, 4);
+  await job.drain();
+  assert.deepEqual(seen, []);
+  // 5 分の確認で掃除し、記録を確定した後（ゲートが開いた後）に 1 回だけ回す。
+  tickMinutes(job, (value) => (now = value), T0 + 4 * MINUTE, 1);
+  await job.idle();
+  await job.drain();
+  assert.deepEqual(seen, [
+    { status: 'completed', search: true, at: T0 + 5 * MINUTE },
+  ]);
+  assert.equal(port.calls.filter((call) => call === 'candidates').length, 2);
+  // 復帰（壁時計が大きく進んだ）は新しい epoch で掃除し直すが、その後は回さない。
+  now = T0 + 60 * MINUTE;
+  job.tick();
+  await job.idle();
+  await job.drain();
+  assert.equal(seen.length, 1);
+  assert.equal(port.calls.filter((call) => call === 'candidates').length, 3);
+});
+
+test('ADR 0216: the follow-up does not overlap itself, its failure is logged and tried after the next periodic sweep, and close() stops it', async () => {
+  const port = new RecordPort();
+  let now = T0;
+  const logs: string[] = [];
+  let calls = 0;
+  let unblock: () => void = () => undefined;
+  let fail = false;
+  const job = sweeper(port, () => now, {
+    log: (message) => logs.push(message),
+    followUp: async () => {
+      calls += 1;
+      if (fail) throw new Error('boom');
+      if (calls === 1)
+        await new Promise<void>((resolve) => {
+          unblock = resolve;
+        });
+    },
+  });
+  await job.runOnce(true);
+  tickMinutes(job, (value) => (now = value), T0, 5);
+  await job.idle();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(calls, 1);
+  // 1 回目が終わらないうちに次の定期の掃除が済んでも、重ねない。
+  tickMinutes(job, (value) => (now = value), T0 + 5 * MINUTE, 5);
+  await job.idle();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(calls, 1);
+  // drain は追いの処理の終わりも待つ。
+  let drained = false;
+  const draining = job.drain().then(() => {
+    drained = true;
+  });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(drained, false);
+  unblock();
+  await draining;
+  // 失敗はログに残し（理由のコード・ID は出さない）、次の定期の掃除の後にもう一度回す。
+  fail = true;
+  tickMinutes(job, (value) => (now = value), T0 + 10 * MINUTE, 5);
+  await job.idle();
+  await job.drain();
+  assert.equal(calls, 2);
+  assert.deepEqual(logs, [
+    '保存期限の掃除の後の追いの処理（気づきの時間による遷移）に失敗しました。次の掃除の後にもう一度試します。',
+  ]);
+  fail = false;
+  tickMinutes(job, (value) => (now = value), T0 + 15 * MINUTE, 5);
+  await job.idle();
+  await job.drain();
+  assert.equal(calls, 3);
+  // 停止の後は、掃除も追いの処理も回さない。
+  job.close();
+  tickMinutes(job, (value) => (now = value), T0 + 20 * MINUTE, 5);
+  await job.drain();
+  assert.equal(calls, 3);
+});

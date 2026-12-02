@@ -8,8 +8,9 @@
 // するために、渡されたら batch で包む。
 // - 時間による遷移（保守の 1）の書込みも、渡されたら batch で包む（同じ時刻に終わった複数のスヌーズの再通知を 1 通に
 //   まとめる。ADR 0207）。
-// - スヌーズの期限の時刻に Core が回す保守（candidate-snooze-wake.ts）は、refresh({ evidence: false }) で根拠の再確認を
-//   始めない（一覧の要求ではないので、提供元を読む間隔の起点を動かさない）。
+// - スヌーズの期限の時刻に Core が回す保守（candidate-snooze-wake.ts）と、定期の掃除の後に回す保守（retention-sweeper.ts の
+//   followUp。ADR 0216）は、refresh({ evidence: false }) で根拠の再確認を始めない（一覧の要求ではないので、提供元を読む
+//   間隔の起点も動かさない。U681）。
 // - 本人のタイムゾーンが決まっていない（zone() が null）ときは保守を回さず、一覧の処理にそのまま渡す（一覧が 503 で閉じる）。
 // - 時計の巻き戻りの保留は呼び出し側の clock が確かめる（candidate-maintenance.ts の約束）。確かめられなければ保守を
 //   回さない（スキップ）。
@@ -63,6 +64,30 @@ export interface CandidateListRefreshOptions {
   readonly batch?: <T>(run: () => Promise<T>) => Promise<T>;
   // 後ろの回が終わったときに呼ぶ（試験用）。
   readonly onEvidenceRecheck?: (report: EvidenceRecheckReport) => void;
+}
+
+// 気づきの保守の時計（ADR 0132・0216）。掃除のゲートの理由のうち時計のもの（clock_*: 巻き戻り・時計の状態ファイルの欠け・
+// 不正・読めない時刻）があれば保留し、無ければ今の時刻をそのまま使う。掃除の進み具合（sweep_*）は見ない（一覧を遅らせない）。
+// 掃除の仕組みが無い組み立て（null。試験）は、時計の状態ファイルが無いときの掃除と同じく今の時刻をそのまま使う。
+// 一覧の前の見直しと、定期の掃除の後の時間による遷移（retention-sweeper.ts の followUp）が同じものを使う。
+export function candidateRefreshClock(
+  retention: () => {
+    gate(): { readonly reasons: readonly string[] };
+  } | null,
+  now: () => Date,
+): () => Promise<CandidateRefreshClock> {
+  return async () => {
+    const at = now().toISOString();
+    const sweeper = retention();
+    if (sweeper === null) return { ok: true, now: at };
+    const held = sweeper
+      .gate()
+      .reasons.filter((reason) => reason.startsWith('clock_'))
+      .sort();
+    return held.length > 0
+      ? { ok: false, reason: held.join('+') }
+      : { ok: true, now: at };
+  };
 }
 
 export const CANDIDATE_EVIDENCE_INTERVAL_MS = 15 * 60_000;

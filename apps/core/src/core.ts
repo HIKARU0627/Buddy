@@ -57,7 +57,11 @@ import { createForgetRoutes } from './api-forget.js';
 import { createMemoryRoutes } from './api-memory.js';
 import { createPrivateConfirmationRoutes } from './api-private-confirmations.js';
 import { createHouseholdRoutes } from './api-household.js';
-import { createCandidateListRefresh } from './candidate-list-refresh.js';
+import {
+  candidateRefreshClock,
+  createCandidateListRefresh,
+} from './candidate-list-refresh.js';
+import type { CandidateListRefresh } from './candidate-list-refresh.js';
 import { createCandidateSnoozeWake } from './candidate-snooze-wake.js';
 import type {
   CandidateSnoozeWake,
@@ -918,6 +922,9 @@ export async function startCore(
   // スヌーズの期限の時刻に回す保守（ADR 0207）。HTTPS の受付を作るときに作り、停止では DB を閉じる前に止める。
   let snoozeWake: CandidateSnoozeWake | null = null;
   let offSnoozeWrite: (() => void) | null = null;
+  // 一覧の前の見直し（HTTPS の受付が作る。ADR 0132）。定期の掃除の後の気づきの時間による遷移（ADR 0216）は、これがあれば
+  // 同じものを使い（一覧・スヌーズの期限の保守と相乗りし、重ねない）、無ければ根拠の再確認を持たない Core の見直しを使う。
+  let httpsCandidateRefresh: CandidateListRefresh | null = null;
   // 安全停止の知らせ（U315、ADR 0198）。DB を開いた直後に今の版を読み、操作の命令・停止の解除が終わるたびに読み直して、
   // 変わっていれば開いている購読へ知らせる。停止では受け手を外し、読み取りの終わりを待つ。
   let safetyNotices: SafetyNotices | null = null;
@@ -1091,6 +1098,16 @@ export async function startCore(
     // データディレクトリのファイルに置く（初めての起動＝DB を新しく作ったときだけファイルを作る）。
     // 時計の状態ファイルは掃除の job と保存境界の保持者が同じ口（読んで書き換える処理を 1 つずつ行う）で使う（ADR 0059）。
     const clockFile = createClockStateFile(dataDir);
+    // 定期の掃除の後の気づきの時間による遷移（期限切れ・スヌーズの終わり）と保持の掃除（ADR 0216）。根拠の再確認
+    // （提供元を読む）は持たない（U681: 提供元を読むのは一覧を開いたときだけ）。時計は一覧の前の見直しと同じく、掃除の
+    // ゲートの時計の理由（clock_*）で確かめる。HTTPS の受付があれば、その見直しを使う。
+    const periodicCandidates = createCandidateListRefresh({
+      client: opened.store,
+      zone: () => deviceTimeZone(),
+      clock: candidateRefreshClock(() => retention, now),
+      batch: <T>(run: () => Promise<T>) => alerts.batch(run),
+      log,
+    });
     retention = new RetentionSweeper({
       port: createRetentionSweepPort(opened.store),
       epoch: coreInstanceId,
@@ -1103,6 +1120,13 @@ export async function startCore(
       ...(options.retention?.sweepIntervalMs === undefined
         ? {}
         : { sweepIntervalMs: options.retention.sweepIntervalMs }),
+      followUp: async () => {
+        const outcome = await (
+          httpsCandidateRefresh ?? periodicCandidates
+        ).refresh({ evidence: false });
+        if (outcome.kind === 'skipped')
+          log(`candidate_periodic_skipped:${outcome.reason}`);
+      },
     });
     retention.start();
     // 保存境界の保持者（ADR 0059）。前の起動で記録しない区切りが開いていたら、通常の区切りへ戻して知らせる。HTTPS の受付
@@ -1656,6 +1680,7 @@ export async function startCore(
       runner = started.runner;
       voice = started.voice;
       privateHooks = started.privateConversation;
+      httpsCandidateRefresh = started.candidateRefresh;
       // スヌーズの期限の時刻の保守（ADR 0207）。スヌーズの遷移で予定を立て直す。最初の予定は起動の猶予の後（U757）。
       snoozeWake = started.snoozeWake;
       offSnoozeWrite = opened.store.onCandidateWrite(
@@ -1966,6 +1991,7 @@ async function startHttps(
   readonly voice: VoiceControl;
   readonly privateConversation: PrivateConversationHooks;
   readonly snoozeWake: CandidateSnoozeWake;
+  readonly candidateRefresh: CandidateListRefresh;
 }> {
   const store = opened.store;
   let identity;
@@ -2164,17 +2190,7 @@ async function startHttps(
     ...(candidateEvidence == null
       ? {}
       : { checkEvidence: candidateEvidence.checkEvidence }),
-    clock: async () => {
-      const at = now().toISOString();
-      if (retention === null) return { ok: true, now: at } as const;
-      const held = retention
-        .gate()
-        .reasons.filter((reason) => reason.startsWith('clock_'))
-        .sort();
-      return held.length > 0
-        ? ({ ok: false, reason: held.join('+') } as const)
-        : ({ ok: true, now: at } as const);
-    },
+    clock: candidateRefreshClock(() => retention, now),
     log,
   });
   // 自動実行の一覧・安全停止の解除・取り消し（B13-05、ADR 0152・0153）。版の照合は DB の現在値で行う。
@@ -2686,6 +2702,7 @@ async function startHttps(
     streams,
     privateConversation,
     snoozeWake,
+    candidateRefresh,
     info: {
       host: api.host,
       port: api.port,

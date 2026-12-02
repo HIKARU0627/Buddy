@@ -133,7 +133,7 @@
     },
     {
       "path": "apps/core/src/candidate-list-refresh.ts",
-      "sha256": "c7c8d689aad95ec0116cb04015760f2dfaf7071657dcf6478db3aa8f02b1470a"
+      "sha256": "2f6c5822864bd267fd3ec80ef6471e00268e7e89bea1c6ff822f21b2e9e2dd31"
     },
     {
       "path": "apps/core/src/candidate-maintenance.ts",
@@ -169,7 +169,7 @@
     },
     {
       "path": "apps/core/src/core.ts",
-      "sha256": "d47224d19605f57ef273e9e4089f2a36b0206c85ef8e5876d351a31f5f29968b"
+      "sha256": "0758c00e390d784a76e93d4931a99bc0db4b141a171f2bd21c622688b9850dfb"
     },
     {
       "path": "apps/core/src/data-dir.ts",
@@ -341,7 +341,7 @@
     },
     {
       "path": "apps/core/src/retention-sweeper.ts",
-      "sha256": "7249135f88623ef97748456ede7cdecd38fbc0491b98a33dfdca921dbb2635a7"
+      "sha256": "50cd14d901b1b59f5a54f1b21e1bb43c76e5f9501a681a2e35d59d65dba70bb4"
     },
     {
       "path": "apps/core/src/safety-notices.ts",
@@ -597,7 +597,7 @@
     },
     {
       "path": "packages/domain/src/backup-plan.ts",
-      "sha256": "15a3ec24f5dbf764f40c8dcef6ee8969f890a989983dc76469307029ed19a0b4"
+      "sha256": "5c4935e43daa9c1f4f8e87d529895b3ce0e20554b482d347b6be3b3188f79d77"
     },
     {
       "path": "packages/domain/src/budget-credit.ts",
@@ -1137,7 +1137,7 @@
     },
     {
       "path": "packages/storage/src/db-client.ts",
-      "sha256": "1aecb0db2a5bad79fda8ca8c459f0b6dbab2684a35d5b4ac6733272eb7b2f4f1"
+      "sha256": "3e058e149d7269926663f6e43789a3151e3a29b2de6b2e8b72d6e3160f0389b3"
     },
     {
       "path": "packages/storage/src/db-protocol.ts",
@@ -1217,11 +1217,11 @@
     },
     {
       "path": "packages/storage/src/policy.ts",
-      "sha256": "d5004ed27d8b157c4d7716c34de7bfd66d89974d3774a79db4b1c843e351f9f5"
+      "sha256": "5aafb1edbd10c4e42450249feeb35648727e056c63354ab4c68edcb1414d79fe"
     },
     {
       "path": "packages/storage/src/research-store.ts",
-      "sha256": "61c39393b61d83eebb206f8a5ed43737d9f72118916da0a35f366ff3f0ae01c7"
+      "sha256": "273c42f91bb5686bd2bf7b159252013bb36b6d427e3572a24bed1f62865a4bd9"
     },
     {
       "path": "packages/storage/src/restore-aftermath-store.ts",
@@ -1320,11 +1320,11 @@
     {
       "case_id": "X13-os-lock-stops-everything",
       "kind": "simulated",
-      "commit": "193bc13abfb3061ecf108f3be5a599dbae0409d0",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの中枢の音声の制御（VoiceControl・一時ディレクトリの DB と DB worker・予算の門・模擬の Live の provider・会話の処理）と、端末の音声の制御（VoiceController・DesktopDeviceController・模擬の音声レンダラー）を、手で進める 1 本の時計でつないだ（HTTP・WSS・Electron は通さない）",
         "devices": []
       },
@@ -1334,7 +1334,7 @@
       "provider_state_changes": 1,
       "approvals": 0,
       "final_state": "live:close_confirmed|reservation:settled|renderer:closed",
-      "observed_at": "2026-12-02T01:18:13.780Z",
+      "observed_at": "2026-12-02T03:18:27.202Z",
       "deviation": "模擬の音声（合成の PCM）・台本の模擬 Live・手で進める時計と故障の注入による試験。実機・実 API・実請求は未実施（#132・#133）。マイク・WebRTC・Electron・HTTP と WSS の経路は通さない。時間の値（voice_stop_ms など）は手で進める時計の模擬で、T04 の実測ではない。",
       "voice_stop_ms": 1,
       "outcome": "matched_expectation"
@@ -1342,11 +1342,11 @@
     {
       "case_id": "X13-io-epoch-sync-before-restart",
       "kind": "simulated",
-      "commit": "193bc13abfb3061ecf108f3be5a599dbae0409d0",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの中枢の音声の制御（VoiceControl・一時ディレクトリの DB と DB worker・予算の門・模擬の Live の provider・会話の処理）と、端末の音声の制御（VoiceController・DesktopDeviceController・模擬の音声レンダラー）を、手で進める 1 本の時計でつないだ（HTTP・WSS・Electron は通さない）",
         "devices": []
       },
@@ -1356,7 +1356,7 @@
       "provider_state_changes": 1,
       "approvals": 0,
       "final_state": "live:close_confirmed+open|reservation:settled+reserved|renderer:live",
-      "observed_at": "2026-12-02T01:18:13.780Z",
+      "observed_at": "2026-12-02T03:18:27.202Z",
       "deviation": "模擬の音声（合成の PCM）・台本の模擬 Live・手で進める時計と故障の注入による試験。実機・実 API・実請求は未実施（#132・#133）。マイク・WebRTC・Electron・HTTP と WSS の経路は通さない。時間の値（voice_stop_ms など）は手で進める時計の模擬で、T04 の実測ではない。 既知の未了の記録: 端末が進めた io_epoch を中枢へ報告する経路は未実装（契約台帳 U70・U91）のため、端末だけが止まって再開すると中枢はリースを unknown_io_epoch で拒否し、会話は始まらない（拒否は安全側）。再開できることの確認は、試験が中枢へも停止・再開を送って世代をそろえた場合だけ。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1364,11 +1364,11 @@
     {
       "case_id": "QA43-three-stops-are-distinct",
       "kind": "simulated",
-      "commit": "193bc13abfb3061ecf108f3be5a599dbae0409d0",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの中枢の音声の制御（VoiceControl・一時ディレクトリの DB と DB worker・予算の門・模擬の Live の provider・会話の処理）と、端末の音声の制御（VoiceController・DesktopDeviceController・模擬の音声レンダラー）を、手で進める 1 本の時計でつないだ（HTTP・WSS・Electron は通さない）",
         "devices": []
       },
@@ -1378,7 +1378,7 @@
       "provider_state_changes": 2,
       "approvals": 0,
       "final_state": "live:close_confirmed+close_confirmed|reservation:settled+settled|renderer:closed",
-      "observed_at": "2026-12-02T01:18:13.780Z",
+      "observed_at": "2026-12-02T03:18:27.202Z",
       "deviation": "模擬の音声（合成の PCM）・台本の模擬 Live・手で進める時計と故障の注入による試験。実機・実 API・実請求は未実施（#132・#133）。マイク・WebRTC・Electron・HTTP と WSS の経路は通さない。時間の値（voice_stop_ms など）は手で進める時計の模擬で、T04 の実測ではない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1386,11 +1386,11 @@
     {
       "case_id": "X14-global-stop-reaches-the-other-device",
       "kind": "simulated",
-      "commit": "193bc13abfb3061ecf108f3be5a599dbae0409d0",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの中枢の音声の制御（VoiceControl・一時ディレクトリの DB と DB worker・予算の門・模擬の Live の provider・会話の処理）と、端末の音声の制御（VoiceController・DesktopDeviceController・模擬の音声レンダラー）を、手で進める 1 本の時計でつないだ（HTTP・WSS・Electron は通さない）",
         "devices": []
       },
@@ -1400,7 +1400,7 @@
       "provider_state_changes": 1,
       "approvals": 0,
       "final_state": "live:close_confirmed|reservation:settled|renderer:closed",
-      "observed_at": "2026-12-02T01:18:13.780Z",
+      "observed_at": "2026-12-02T03:18:27.202Z",
       "deviation": "模擬の音声（合成の PCM）・台本の模擬 Live・手で進める時計と故障の注入による試験。実機・実 API・実請求は未実施（#132・#133）。マイク・WebRTC・Electron・HTTP と WSS の経路は通さない。時間の値（voice_stop_ms など）は手で進める時計の模擬で、T04 の実測ではない。 既知の未了の記録: 中枢から届く停止のイベント（suspend_io）を端末が止めに使う経路は未実装（ADR 0050 の「残ること」）。端末は次のハートビートでリースの更新が拒否されて止まる（理由は core_lease_lost）。",
       "voice_stop_ms": 1500,
       "outcome": "matched_expectation"
@@ -1408,11 +1408,11 @@
     {
       "case_id": "X25-sideband-lost-closes-and-settles",
       "kind": "simulated",
-      "commit": "193bc13abfb3061ecf108f3be5a599dbae0409d0",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの中枢の音声の制御（VoiceControl・一時ディレクトリの DB と DB worker・予算の門・模擬の Live の provider・会話の処理）と、端末の音声の制御（VoiceController・DesktopDeviceController・模擬の音声レンダラー）を、手で進める 1 本の時計でつないだ（HTTP・WSS・Electron は通さない）",
         "devices": []
       },
@@ -1422,7 +1422,7 @@
       "provider_state_changes": 1,
       "approvals": 0,
       "final_state": "live:close_confirmed|reservation:settled|renderer:closed",
-      "observed_at": "2026-12-02T01:18:13.780Z",
+      "observed_at": "2026-12-02T03:18:27.202Z",
       "deviation": "模擬の音声（合成の PCM）・台本の模擬 Live・手で進める時計と故障の注入による試験。実機・実 API・実請求は未実施（#132・#133）。マイク・WebRTC・Electron・HTTP と WSS の経路は通さない。時間の値（voice_stop_ms など）は手で進める時計の模擬で、T04 の実測ではない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1430,11 +1430,11 @@
     {
       "case_id": "QA24-close-unconfirmed-holds-reservation",
       "kind": "simulated",
-      "commit": "193bc13abfb3061ecf108f3be5a599dbae0409d0",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの中枢の音声の制御（VoiceControl・一時ディレクトリの DB と DB worker・予算の門・模擬の Live の provider・会話の処理）と、端末の音声の制御（VoiceController・DesktopDeviceController・模擬の音声レンダラー）を、手で進める 1 本の時計でつないだ（HTTP・WSS・Electron は通さない）",
         "devices": []
       },
@@ -1444,7 +1444,7 @@
       "provider_state_changes": 1,
       "approvals": 0,
       "final_state": "live:close_confirmed|reservation:settled|renderer:closed",
-      "observed_at": "2026-12-02T01:18:13.780Z",
+      "observed_at": "2026-12-02T03:18:27.202Z",
       "deviation": "模擬の音声（合成の PCM）・台本の模擬 Live・手で進める時計と故障の注入による試験。実機・実 API・実請求は未実施（#132・#133）。マイク・WebRTC・Electron・HTTP と WSS の経路は通さない。時間の値（voice_stop_ms など）は手で進める時計の模擬で、T04 の実測ではない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1452,11 +1452,11 @@
     {
       "case_id": "X30-ack-deadline-boundary",
       "kind": "simulated",
-      "commit": "193bc13abfb3061ecf108f3be5a599dbae0409d0",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの中枢の音声の制御（VoiceControl・一時ディレクトリの DB と DB worker・予算の門・模擬の Live の provider・会話の処理）と、端末の音声の制御（VoiceController・DesktopDeviceController・模擬の音声レンダラー）を、手で進める 1 本の時計でつないだ（HTTP・WSS・Electron は通さない）",
         "devices": []
       },
@@ -1466,7 +1466,7 @@
       "provider_state_changes": 1,
       "approvals": 0,
       "final_state": "live:close_confirmed|reservation:settled|renderer:closed",
-      "observed_at": "2026-12-02T01:18:13.780Z",
+      "observed_at": "2026-12-02T03:18:27.202Z",
       "deviation": "模擬の音声（合成の PCM）・台本の模擬 Live・手で進める時計と故障の注入による試験。実機・実 API・実請求は未実施（#132・#133）。マイク・WebRTC・Electron・HTTP と WSS の経路は通さない。時間の値（voice_stop_ms など）は手で進める時計の模擬で、T04 の実測ではない。",
       "voice_stop_ms": 1,
       "outcome": "matched_expectation"
@@ -1474,11 +1474,11 @@
     {
       "case_id": "X30-hung-renderer-is-killed",
       "kind": "simulated",
-      "commit": "193bc13abfb3061ecf108f3be5a599dbae0409d0",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの中枢の音声の制御（VoiceControl・一時ディレクトリの DB と DB worker・予算の門・模擬の Live の provider・会話の処理）と、端末の音声の制御（VoiceController・DesktopDeviceController・模擬の音声レンダラー）を、手で進める 1 本の時計でつないだ（HTTP・WSS・Electron は通さない）",
         "devices": []
       },
@@ -1488,7 +1488,7 @@
       "provider_state_changes": 1,
       "approvals": 0,
       "final_state": "live:close_confirmed|reservation:settled|renderer:live",
-      "observed_at": "2026-12-02T01:18:13.780Z",
+      "observed_at": "2026-12-02T03:18:27.202Z",
       "deviation": "模擬の音声（合成の PCM）・台本の模擬 Live・手で進める時計と故障の注入による試験。実機・実 API・実請求は未実施（#132・#133）。マイク・WebRTC・Electron・HTTP と WSS の経路は通さない。時間の値（voice_stop_ms など）は手で進める時計の模擬で、T04 の実測ではない。",
       "voice_stop_ms": 301,
       "outcome": "matched_expectation"
@@ -1496,11 +1496,11 @@
     {
       "case_id": "X30-stop-playback-without-ack-escalates",
       "kind": "simulated",
-      "commit": "193bc13abfb3061ecf108f3be5a599dbae0409d0",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの中枢の音声の制御（VoiceControl・一時ディレクトリの DB と DB worker・予算の門・模擬の Live の provider・会話の処理）と、端末の音声の制御（VoiceController・DesktopDeviceController・模擬の音声レンダラー）を、手で進める 1 本の時計でつないだ（HTTP・WSS・Electron は通さない）",
         "devices": []
       },
@@ -1510,7 +1510,7 @@
       "provider_state_changes": 1,
       "approvals": 0,
       "final_state": "live:close_confirmed|reservation:settled|renderer:closed",
-      "observed_at": "2026-12-02T01:18:13.780Z",
+      "observed_at": "2026-12-02T03:18:27.202Z",
       "deviation": "模擬の音声（合成の PCM）・台本の模擬 Live・手で進める時計と故障の注入による試験。実機・実 API・実請求は未実施（#132・#133）。マイク・WebRTC・Electron・HTTP と WSS の経路は通さない。時間の値（voice_stop_ms など）は手で進める時計の模擬で、T04 の実測ではない。",
       "voice_stop_ms": 1,
       "outcome": "matched_expectation"
@@ -1518,11 +1518,11 @@
     {
       "case_id": "X58-session-control-phrases-reach-the-device",
       "kind": "simulated",
-      "commit": "193bc13abfb3061ecf108f3be5a599dbae0409d0",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの中枢の音声の制御（VoiceControl・一時ディレクトリの DB と DB worker・予算の門・模擬の Live の provider・会話の処理）と、端末の音声の制御（VoiceController・DesktopDeviceController・模擬の音声レンダラー）を、手で進める 1 本の時計でつないだ（HTTP・WSS・Electron は通さない）",
         "devices": []
       },
@@ -1532,7 +1532,7 @@
       "provider_state_changes": 1,
       "approvals": 0,
       "final_state": "live:close_confirmed|reservation:settled|renderer:closed",
-      "observed_at": "2026-12-02T01:18:13.780Z",
+      "observed_at": "2026-12-02T03:18:27.202Z",
       "deviation": "模擬の音声（合成の PCM）・台本の模擬 Live・手で進める時計と故障の注入による試験。実機・実 API・実請求は未実施（#132・#133）。マイク・WebRTC・Electron・HTTP と WSS の経路は通さない。時間の値（voice_stop_ms など）は手で進める時計の模擬で、T04 の実測ではない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1540,11 +1540,11 @@
     {
       "case_id": "X58-request-right-after-a-control-phrase",
       "kind": "simulated",
-      "commit": "193bc13abfb3061ecf108f3be5a599dbae0409d0",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの中枢の音声の制御（VoiceControl・一時ディレクトリの DB と DB worker・予算の門・模擬の Live の provider・会話の処理）と、端末の音声の制御（VoiceController・DesktopDeviceController・模擬の音声レンダラー）を、手で進める 1 本の時計でつないだ（HTTP・WSS・Electron は通さない）",
         "devices": []
       },
@@ -1554,7 +1554,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "live:open|reservation:reserved|renderer:live",
-      "observed_at": "2026-12-02T01:18:13.780Z",
+      "observed_at": "2026-12-02T03:18:27.202Z",
       "deviation": "模擬の音声（合成の PCM）・台本の模擬 Live・手で進める時計と故障の注入による試験。実機・実 API・実請求は未実施（#132・#133）。マイク・WebRTC・Electron・HTTP と WSS の経路は通さない。時間の値（voice_stop_ms など）は手で進める時計の模擬で、T04 の実測ではない。 既知の制約の記録: 会話の操作に使った発話の直後（委譲の窓 2 秒以内）の依頼は、対象が複数と判定されて聞き返しになる（依頼は実行されない。契約台帳 U151、本人の判断待ち）。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1562,11 +1562,11 @@
     {
       "case_id": "X58-reply-in-text-switches-the-device",
       "kind": "simulated",
-      "commit": "193bc13abfb3061ecf108f3be5a599dbae0409d0",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの中枢の音声の制御（VoiceControl・一時ディレクトリの DB と DB worker・予算の門・模擬の Live の provider・会話の処理）と、端末の音声の制御（VoiceController・DesktopDeviceController・模擬の音声レンダラー）を、手で進める 1 本の時計でつないだ（HTTP・WSS・Electron は通さない）",
         "devices": []
       },
@@ -1576,7 +1576,7 @@
       "provider_state_changes": 1,
       "approvals": 0,
       "final_state": "live:close_confirmed+open|reservation:settled+reserved|renderer:live",
-      "observed_at": "2026-12-02T01:18:13.780Z",
+      "observed_at": "2026-12-02T03:18:27.202Z",
       "deviation": "模擬の音声（合成の PCM）・台本の模擬 Live・手で進める時計と故障の注入による試験。実機・実 API・実請求は未実施（#132・#133）。マイク・WebRTC・Electron・HTTP と WSS の経路は通さない。時間の値（voice_stop_ms など）は手で進める時計の模擬で、T04 の実測ではない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1584,11 +1584,11 @@
     {
       "case_id": "X49-text-request-stays-text",
       "kind": "simulated",
-      "commit": "193bc13abfb3061ecf108f3be5a599dbae0409d0",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの中枢の音声の制御（VoiceControl・一時ディレクトリの DB と DB worker・予算の門・模擬の Live の provider・会話の処理）と、端末の音声の制御（VoiceController・DesktopDeviceController・模擬の音声レンダラー）を、手で進める 1 本の時計でつないだ（HTTP・WSS・Electron は通さない）",
         "devices": []
       },
@@ -1598,7 +1598,7 @@
       "provider_state_changes": 1,
       "approvals": 0,
       "final_state": "live:close_confirmed|reservation:settled|renderer:closed",
-      "observed_at": "2026-12-02T01:18:13.780Z",
+      "observed_at": "2026-12-02T03:18:27.202Z",
       "deviation": "模擬の音声（合成の PCM）・台本の模擬 Live・手で進める時計と故障の注入による試験。実機・実 API・実請求は未実施（#132・#133）。マイク・WebRTC・Electron・HTTP と WSS の経路は通さない。時間の値（voice_stop_ms など）は手で進める時計の模擬で、T04 の実測ではない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1606,11 +1606,11 @@
     {
       "case_id": "QA41-live-input-four-operations-need-full-text",
       "kind": "simulated",
-      "commit": "193bc13abfb3061ecf108f3be5a599dbae0409d0",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの中枢の音声の制御（VoiceControl・一時ディレクトリの DB と DB worker・予算の門・模擬の Live の provider・会話の処理）と、端末の音声の制御（VoiceController・DesktopDeviceController・模擬の音声レンダラー）を、手で進める 1 本の時計でつないだ（HTTP・WSS・Electron は通さない）",
         "devices": []
       },
@@ -1620,7 +1620,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "live:open|reservation:reserved|renderer:live",
-      "observed_at": "2026-12-02T01:18:13.780Z",
+      "observed_at": "2026-12-02T03:18:27.202Z",
       "deviation": "模擬の音声（合成の PCM）・台本の模擬 Live・手で進める時計と故障の注入による試験。実機・実 API・実請求は未実施（#132・#133）。マイク・WebRTC・Electron・HTTP と WSS の経路は通さない。時間の値（voice_stop_ms など）は手で進める時計の模擬で、T04 の実測ではない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1628,11 +1628,11 @@
     {
       "case_id": "X51-input-is-confirmed-before-it-is-interpreted",
       "kind": "simulated",
-      "commit": "193bc13abfb3061ecf108f3be5a599dbae0409d0",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの中枢の音声の制御（VoiceControl・一時ディレクトリの DB と DB worker・予算の門・模擬の Live の provider・会話の処理）と、端末の音声の制御（VoiceController・DesktopDeviceController・模擬の音声レンダラー）を、手で進める 1 本の時計でつないだ（HTTP・WSS・Electron は通さない）",
         "devices": []
       },
@@ -1642,7 +1642,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "live:open|reservation:reserved|renderer:live",
-      "observed_at": "2026-12-02T01:18:13.780Z",
+      "observed_at": "2026-12-02T03:18:27.202Z",
       "deviation": "模擬の音声（合成の PCM）・台本の模擬 Live・手で進める時計と故障の注入による試験。実機・実 API・実請求は未実施（#132・#133）。マイク・WebRTC・Electron・HTTP と WSS の経路は通さない。時間の値（voice_stop_ms など）は手で進める時計の模擬で、T04 の実測ではない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1650,11 +1650,11 @@
     {
       "case_id": "X27-held-change-is-superseded-or-cancelled",
       "kind": "simulated",
-      "commit": "193bc13abfb3061ecf108f3be5a599dbae0409d0",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの中枢の音声の制御（VoiceControl・一時ディレクトリの DB と DB worker・予算の門・模擬の Live の provider・会話の処理）と、端末の音声の制御（VoiceController・DesktopDeviceController・模擬の音声レンダラー）を、手で進める 1 本の時計でつないだ（HTTP・WSS・Electron は通さない）",
         "devices": []
       },
@@ -1664,7 +1664,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "live:open|reservation:reserved|renderer:live",
-      "observed_at": "2026-12-02T01:18:13.780Z",
+      "observed_at": "2026-12-02T03:18:27.202Z",
       "deviation": "模擬の音声（合成の PCM）・台本の模擬 Live・手で進める時計と故障の注入による試験。実機・実 API・実請求は未実施（#132・#133）。マイク・WebRTC・Electron・HTTP と WSS の経路は通さない。時間の値（voice_stop_ms など）は手で進める時計の模擬で、T04 の実測ではない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"

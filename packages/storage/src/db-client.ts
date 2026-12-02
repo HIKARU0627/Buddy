@@ -113,6 +113,7 @@ import type {
   ResearchJobRecord,
   ResearchOp,
   ResearchOpResult,
+  ResearchPurgeValue,
   ResearchRecoverValue,
   ResearchRunnableEntry,
 } from './research-store.js';
@@ -1227,6 +1228,9 @@ export class DbWorkerClient {
   research(
     op: Extract<ResearchOp, { kind: 'research.recover' }>,
   ): Promise<ResearchOpOutcome<ResearchRecoverValue>>;
+  research(
+    op: Extract<ResearchOp, { kind: 'research.purge_expired' }>,
+  ): Promise<ResearchOpOutcome<ResearchPurgeValue>>;
   research(op: ResearchOp): Promise<ResearchOpResult> {
     return new Promise<ResearchOpResult>((resolve) => {
       if (this.#state !== 'running') {

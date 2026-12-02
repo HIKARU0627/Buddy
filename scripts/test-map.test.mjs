@@ -14,6 +14,7 @@ import {
 import { b05SourceFiles, b05SourceSha256 } from './b05-evidence-sources.mjs';
 import { b06SourceFiles, b06SourceSha256 } from './b06-evidence-sources.mjs';
 import { b07SourceFiles, b07SourceSha256 } from './b07-evidence-sources.mjs';
+import { b12SourceFiles, b12SourceSha256 } from './b12-evidence-sources.mjs';
 
 // 試験 ID の対応表・B04 へ渡す故障点・証拠の形式を検査する（B00-10 #29、ADR 0011）。
 const read = async (path) =>
@@ -509,13 +510,22 @@ test('B07 のケース・seed・観測値・対応表の範囲が証拠と一致
       id === 'QA20' || id === 'QA42' ? 'simulated_partial' : 'simulated',
       id,
     );
+    // B07 の証拠の参照は B07 のケースだけ。X18 だけは B12-06 の証拠（B12 の範囲。下の B12 の検査が見る）も持つ。
+    const b07Refs = entry.product_evidence.filter((ref) =>
+      ref.startsWith('tests/integration/evidence-b07-simulated.json#'),
+    );
     assert.deepEqual(
-      entry.product_evidence.map((ref) => ref.split('#')[1]),
+      b07Refs.map((ref) => ref.split('#')[1]),
       cases,
       id,
     );
     for (const ref of entry.product_evidence)
-      assert(ref.startsWith('tests/integration/evidence-b07-simulated.json#'));
+      assert(
+        b07Refs.includes(ref) ||
+          (id === 'X18' &&
+            ref.startsWith('tests/integration/evidence-b12-simulated.json#')),
+        ref,
+      );
     assert.match(entry.product_scope, /実請求.*未実施/u, id);
     assert.match(entry.product_scope, /B15/u, id);
   }
@@ -996,5 +1006,181 @@ test('B06 の証拠の対象外のファイルが変わっても hash は同じ�
       [path]: `${readOverridden({})(path)}\n// 合成の変更\n`,
     });
     assert.notDeepEqual(b06SourceSha256(inside), base, path);
+  }
+});
+
+// B12 の証拠（B12-06）。手書きの期待値・全ケース・seed・順序・対応表の範囲・証拠の対象を、B04〜B07 と同じ規則で検査する。
+// 本物の Core に模擬の検索・公開ページ・要約のモデルをつないだ統合だけで、実 API・実サイト・実請求・実機の合格を意味しない。
+test('B12 のケース・seed・観測値・順序・対応表の範囲が証拠と一致する', async () => {
+  const spec = await read('tests/integration/b12-expectations.json');
+  const evidence = await read('tests/integration/evidence-b12-simulated.json');
+  const ids = spec.cases.map((c) => c.id);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.equal(evidence.runs.length, ids.length * spec.seeds.length);
+  const orders = new Set();
+  for (const seed of spec.seeds) {
+    const runs = evidence.runs.filter((r) => r.seed === String(seed));
+    assert.deepEqual(runs.map((r) => r.case_id).sort(), [...ids].sort());
+    assert.deepEqual(
+      runs.map((r) => r.case_id),
+      runs[0].order,
+    );
+    orders.add(runs[0].order.join(','));
+    for (const run of runs) {
+      const entry = spec.cases.find((c) => c.id === run.case_id);
+      // 観測した値は、手書きの期待値と完全に一致する。
+      assert.deepEqual(run.observed.checked, entry.expected, run.case_id);
+      assert.deepEqual(run.faults, entry.faults);
+      // 目印はログに出ず、保存されたのは保存してよい値（検索語・抜粋に入る本文の先頭）だけ。URL・検索結果・本文の末尾・
+      // 鍵は保存されず、URL・検索結果・鍵は要約の要求の本文にも入らない。
+      const residue = run.observed.checked.residue;
+      assert.deepEqual(residue.logs, [], run.case_id);
+      for (const label of residue.stored)
+        assert(
+          ['body_head', 'query'].includes(label),
+          `${run.case_id}: ${label}`,
+        );
+      for (const label of residue.model_request)
+        assert(
+          ![
+            'url_host',
+            'url_path',
+            'search_title',
+            'search_snippet',
+            'search_key',
+            'model_key',
+          ].includes(label),
+          `${run.case_id}: ${label}`,
+        );
+    }
+  }
+  assert(orders.size > 1);
+  assert.equal(evidence.records.length, ids.length);
+  assertCurrentEvidenceDbVersion(
+    evidence,
+    b12SourceSha256(),
+    spec.db_version,
+    'B12',
+  );
+  for (const entry of spec.cases) {
+    const record = evidence.records.find((r) => r.case_id === entry.id);
+    assert(record, entry.id);
+    assert.equal(record.kind, 'simulated');
+    assert.equal(record.outcome, 'matched_expectation');
+    assert.equal(record.seed, spec.seeds.join(','));
+    assert.equal(record.provider_state_changes, 0);
+    assert.match(record.deviation, /実 API・実サイト・実請求・実機は未実施/u);
+  }
+  // 対応表: B12 の担当の試験 ID は X18 だけ（設計 09 の他の ID は原本が手元に無いので足さない）。予算・試行の上限・取得の
+  // 失敗・宛先の検査に当たるケースだけを X18 の証拠にする（U910）。
+  const x18 = map.tests.find((e) => e.id === 'X18');
+  assert.equal(x18.product_test, 'simulated');
+  assert.deepEqual(
+    x18.product_evidence
+      .filter((ref) =>
+        ref.startsWith('tests/integration/evidence-b12-simulated.json#'),
+      )
+      .map((ref) => ref.split('#')[1]),
+    [
+      'B12-cited-summary',
+      'B12-zero-hits',
+      'B12-mixed-fetch-outcomes',
+      'B12-private-redirect-refused',
+      'B12-search-rate-limited',
+      'B12-search-budget-denied',
+      'B12-summary-budget-denied',
+      'B12-summary-result-unknown-not-resent',
+      'B12-same-request-lock',
+      'B12-crash-during-search',
+      'B12-crash-during-summary',
+      'B12-crash-before-first-page',
+      'B12-crash-after-first-page',
+    ],
+  );
+  assert.match(x18.product_scope, /B12-06/u);
+  assert.match(x18.product_scope, /実 API・実サイト・実請求.*未実施/u);
+  for (const entry of map.tests)
+    if (entry.id !== 'X18')
+      assert(
+        !(entry.product_evidence ?? []).some((ref) =>
+          ref.includes('evidence-b12-'),
+        ),
+        entry.id,
+      );
+  // 期待値は合成の値だけ（URL・実在の通貨を入れない）。
+  const text = JSON.stringify(spec);
+  assert(!/https?:\/\//u.test(text));
+  assert(!/"(JPY|USD|EUR)"/u.test(text));
+});
+
+test('B12 の証拠の対象は実行器が読み込むファイルだけで、B04〜B07 の実行器・画面・別の試験を含めない', () => {
+  const files = b12SourceFiles();
+  for (const path of [
+    'tests/integration/b12.test.mjs',
+    'tests/integration/b12-cases.mjs',
+    'tests/integration/b12-support.mjs',
+    'tests/integration/b12-child.mjs',
+    'tests/integration/b12-expectations.json',
+    'tests/integration/evidence-run.mjs',
+    'scripts/b12-evidence-sources.mjs',
+    'scripts/evidence-sources.mjs',
+    'apps/core/src/core.ts',
+    'apps/core/src/api-turns.ts',
+    'apps/core/src/research-executor.ts',
+    'apps/core/src/research-ports.ts',
+    'apps/core/src/research-summary.ts',
+    'apps/core/src/web-search.ts',
+    'apps/core/src/web-page-fetch.ts',
+    'apps/core/src/web-page-text.ts',
+    'apps/core/src/model-https.ts',
+    'apps/core/src/budget-gate.ts',
+    'packages/domain/src/web-research-limits.ts',
+    'packages/domain/src/web-query-screening.ts',
+    'packages/storage/src/research-store.ts',
+    'packages/storage/src/db-worker.ts',
+    'packages/storage/migrations/0014_research.sql',
+  ])
+    assert(files.includes(path), path);
+  for (const path of [
+    'apps/desktop/src/renderer/screens/work/WorkPanel.tsx',
+    'apps/core/src/research-executor.test.ts',
+    'apps/core/src/research-summary-core.test.ts',
+    'apps/core/src/budget-test-support.ts',
+    'tests/integration/b04-cases.mjs',
+    'tests/integration/b06-support.mjs',
+    'tests/integration/b07-cases.mjs',
+    'scripts/b07-evidence-sources.mjs',
+    'tests/integration/evidence-b12-simulated.json',
+    'docs/b12/README.md',
+  ])
+    assert(!files.includes(path), path);
+  assert(files.every((path) => !path.startsWith('apps/desktop/src/renderer/')));
+  // B04〜B07 の対象に B12 の実行器は入らない（B12 の変更で他の工程の証拠を作り直さない）。
+  for (const other of [
+    b04SourceFiles,
+    b05SourceFiles,
+    b06SourceFiles,
+    b07SourceFiles,
+  ])
+    assert(!other().some((path) => /\/b12[-.]/u.test(path)));
+});
+
+test('B12 の証拠の対象外のファイルが変わっても hash は同じで、対象のファイルが変われば hash が変わる', () => {
+  const base = b12SourceSha256();
+  const outside = readOverridden({
+    'apps/desktop/src/renderer/screens/work/WorkPanel.tsx': '// 合成の変更\n',
+    'apps/core/src/research-executor.test.ts': '// 合成の変更\n',
+  });
+  assert.deepEqual(b12SourceSha256(outside), base);
+  for (const path of [
+    'apps/core/src/research-executor.ts',
+    'apps/core/src/web-page-fetch.ts',
+    'packages/storage/src/research-store.ts',
+    'tests/integration/b12-expectations.json',
+  ]) {
+    const inside = readOverridden({
+      [path]: `${readOverridden({})(path)}\n// 合成の変更\n`,
+    });
+    assert.notDeepEqual(b12SourceSha256(inside), base, path);
   }
 });

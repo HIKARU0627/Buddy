@@ -95,15 +95,17 @@ test('B04 と B07 の統合試験は同じ shard に入らず、全体の総数 
   const b04 = where('tests/integration/b04.test.mjs');
   assert.ok(b07 >= 0 && b04 >= 0);
   assert.notEqual(b07, b04);
-  // 模擬証拠を作る shard は workflow の条件（verify-os.yml）と同じ: B06 は 1、B07 は 2、B04 は 3、B05 は 4。
+  // 模擬証拠を作る shard は workflow の条件（verify-os.yml）と同じ: B06 は 1、B07 と B12 は 2、B04 は 3、B05 は 4。
+  // B12 は、証拠を作る統合試験の固定の負荷がいちばん軽い shard 2（B07）に置く（B04・B05 と重ねない）。
   assert.deepEqual(
     [
       where('tests/integration/b06.test.mjs'),
       b07,
       b04,
       where('tests/integration/b05.test.mjs'),
+      where('tests/integration/b12.test.mjs'),
     ],
-    [0, 1, 2, 3],
+    [0, 1, 2, 3, 1],
   );
 });
 
@@ -221,6 +223,7 @@ test('模擬証拠は macOS の既存 shard 1/2/3/4 だけで生成し、追加�
   assert.match(testStep.env.BUDDY_B05_EVIDENCE_PATH, /runner\.os == 'macOS'/u);
   assert.match(testStep.env.BUDDY_B06_EVIDENCE_PATH, /runner\.os == 'macOS'/u);
   assert.match(testStep.env.BUDDY_B07_EVIDENCE_PATH, /runner\.os == 'macOS'/u);
+  assert.match(testStep.env.BUDDY_B12_EVIDENCE_PATH, /runner\.os == 'macOS'/u);
   const steps = job.steps.filter((step) =>
     EVIDENCE_STEP_CONDITIONS.has(step.if),
   );
@@ -231,14 +234,17 @@ test('模擬証拠は macOS の既存 shard 1/2/3/4 だけで生成し、追加�
       'Format B07 evidence',
       'Format B05 evidence',
       'Format B06 evidence',
+      'Format B12 evidence',
       'Check generated B04 evidence',
       'Check generated B07 evidence',
       'Check generated B05 evidence',
       'Check generated B06 evidence',
+      'Check generated B12 evidence',
       'Upload B04 evidence artifact',
       'Upload B07 evidence artifact',
       'Upload B05 evidence artifact',
       'Upload B06 evidence artifact',
+      'Upload B12 evidence artifact',
     ],
   );
   for (const step of steps) {

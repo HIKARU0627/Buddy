@@ -28,6 +28,7 @@ import { createWebSearchTransport } from '../../apps/core/dist/web-search.js';
 import { createWebPageFetcher } from '../../apps/core/dist/web-page-fetch.js';
 import { BUDGET_CONFIG_FILE } from '../../apps/core/dist/budget-config.js';
 import { DB_FILE } from '../../apps/core/dist/paths.js';
+import { seedMigratedCoreDatabase } from '../../apps/core/dist/api-test-support.js';
 
 export const specification = JSON.parse(
   readFileSync(new URL('./b12-expectations.json', import.meta.url), 'utf8'),
@@ -444,6 +445,8 @@ export async function prepareDataDir(limits = {}) {
   const base = await mkdtemp(join(tmpdir(), 'buddy-b12-'));
   const dataDir = join(base, 'data');
   await mkdir(dataDir, { recursive: true, mode: 0o700 });
+  // 移行済みの DB の雛形を写す（ADR 0219。Core の起動の照合・結び付けは新しい DB と同じ）。
+  seedMigratedCoreDatabase(dataDir);
   await writeFile(
     join(dataDir, BUDGET_CONFIG_FILE),
     JSON.stringify(budgetConfig(limits)),

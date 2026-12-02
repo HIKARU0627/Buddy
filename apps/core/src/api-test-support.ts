@@ -13,6 +13,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   rmSync,
 } from 'node:fs';
 import { copyFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
@@ -33,6 +34,8 @@ import type { DeviceRecord } from '@buddy/storage';
 import { createDeviceToken, deviceTokenHash } from './api-auth.js';
 import { createApiContract } from './api-contract.js';
 import type { ApiContract } from './api-contract.js';
+import { DB_FILE } from './paths.js';
+import { RESTORE_INSTALL_JOURNAL } from './restore-install.js';
 
 // 契約の検証器は、全 Schema を Ajv で組み立てて検証関数を作る重い処理（1 回あたり CPU 約 0.6〜1 秒）。
 // 検証器は状態を持たない（検証関数の控えだけ）ので、試験ごとに作らず、プロセスで 1 つを共有する。
@@ -184,6 +187,28 @@ export function copyMigrationsOnlyDatabase(path: string): string {
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
   copyFileSync(migrationsOnlyTemplate, path, constants.COPYFILE_EXCL);
   return path;
+}
+
+// Core を新しいデータディレクトリで起動する試験の準備（ADR 0219）。データディレクトリに DB がまだ無ければ、
+// 全マイグレーションだけを適用した雛形を DB の名前で写し、true を返す。Core の起動の経路は変えない: 起動は写した DB に
+// 対しても、書込み接続の PRAGMA の読み戻し・マイグレーションの照合（適用済みの版と hash）・健全性・鍵の照合値・
+// store_generation の結び付けをすべて行う。雛形には store_generation・鍵の照合値・行が無いので、結び付けは新しい DB と
+// 同じ扱い（世代は新規作成・照合値は保存・時計の状態は初回）になる。新しいファイルへの全マイグレーションの書込みと
+// 同期（1 回で 30 回あまり・約 2.8 MB）だけを省く。
+// 次のときは写さずに false を返し、Core に今までどおり扱わせる:
+// - DB の名前で始まるファイル（DB・-wal・-shm・復元の差し替えで退避した旧 DB）がある（再起動・復元の試験）。
+// - 復元の差し替えの記録がある（DB が無いまま新しい DB を作らないことを確かめる試験）。
+// マイグレーション自体・新しいファイルからの起動を確かめる試験は、これを使わない。
+export function seedMigratedCoreDatabase(dataDir: string): boolean {
+  const names = existsSync(dataDir) ? readdirSync(dataDir) : [];
+  if (
+    names.some(
+      (name) => name.startsWith(DB_FILE) || name === RESTORE_INSTALL_JOURNAL,
+    )
+  )
+    return false;
+  copyMigrationsOnlyDatabase(join(dataDir, DB_FILE));
+  return true;
 }
 
 export async function startTestStore(

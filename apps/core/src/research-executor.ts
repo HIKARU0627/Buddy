@@ -4,7 +4,7 @@
 // 検索 → ページ取得 → 要約 → 完了の気づき、まで実際に進める。状態・遷移・試行・出典の規則の正本は
 // domain（web-research-status / web-research-limits / web-query-screening）で、保存は storage の
 // research 操作が担う。ここは手順と失敗の扱いだけを持つ。
-// - 検索・取得・要約の実アダプターは B12-03（検索）・B12-04（取得）で、ここは差し込み口（port）だけを
+// - 検索・取得・要約の実アダプターは B12-03（検索）・B12-04（取得）・ADR 0214（要約）で、ここは差し込み口（port）だけを
 //   持つ。口が渡されなければ実行器そのものを作らない（受け付けだけが先に進むことはない。ADR 0135）。
 //   予算の予約は B12-03 の担当（ADR 0128）で、ここは口が返した拒否（budget_denied・query_rejected）を
 //   試行の記録に残して domain の最終状態（保留）に委ねる。
@@ -46,7 +46,7 @@ import type {
   BackgroundJobAcceptor,
 } from './turn-ports.js';
 
-// --- 検索・取得・要約の差し込み口（実アダプターは B12-03・B12-04） ---
+// --- 検索・取得・要約の差し込み口（実アダプターは B12-03・B12-04・ADR 0214） ---
 
 // 検索のヒット 1 件。ref は口の中だけの参照（実アダプターでは URL を含みうる）で、保存しない。
 export interface ResearchSearchHit {
@@ -113,7 +113,12 @@ export type ResearchSummarizeOutcome =
 
 export interface ResearchSummarizePort {
   summarize(input: {
+    // 調査の検索語の ID。実アダプターは予算の要求の ID をここから決め、同じ調査の要約をやり直しても二重に予約・送信しない
+    // （ADR 0214）。
+    readonly query_id: string;
     readonly query: string;
+    // 出典の保存の順（取得の時刻、同じなら出典の ID の順。research-store の読み出しと同じ順）に並べて渡す。実アダプターは
+    // この順の番号（1 から）を要約の出典の印に使う（ADR 0214）。
     readonly pages: readonly {
       readonly source_id: string;
       readonly page_title: string | null;
@@ -196,6 +201,17 @@ function derivedId(...parts: readonly string[]): string {
 
 const sha256Hex = (text: string): string =>
   createHash('sha256').update(text, 'utf8').digest('hex');
+
+// 出典の保存の順（research-store の読み出しの ORDER BY fetched_at, source_id と同じ）。要約の口へはこの順で渡し、
+// 要約の出典の番号が保存した出典の順と合うようにする（ADR 0214）。
+function bySavedOrder(
+  a: Pick<ResearchSourceRecord, 'fetched_at' | 'source_id'>,
+  b: Pick<ResearchSourceRecord, 'fetched_at' | 'source_id'>,
+): number {
+  const at = Date.parse(a.fetched_at) - Date.parse(b.fetched_at);
+  if (at !== 0) return at;
+  return a.source_id < b.source_id ? -1 : a.source_id > b.source_id ? 1 : 0;
+}
 
 // 抜粋は本文の先頭 500 字（コードポイント単位。ADR 0126 の上限）。
 function excerptOf(text: string): string {
@@ -630,8 +646,9 @@ export function createResearchExecutor(
       if (state === 'summarizing') {
         if (attempts.summary === 'not_attempted') {
           const outcome = await options.summarize.summarize({
+            query_id: job.query_id,
             query: job.query,
-            pages: sources.map((source) => ({
+            pages: [...sources].sort(bySavedOrder).map((source) => ({
               source_id: source.source_id,
               page_title: source.page_title,
               text: texts.get(source.source_id) ?? source.excerpt ?? '',

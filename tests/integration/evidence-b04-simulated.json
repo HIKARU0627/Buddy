@@ -8,8 +8,20 @@
       "sha256": "b1a025ca398e6e1eaa82c66fa47437d31aff32f439dfe9cc89185c79f7325d1f"
     },
     {
+      "path": "apps/core/src/api-auto-actions.ts",
+      "sha256": "c2e0c6fb70278c5f2adfb04cc68b9e30b07e199ab966e86462d3a27123a44653"
+    },
+    {
       "path": "apps/core/src/api-budget.ts",
       "sha256": "445fcc075da776d52dd091526cd318620464aa310faadbc82caf4fb907a69876"
+    },
+    {
+      "path": "apps/core/src/api-candidates.ts",
+      "sha256": "3eb049a5256730bebe80722d1c675f40e5ab3b9940f83c14c55d872eba171924"
+    },
+    {
+      "path": "apps/core/src/api-connections.ts",
+      "sha256": "cb11624deabbe6647c0115ee7377d891ad31ba06bab0df469d2da0e55e20a08f"
     },
     {
       "path": "apps/core/src/api-contract.ts",
@@ -20,36 +32,52 @@
       "sha256": "87d3834173609b51efbd6d0e4d1a9a10de99e040c2fd006d41d501938924bc0f"
     },
     {
+      "path": "apps/core/src/api-forget.ts",
+      "sha256": "875d9f4720e3a2d83c8f8158ef0be7db41f7c65e1396a122b3dbfcc77a294c12"
+    },
+    {
       "path": "apps/core/src/api-home-network.ts",
       "sha256": "daf27374655e62baf6aa77dddd26c9be5cd88afe2eb3dbec48c5375faf464e7f"
     },
     {
+      "path": "apps/core/src/api-household.ts",
+      "sha256": "4308804597e64625dd638d2a67831afbd46107f0377fe4f52ecf0938637f661b"
+    },
+    {
+      "path": "apps/core/src/api-memory.ts",
+      "sha256": "14ad4ad7de0f96e9a61dc5bb8842b7f82d1dd19aef567aed7f5706db58450a37"
+    },
+    {
       "path": "apps/core/src/api-operations.ts",
-      "sha256": "563fb6b950581777116d8f2e59ab725e91ee287587ac1583e10f5b8ac1702e9a"
+      "sha256": "2f2efbe0c785f6e5ea8025212e5106fa1df76100852888bb18d76412cc1fb82d"
     },
     {
       "path": "apps/core/src/api-pairing.ts",
       "sha256": "a108e0df965c2a3f67a7de32bbc258272a783349387632cd8524a666e36d4e05"
     },
     {
+      "path": "apps/core/src/api-private-confirmations.ts",
+      "sha256": "1151f4b286e3bb8da1aacca3918dead9c202fdf8a0905135df0fa2093c139911"
+    },
+    {
       "path": "apps/core/src/api-routes.ts",
-      "sha256": "5098bca67a013ccd8b82f965538be017f28649f70aab068f9849f6c3bc47dcd8"
+      "sha256": "374f2c28f35639f4c717d3bde254f8484fc786ce05deed936ee4f6dee7c4c485"
     },
     {
       "path": "apps/core/src/api-server.ts",
-      "sha256": "61772c332e522e80b0eb136ba83afb33540870a89a44914225517e8cb25e8be9"
+      "sha256": "31524b54f5d3bc5e6837b928954ee09f5e09a091b7eb9c3ae7dc416c257ecaf7"
     },
     {
       "path": "apps/core/src/api-test-support.ts",
-      "sha256": "425dc2e92b9816e6fbda3d55660e7e6d66387246d20f8984f2f39130f1c3b35d"
+      "sha256": "6d1009bf78d51170a56b1d327bf070e6d7f38a3797809da9c8006fb8ffda2e03"
     },
     {
       "path": "apps/core/src/api-turns.ts",
-      "sha256": "5de0e8a93a3cf158307b2e89a1cd2f504ffbb2739b47cd14fc99661b4d951b0e"
+      "sha256": "4c18086bbaeb862e5f2344056d4d02cf814f64439aa22bcfa66e58ab285cb7ae"
     },
     {
       "path": "apps/core/src/api-voice.ts",
-      "sha256": "ec7dea2a99bc843aff410d7be2fd1fe9e13a8c7bd279ce78d40d600372d08d53"
+      "sha256": "b3737c5e0634833f7ad7a2c7eb8e0e1c12df8bd0978042dc5244c2d09bde1e8b"
     },
     {
       "path": "apps/core/src/backup-config.ts",
@@ -81,7 +109,35 @@
     },
     {
       "path": "apps/core/src/budget-gate.ts",
-      "sha256": "6642a69e47b94ac4ae826e67a652a3245465b5140bec86706fde675610fe62b4"
+      "sha256": "9da72cb1b27b5c0f71f9a4dc73e98c850fb630fb223ca196ec2ff80cc61c0361"
+    },
+    {
+      "path": "apps/core/src/calendar-candidate-intake.ts",
+      "sha256": "7359f2fb2ccff65762ae8683e4bc53d789a5ef71002f51523b39d5c3ffcc499a"
+    },
+    {
+      "path": "apps/core/src/candidate-alerts.ts",
+      "sha256": "3a65bf8d5d9b4e07189ebdfc32f5fcafbcc16ab25318c523b1bdf15c041e8746"
+    },
+    {
+      "path": "apps/core/src/candidate-evidence.ts",
+      "sha256": "967c35fe40b4dcadd2d47d44225d9b0aba69a46a641b4e364f7fceaacd28d23f"
+    },
+    {
+      "path": "apps/core/src/candidate-intake.ts",
+      "sha256": "0d079621b22c49433ab70f8c2116e705b075152cfe5ceb5e0bf29dd1af65155a"
+    },
+    {
+      "path": "apps/core/src/candidate-list-refresh.ts",
+      "sha256": "c7c8d689aad95ec0116cb04015760f2dfaf7071657dcf6478db3aa8f02b1470a"
+    },
+    {
+      "path": "apps/core/src/candidate-maintenance.ts",
+      "sha256": "8875888266d4b6ae4a7e7a72ac96118d5e42182f6efeeb0fe5a6d57da4e218e3"
+    },
+    {
+      "path": "apps/core/src/candidate-snooze-wake.ts",
+      "sha256": "7b55ab2c7fed5960597cc525ff880c389b4d8852bbe1f385978bbd4731e383c5"
     },
     {
       "path": "apps/core/src/canvas-content.ts",
@@ -89,11 +145,15 @@
     },
     {
       "path": "apps/core/src/canvas-stream.ts",
-      "sha256": "546a4ae91de422594333595264c450683d6f49e49ffaa8141561743a1ddcb7e5"
+      "sha256": "ff27d19feea455b2aade1391f78a6bed1f13308743a44e4bebed57992daa6996"
     },
     {
       "path": "apps/core/src/clock-state.ts",
       "sha256": "d97d73168688fc7121073e0818f05f4c48d80940af7489a2f6f141abca9b718a"
+    },
+    {
+      "path": "apps/core/src/connection-discovery.ts",
+      "sha256": "fd839eba4e8ac439647af9d81fcc338a85dca2fcdb78c765a4c186606e49002c"
     },
     {
       "path": "apps/core/src/control-channel.ts",
@@ -101,15 +161,15 @@
     },
     {
       "path": "apps/core/src/control-protocol.ts",
-      "sha256": "dc24d3586e8e6d8187eb681d4f1d23a9bef749e1908fd58e0878b06c2876a2f8"
+      "sha256": "ff8da25141817a1c47e8befbfef0777ac1510fa7467179e3731e6f1664de93fc"
     },
     {
       "path": "apps/core/src/core.ts",
-      "sha256": "68a551dc9d3134e90ef3454962212f0eb7e834cdf0b63021409714332e428b87"
+      "sha256": "954e1dba44ca400da1f3d2f361948e2c0f4147950cd2af47a268dbd6bdefaf24"
     },
     {
       "path": "apps/core/src/data-dir.ts",
-      "sha256": "c20d6d7153290730b1cbc4ccdfb1a6e78e9fbf28170ecc1c90acbac795bcb1f9"
+      "sha256": "34a7b80104075db2811bccaf3630d4972bbdd31c70ab4436b43635d11af47594"
     },
     {
       "path": "apps/core/src/der.ts",
@@ -118,6 +178,10 @@
     {
       "path": "apps/core/src/device-connections.ts",
       "sha256": "4b5f8fc7fce7ff5dc8574f8437fb6af73666751496a5f12a7fdcc6a14b2da6e2"
+    },
+    {
+      "path": "apps/core/src/device-time-zone.ts",
+      "sha256": "e17c360a19338dff19fb7f724a37744ed253c012e93d7f49ab6b114405ab5ccf"
     },
     {
       "path": "apps/core/src/event-cursor.ts",
@@ -129,15 +193,47 @@
     },
     {
       "path": "apps/core/src/event-stream.ts",
-      "sha256": "8d12ba33644944a3f144bee47c77ef87980cf67d865cf1fc0db77322ea5fd8d1"
+      "sha256": "94e7d8c6f91ec1ff1961e97adc382d40d6573404d554e7ba02ae3835a911090b"
     },
     {
       "path": "apps/core/src/event-test-support.ts",
-      "sha256": "1d0fd319365aad315088b739ec0f0054d91044bea0f66ef767f10bea5b486894"
+      "sha256": "89d438951f2f34bb839b2d3be8fc84ac8217e7c9989c3c8ef4ccaf301bffe43a"
     },
     {
       "path": "apps/core/src/forget-ledger.ts",
       "sha256": "2a8bb62c41b1940eca126b80cb92d15a0fbcc1bea9e052ddc8c7585d532c333d"
+    },
+    {
+      "path": "apps/core/src/forget-service.ts",
+      "sha256": "b1313ca642b4748cc5209b14c8c1c195154fc2341b28f2c7dd01b15eb2e89937"
+    },
+    {
+      "path": "apps/core/src/graph-sync-executor.ts",
+      "sha256": "8efbfacf99b9d1339e7f0dde27bf4ec9298d3b0e9bb6683e3488ff8163c99083"
+    },
+    {
+      "path": "apps/core/src/household-bills.ts",
+      "sha256": "cc297b783154005ccdc740b6486870d39f0d1f97c37a1ff16b5bfa0d163ed795"
+    },
+    {
+      "path": "apps/core/src/household-ledger.ts",
+      "sha256": "e342998b586e4374618ffed8a594008fbb6b41c1ff2e97d15304b9eac57e7832"
+    },
+    {
+      "path": "apps/core/src/household-mail-intake.ts",
+      "sha256": "8b58adc5d6002d0d4c9dc284fd6cb82a8780435cce4bda34e790b3a1abab4265"
+    },
+    {
+      "path": "apps/core/src/household-receipt-reader.ts",
+      "sha256": "6da4ca7f908526315ee8bf35236cd5af5430b8c2d9b9c1512ae6e3885e6e815e"
+    },
+    {
+      "path": "apps/core/src/household-receipt-setting.ts",
+      "sha256": "7697821c79b8e01d7d3fffdc2346bc117cc1f3df1048f20751056b700bea8078"
+    },
+    {
+      "path": "apps/core/src/household-receipt.ts",
+      "sha256": "863f8f5d0204def5b220268d207340a0f8d6371ecaa78889be840ae5a67c843a"
     },
     {
       "path": "apps/core/src/lifecycle.ts",
@@ -149,7 +245,7 @@
     },
     {
       "path": "apps/core/src/live-conversation.ts",
-      "sha256": "11d46ff407b785a13819b63ef96a3f41d79929a2ac0aa896f24fe7a43eaa89d8"
+      "sha256": "5ccc26d2c81dad7408a2390679302ec719c6a800a3f1e124bb580f7a839dd7f0"
     },
     {
       "path": "apps/core/src/live-reconcile.ts",
@@ -157,19 +253,43 @@
     },
     {
       "path": "apps/core/src/lock.ts",
-      "sha256": "897e47eeea4fb93ae7d12dffb95bd93d259733a27d58b5c1f44f42b0ebc0696f"
+      "sha256": "ba2287291f932a9b6eb023493daf43259e949f2e9e110655379a20dd59e68549"
+    },
+    {
+      "path": "apps/core/src/memory-save.ts",
+      "sha256": "4165117a87d28702c359312bf65ae73d61f3b8cdba66080d033b2de8a284b0e5"
     },
     {
       "path": "apps/core/src/mock-mail-ports.ts",
-      "sha256": "b425fdb1816c1246134cdd27c1dd0e87c67dcd037fb7a8cd6f3640a88015a4e0"
+      "sha256": "516e35173def64ac926b6682d17e2f444a49a7f0816e5a6f7fe20364623b8f33"
+    },
+    {
+      "path": "apps/core/src/model-https.ts",
+      "sha256": "34e145bf8ec703c301a651ddf5adc7cbcea2c5c61bd71600cd351e41f9747685"
     },
     {
       "path": "apps/core/src/model-interpreter.ts",
-      "sha256": "05bff5086ebcb4ff6890a15ea86be8962b08b83f1d977802cbad3ecae581fa1b"
+      "sha256": "1d4dc0fc1ca155851b5bbba93083a8d679df4efcf5c88a1e6f00199aa383d871"
+    },
+    {
+      "path": "apps/core/src/notice-relay.ts",
+      "sha256": "7511e315fcb1b68ce6ffdd8b87707b6c0eb2a5d892e94a0d6831da6d39cd584a"
     },
     {
       "path": "apps/core/src/notice-sink.ts",
-      "sha256": "6f67d9724a9b0adc16eaa5ca308ee6ea5249038023a2c13c299cd8cdfbfe0399"
+      "sha256": "74018398cf4bd87a3e67d3085040640add920f681c05656f4d82c323989c3db6"
+    },
+    {
+      "path": "apps/core/src/oauth-callback-server.ts",
+      "sha256": "ec0177a7003725f3490c7822e6b894e8032069e707406d27426dd16ae36d0339"
+    },
+    {
+      "path": "apps/core/src/oauth-provider.ts",
+      "sha256": "19e47c6f71848c09dca327c7386ab688c0c3f02a446acfec38c0bebaf25c364b"
+    },
+    {
+      "path": "apps/core/src/oauth.ts",
+      "sha256": "8f8b56a22153a8187b8f267824f0209cffc53e6f493c3285af42cf19409166d7"
     },
     {
       "path": "apps/core/src/operation-runner-test-support.ts",
@@ -177,23 +297,47 @@
     },
     {
       "path": "apps/core/src/operation-runner.ts",
-      "sha256": "1ef680641ac0763aaf01fb04d944b7878856fc3fb37f755c3db10ac6fc452f0c"
+      "sha256": "a9c2dc6f98dbc89f7f8de5f514f4620baf3680d80a9e4e3845b4662d22db07b4"
     },
     {
       "path": "apps/core/src/paths.ts",
-      "sha256": "39dc5c3db0ff15761cc4a9480d2ee2deaca6fa7fc74f674e9c9d4beb04080c04"
+      "sha256": "d8b9d8bdd40687539a46d033fa3e1e8e878aa44a3d0c9a8b0701a9b80c68a6c7"
     },
     {
       "path": "apps/core/src/preflight.ts",
-      "sha256": "9b1578ed2b120a97b8ae6f1a14c45b3941b4c0e9108965af03b6a22a155fa8aa"
+      "sha256": "47ad21c8fd163c0ce92cc375908865a76817da2eed65284991b3396d867dc680"
     },
     {
       "path": "apps/core/src/previews.ts",
       "sha256": "c426f2d232d7fb72d217b5d599fa0c4369136c66dccf343ea78d81184d1c026b"
     },
     {
+      "path": "apps/core/src/private-confirmations.ts",
+      "sha256": "a613811753d52394e9dd18a66ee89e57c274e9270643e1187c996df589aed09e"
+    },
+    {
+      "path": "apps/core/src/private-turns.ts",
+      "sha256": "02c732bc08b45cf1d767db6a4f5886c284c2dd6d0728db9b1888895ff5920fc3"
+    },
+    {
+      "path": "apps/core/src/provider-sync-executor.ts",
+      "sha256": "067bae33742dea0e9767ad27940fcb117c03b8bb0a99961261d0fa0f19d44b6c"
+    },
+    {
       "path": "apps/core/src/recovery.ts",
       "sha256": "b670c324ca04f699c404b34ae4fd0a6bc1872e6eabebc0ce40e6c960160fb78d"
+    },
+    {
+      "path": "apps/core/src/research-executor.ts",
+      "sha256": "f631da62e3d25b366297184e1f5476ed5bf6df01901bee0270bc012cffc54b4d"
+    },
+    {
+      "path": "apps/core/src/research-ports.ts",
+      "sha256": "9528d32f30a4f5f62e3c1bfb62419f3a96309498ac2e483c5885d6a959698e1c"
+    },
+    {
+      "path": "apps/core/src/research-summary.ts",
+      "sha256": "0d0a2c665189d0023066a5de6a547df69d9c5feda34582bb9d87d8b629c9697b"
     },
     {
       "path": "apps/core/src/restore-install.ts",
@@ -201,7 +345,15 @@
     },
     {
       "path": "apps/core/src/retention-sweeper.ts",
-      "sha256": "673e5da744a2456ff2fc9cea5e54203dab3aae4b8c63d004b11fc1353cb7a71a"
+      "sha256": "7249135f88623ef97748456ede7cdecd38fbc0491b98a33dfdca921dbb2635a7"
+    },
+    {
+      "path": "apps/core/src/safety-notices.ts",
+      "sha256": "dbb911af26a8b9de9196243be10d76ce8410098d4c95f27e38a4398b2d3fa4a8"
+    },
+    {
+      "path": "apps/core/src/sealed-text.ts",
+      "sha256": "ab3099b9abb34c063faa8ef7d7fb35ae8a489ee13fc9a5dcc343d756dd02ca1e"
     },
     {
       "path": "apps/core/src/shadow-mode.ts",
@@ -213,11 +365,19 @@
     },
     {
       "path": "apps/core/src/storage-gate.ts",
-      "sha256": "63b3e9a501886dd1f155fe094c809c7985084685b0fa72476b5dc4720ad1aeb4"
+      "sha256": "6f831317f0c34204878befc296d8931544a397b7e801c5e3548989b21419ed38"
     },
     {
       "path": "apps/core/src/strict-json.ts",
       "sha256": "ab2c3e93d58bb1cfc2bdeed018da16406f87f8046757679b864dfcb399de9514"
+    },
+    {
+      "path": "apps/core/src/sync-executor.ts",
+      "sha256": "772c2e48eb157c4b88d030c8c88f78072014f4dfe742a864112fa6bf11aad991"
+    },
+    {
+      "path": "apps/core/src/sync-scheduler.ts",
+      "sha256": "497830c09ef35a99d9c1471334ad4eaf9b8dd0940c58e873d9dff0e0c759d4da"
     },
     {
       "path": "apps/core/src/task-content-migration.ts",
@@ -233,15 +393,27 @@
     },
     {
       "path": "apps/core/src/turn-ports.ts",
-      "sha256": "0a7dda4d8b8d42a06e381dbc7c3faf5a8751e819da2d47c02f5b8a15c4f2d676"
+      "sha256": "ee9a12e77561d9a89df6d99a50516779fd21dc9ec48cb35f6ad102b8b0add96a"
     },
     {
       "path": "apps/core/src/voice-control.ts",
-      "sha256": "f294548155e4a6dfe2ca73221642fdb4a9cf8b2bef25c206b8549be65bf3ad1a"
+      "sha256": "a58d0524bb2baa016132ce945f1cbe5e4aa9396c4b1de327471d7d6bcf8c224b"
+    },
+    {
+      "path": "apps/core/src/web-page-fetch.ts",
+      "sha256": "87d2ec88eb55b323cdb84f9254282ec0ec4d278a4c50b669b3b9505a8242b451"
+    },
+    {
+      "path": "apps/core/src/web-page-text.ts",
+      "sha256": "f818e4d8eba4fef270fae71d86d2c27e534ceb23dc2531170b4c631d1c1a3f11"
+    },
+    {
+      "path": "apps/core/src/web-search.ts",
+      "sha256": "21214ebceb14036e3d3bc62afbf3b8fdfbebe1e12acc1c51785648dbe5f143c7"
     },
     {
       "path": "apps/desktop/src/main/hub-transport.ts",
-      "sha256": "cf401f06ad68f8ceffad120944a5b5447df873567c7e09138c6b333a389a1955"
+      "sha256": "b31424912cd4bea600554723248be6e393c6cb1f31af9d3e6ed65f333c52a8b5"
     },
     {
       "path": "apps/desktop/src/main/system-clock.ts",
@@ -273,7 +445,7 @@
     },
     {
       "path": "packages/ai/src/gemini-codec.ts",
-      "sha256": "5abd379ddf7a5bbde8b933bbab36779ae79908b6b4f7e60df33064d3b577872c"
+      "sha256": "961e3a4857b28170bd7fc0a1a644cbfe414334c9c6c894c62d0c2ec13df61b50"
     },
     {
       "path": "packages/ai/src/index.ts",
@@ -317,23 +489,51 @@
     },
     {
       "path": "packages/client/src/connection.ts",
-      "sha256": "65326d5ea8d2c283914020ccb3bf8ba839b8924352e181cfa277f4430d1b1d60"
+      "sha256": "0c346516d2efbd2e310b9ce33d6dd415398c54b91eda28f7ec42f4e4bd11875c"
+    },
+    {
+      "path": "packages/client/src/forget-ledger.ts",
+      "sha256": "136127b08e889b18087773fe872bff8f4b61ee2ca47bcea7b0320a03eda1eac8"
     },
     {
       "path": "packages/client/src/index.ts",
-      "sha256": "5e390f1b227f40f6b7fce37d923b8e4d4e409a3ea6c8bee8d5a090a890b27b4c"
+      "sha256": "873dd3a802efd8d32d6164d45386f61ee64d16bbe64668058d5d5998c1d9b7e8"
     },
     {
       "path": "packages/client/src/transport.ts",
-      "sha256": "0d68bb09f12376ddc7ec3bb1326516e4b669d28eb96ec9f80cfac0832650b2ea"
+      "sha256": "133c13c44976ced4f30b850495830e547bd472f5e53387b6a4369748fdeb2b7b"
     },
     {
       "path": "packages/connectors/package.json",
-      "sha256": "d41c48192f816c0dcf1ec3bafc8f83d6f1d8ea69a0c52f935c755d30626e46f7"
+      "sha256": "f02689d223bbc6be11b747d73ad85259a54d65527c2f42387f7dd63cf229170c"
     },
     {
       "path": "packages/connectors/src/adapter/capability.ts",
-      "sha256": "f0b04d128421f3fd31973564d813551c4a644674390ae91a2d8fc86e290082cf"
+      "sha256": "2f7cbd414d19d0f31769973220b76855f4374e44f649d56574cca40e3ea26c97"
+    },
+    {
+      "path": "packages/connectors/src/adapter/google-calendar.ts",
+      "sha256": "49b6a37034e8425420ad202cc309a2ea0c63ab135b0c29d997a330ff143622fd"
+    },
+    {
+      "path": "packages/connectors/src/adapter/google-connector.ts",
+      "sha256": "aaf4d05b4f2565ff8fb08a5342f7064f49342aa856eecf92fe97e82efb063a23"
+    },
+    {
+      "path": "packages/connectors/src/adapter/google-gmail.ts",
+      "sha256": "b8328bc8172ccc93a0eba04c5bae51b7d0654d9d4c8184c1fff9e8429fa3e37d"
+    },
+    {
+      "path": "packages/connectors/src/adapter/google-http.ts",
+      "sha256": "2db8aa8c06d9e170d7c1ec3914d68a81524e937309c09c39a902a754fc62ec00"
+    },
+    {
+      "path": "packages/connectors/src/adapter/graph-mail-connector.ts",
+      "sha256": "d6693dc98f751cda0647c50a942fa7d5bd0f1c77aa1bbe2e6603931115f4cc94"
+    },
+    {
+      "path": "packages/connectors/src/adapter/graph-transport.ts",
+      "sha256": "1af8f89c67706f56521634279903e98c8010a44145b2bb34945edbe46a8c4e34"
     },
     {
       "path": "packages/connectors/src/adapter/http.ts",
@@ -341,7 +541,7 @@
     },
     {
       "path": "packages/connectors/src/adapter/mock-mail-connector.ts",
-      "sha256": "c93d414ad287a9e639e8ddb547be8478edffaf90ad2997ea4260bcd92c23c065"
+      "sha256": "964c174c733d11a25ec3358feeaec6d849e81193322714e9c45494c51e4e9722"
     },
     {
       "path": "packages/connectors/src/fault-injector.ts",
@@ -349,15 +549,15 @@
     },
     {
       "path": "packages/connectors/src/index.ts",
-      "sha256": "0445f1fb5a428345d87c1398709cf06c11528cb09b72f134c5768c74e28b8805"
+      "sha256": "43f4cd4f146b490163a4139155df99439f3c81b83a6ea5e36aefbaa0d0d8696b"
     },
     {
       "path": "packages/connectors/src/provider/data.ts",
-      "sha256": "b586886aa6fa4d633521b0117e2d785bf9d5a9385ebaf2acf3f5d9323175cc99"
+      "sha256": "b4019f5d4f746cb622e0af8fe3bcc7a43aeff74cb230c27c0e2ef0d55d1069fa"
     },
     {
       "path": "packages/connectors/src/provider/server.ts",
-      "sha256": "854fc30981b1f638db2c0fc8280a3eb85dff96dce4600e7577420bed5c75409c"
+      "sha256": "18b41ce9e8926a3e2f7573a1e6a35e3feed165e77dbc688bc6e8813a488a905b"
     },
     {
       "path": "packages/connectors/src/testing.ts",
@@ -377,7 +577,7 @@
     },
     {
       "path": "packages/contracts/schemas/buddy.schema.json",
-      "sha256": "7b3573762b87f710770a79513910ce0b8e0af4639f7545eceedbfaae02882316"
+      "sha256": "9e1903488ec98392ba459844232d2805c6c821fb8819b4ed7e66ea38d95e1296"
     },
     {
       "path": "packages/domain/package.json",
@@ -389,15 +589,19 @@
     },
     {
       "path": "packages/domain/src/api.ts",
-      "sha256": "2d84eb9c5e24dba9879191583c50871e12af5f205791e2b1bbac1cb656db0c3a"
+      "sha256": "62cebdf44660f872610a987ec01e8740aea2d3e8c1a7592a6ab38903e40cfe79"
     },
     {
       "path": "packages/domain/src/approval.ts",
-      "sha256": "59110a0eccd25e823b5343c0ed7932c997542d0a4fa98310e8dafe794b326b05"
+      "sha256": "b70b6d44cb23dc5b055d0c61f0d8a0352234331c3bc462e68b0d46b8bc61ff75"
     },
     {
       "path": "packages/domain/src/audio.ts",
       "sha256": "a801ed9ae08f25dd013524afe407758e82c9b6a552615f91f55afd1245be0292"
+    },
+    {
+      "path": "packages/domain/src/auto-execution.ts",
+      "sha256": "124369250c37fc977929e5f881a995d0192cd64d9d942814116722e68a95d58e"
     },
     {
       "path": "packages/domain/src/backup-keys.ts",
@@ -405,7 +609,7 @@
     },
     {
       "path": "packages/domain/src/backup-plan.ts",
-      "sha256": "a2542d99d80bfff2ce4134946691e7227c771e3de4985357164bbdecd229096e"
+      "sha256": "15a3ec24f5dbf764f40c8dcef6ee8969f890a989983dc76469307029ed19a0b4"
     },
     {
       "path": "packages/domain/src/budget-credit.ts",
@@ -421,23 +625,47 @@
     },
     {
       "path": "packages/domain/src/budget-rules.ts",
-      "sha256": "caed1d4969c8c88a655091f34d1f972755cccd514ac1c76e5fd89ac699197e5e"
+      "sha256": "74690a933bf8a52e43ab2da285e541f7e6c24e8a287980f0ce2c3d94fd92bed5"
     },
     {
       "path": "packages/domain/src/budget.ts",
       "sha256": "65d5b7def7c5a8479f724c39311d448ee34f8bea2fd261d8fe1a21e5aa9263c7"
     },
     {
+      "path": "packages/domain/src/candidate-lifecycle.ts",
+      "sha256": "655437cb856fcda50351ea6384cd376b09c93f3224817acd4f83a04b5ed1dce6"
+    },
+    {
+      "path": "packages/domain/src/candidate-notification.ts",
+      "sha256": "c48500ac4f93acb3969eaff6fe31bd3d253eca67276473f44e5b62a873f2bb76"
+    },
+    {
+      "path": "packages/domain/src/candidate-order.ts",
+      "sha256": "c59fd2e6c167cbc6e4513c5ee503256e47562c3712995b599243440e8ec431cf"
+    },
+    {
+      "path": "packages/domain/src/candidate-text.ts",
+      "sha256": "cf57fb44ff7e98ce78dfe596789374c4994ed8b6027b561f29d8786ed3760524"
+    },
+    {
+      "path": "packages/domain/src/candidate-time.ts",
+      "sha256": "5158e387a9fbc0f41353baec2b2645918409425abb91da61e781c474d5af1626"
+    },
+    {
       "path": "packages/domain/src/candidate.ts",
-      "sha256": "b0e457c6002f0ee757eb32e8100d9b1075932b8d745735b6fba40a80b75f6cc7"
+      "sha256": "44b09b5125f8b30a973cfa341e1ecf331243f07886299a6fe46852a39818b33b"
     },
     {
       "path": "packages/domain/src/canvas-content.ts",
       "sha256": "6c4e0cea651e841fe04b8867f2974abd23d2b3e1ad62898b636271f534ea27ef"
     },
     {
+      "path": "packages/domain/src/canvas-layout-hint.ts",
+      "sha256": "1411ac7964e7ed632c9288d76064f00a649617636a8c26fad464b0fda2338924"
+    },
+    {
       "path": "packages/domain/src/canvas-layout.ts",
-      "sha256": "c69c03e691fb0a858b3a74f71e6ae116429836bec6ac8ac5fb5a801f8c7e1344"
+      "sha256": "e35d8f642c786dbedc64e80304e58eed195cda71e8dd524110fdd9400aaea7c9"
     },
     {
       "path": "packages/domain/src/canvas.ts",
@@ -445,15 +673,15 @@
     },
     {
       "path": "packages/domain/src/connectors.ts",
-      "sha256": "61b86abdec227301cd2f1e719df8fb6c27d6f893261bb164cb5b17f25a9a066b"
+      "sha256": "e59abaea482794bde64685cca1734565d8f9968660194967be5a2b59003be640"
     },
     {
       "path": "packages/domain/src/conversation.ts",
-      "sha256": "9f4b45e0f35f325ef8fdcd9fe09d998c8459dd6e8324887bc63f80ec88e94444"
+      "sha256": "34be185f847fbd09b606d1454023882fb540c59cd03030f593c1816f311e0fa4"
     },
     {
       "path": "packages/domain/src/desktop.ts",
-      "sha256": "9fc5e8a785732389a852f388af456c158e2224ce3cbf57418ff68abbaa2b4eac"
+      "sha256": "f9a6728cf1ed91de6afd863d5706b1dddc9affd8ec5daba1889cedc0e2ffd665"
     },
     {
       "path": "packages/domain/src/dispatch-guard.ts",
@@ -484,6 +712,10 @@
       "sha256": "b93ab87d43f60ddce06eb302ca096935f12090564f40db5a877679cdfc219043"
     },
     {
+      "path": "packages/domain/src/forget-review.ts",
+      "sha256": "c0d68bfbf03efea312f92b4b37730f653121534c007d796600d0eed2e0c38508"
+    },
+    {
       "path": "packages/domain/src/graph.ts",
       "sha256": "359126c52c112f33c582ee8a7f597172f78bb608ef672462f686020720477789"
     },
@@ -492,12 +724,52 @@
       "sha256": "9e430879d139690a007c721207f3f07e1bfdb029ab66ce21e399d2baeb3633c7"
     },
     {
+      "path": "packages/domain/src/household-bill.ts",
+      "sha256": "5fefc584b2d84eb63cfbfcc04f4d7ef7418f028d424392c425f1172a7ce9bb1d"
+    },
+    {
+      "path": "packages/domain/src/household-budget.ts",
+      "sha256": "c7763ea77e14e98c911edaf7cfcbe4bbf104f46637de4410026daa17d6f85bf0"
+    },
+    {
+      "path": "packages/domain/src/household-duplicates.ts",
+      "sha256": "a053e04a77a9a8927af485284bd723d5a7930b15dc5dd9a86cdae672ca8d87e1"
+    },
+    {
+      "path": "packages/domain/src/household-export.ts",
+      "sha256": "2bd5f8519657957d0acf1aaca628c0200fbb81048d508afb74d021883ea7df5c"
+    },
+    {
+      "path": "packages/domain/src/household-import.ts",
+      "sha256": "d78c8225a650901b1764cbe23d0df949f0ce2c28e547631a5028f6b5c4d6ed0f"
+    },
+    {
+      "path": "packages/domain/src/household-notice.ts",
+      "sha256": "abae5ef4944d550205919f4b249344ab0860af6f33437f0eb9b0740596b26eb3"
+    },
+    {
+      "path": "packages/domain/src/household-receipt.ts",
+      "sha256": "9cc626d934857f08070fd59c69d43cb901b78e2e464b9efe8a3ea34fa623e46d"
+    },
+    {
+      "path": "packages/domain/src/household-recurring.ts",
+      "sha256": "16171f3dfd0c9a7c4316c4f9180dcd06f68070338de50baadad0df2c09f42e8e"
+    },
+    {
+      "path": "packages/domain/src/household-utterance.ts",
+      "sha256": "7c735af86f5082993dee66175b90bc942e19bbbb9933fea690bf82e8702c567c"
+    },
+    {
+      "path": "packages/domain/src/household.ts",
+      "sha256": "b48b420b2c63c39637d70fa8410d50af0e5491ae28b438008a397ab170bafad8"
+    },
+    {
       "path": "packages/domain/src/hub-host.ts",
       "sha256": "5aa40a1ccdaf90e7d90dc914be62076cea36a1b2c1e4f7bd21f826e7c5dbec61"
     },
     {
       "path": "packages/domain/src/index.ts",
-      "sha256": "5a6dedd11a0b62e6f27ec7eb7ebddda38035c266dfe1173b8a380e005b0db892"
+      "sha256": "5dbb30e2c8edb74d531955cdf940830873dfd443558cb75a5fd6a3213636fcf1"
     },
     {
       "path": "packages/domain/src/intents.ts",
@@ -517,7 +789,7 @@
     },
     {
       "path": "packages/domain/src/memory.ts",
-      "sha256": "e4d33cf3efbb7ea1a58b18b8dac1b18d6ae6496267d5749dd1a6779fefc51a90"
+      "sha256": "d0631acd57ac617e82944da561b71f57d8a5fdc4e8dd05c4430eb78e28f3bead"
     },
     {
       "path": "packages/domain/src/notification.ts",
@@ -545,7 +817,7 @@
     },
     {
       "path": "packages/domain/src/restore-aftermath.ts",
-      "sha256": "8e9b14c97b469b8940dce6e50158a3e2d2af8df9f17788ec7835437c15e139e1"
+      "sha256": "e63eaf93f2898cdb8b27f41cb1500e1a2060e14c6c985bc7e97e5357982180bb"
     },
     {
       "path": "packages/domain/src/restore-plan.ts",
@@ -560,12 +832,20 @@
       "sha256": "c51e08a6d92f0ab39a6332a26f099ada175c333b8e105b760273c7da35e1d74f"
     },
     {
+      "path": "packages/domain/src/schedule-overlap.ts",
+      "sha256": "102e465ac854c66b837c5f6aa4c5b5c066df828fe51f0a112a1056ba63595e7f"
+    },
+    {
       "path": "packages/domain/src/storage-mode.ts",
       "sha256": "d6c69b1d8a48e3c449f3f9384462489d17cec4ff1733563e42c772a13966499e"
     },
     {
       "path": "packages/domain/src/sync.ts",
-      "sha256": "2891b339d9b2493d4ec12e677b54f41abb279b71a4d2a54b7c04317a9afdae3f"
+      "sha256": "c5509b9d99b979d8cf4658c807e155cc2203e0096536157bc88205f25ec9aee6"
+    },
+    {
+      "path": "packages/domain/src/target-discovery.ts",
+      "sha256": "0f07382c5424b0cf34a1d88115b25320344bf36d65b2a4c76b59330277d344bc"
     },
     {
       "path": "packages/domain/src/voice-commentary.ts",
@@ -573,11 +853,11 @@
     },
     {
       "path": "packages/domain/src/voice-input.ts",
-      "sha256": "15450031b90a693b707f018056dd4ebdcba2294d4dff34b661256016fe92e8e2"
+      "sha256": "70c927e11ba8dd9b1e38be7f525fc9bd674938b4f9d71c5195c70a3583411b8b"
     },
     {
       "path": "packages/domain/src/voice-interaction.ts",
-      "sha256": "145320761ccaef2d8efaba29285ec633c57d04d3de0238c3f6eddbed3512145b"
+      "sha256": "bc7c8d694ee22b99442fa7ba7d3e50b9b626210b840612c9a7a497011cb7b427"
     },
     {
       "path": "packages/domain/src/voice-lease.ts",
@@ -601,7 +881,7 @@
     },
     {
       "path": "packages/domain/src/voice-silence.ts",
-      "sha256": "93f7a9b431cfa5697ef1a06ce8d2c74e6744f8e06955d6db4be840d53113c10f"
+      "sha256": "b439f41c068ba84f4c26b4847c61eefe6944ebff91f256ef043027165ef07903"
     },
     {
       "path": "packages/domain/src/voice-start.ts",
@@ -613,7 +893,23 @@
     },
     {
       "path": "packages/domain/src/voice.ts",
-      "sha256": "6a28c15f32854dccde8a325fcabf1731106d673c108db8c2ffce8545095859d1"
+      "sha256": "e7fb2fa2176a157922c402f8f30f181e95050a5d545b49f19cc078c098ae2454"
+    },
+    {
+      "path": "packages/domain/src/web-query-screening.ts",
+      "sha256": "494319bc71d61a6e5139acda334537388058714dd29a5730f4f9080602484237"
+    },
+    {
+      "path": "packages/domain/src/web-research-limits.ts",
+      "sha256": "d623bb2916409abec8f48bdb8661c4f4ab4096a1f00c07fbb2d057a5ba2ccbbe"
+    },
+    {
+      "path": "packages/domain/src/web-research-status.ts",
+      "sha256": "3c6cf92bdbaa461a5f22c21bd31b757e8e51a46e8ea4a7c9d4d214ab3c7bc2bc"
+    },
+    {
+      "path": "packages/domain/src/web-research.ts",
+      "sha256": "e7fc1eb59df69eb5168ce5b9ef1db752150896e42f0578e0a735b50684b0e003"
     },
     {
       "path": "packages/platform/package.json",
@@ -621,23 +917,23 @@
     },
     {
       "path": "packages/platform/src/backup-key-store.ts",
-      "sha256": "f7679d3e74a563363a07e62fd55ed554f8a2144b8c52376015c6a5bf4e889e41"
+      "sha256": "f899cd92aca8ea495561a83b72889d3523b3a85345330355f4db09e61662d16b"
     },
     {
       "path": "packages/platform/src/home-fingerprint.ts",
-      "sha256": "17cbcaf730471f830a687e8466901cee98897b3139b8b41a6db6b222b58e8a87"
+      "sha256": "078d11dab6d743ba2255403cb10b8943add4b24debeffa93f2b7199fc4d60f4a"
     },
     {
       "path": "packages/platform/src/index.ts",
-      "sha256": "c568581fa66a5c57409fe133ac9b0f53ed8be84e58133d8ae1fc661d015d9409"
+      "sha256": "d75303d7154ca6609fe9d70a5760fb7eddbf3ded6d1a5827141b644c0e3c22fc"
     },
     {
       "path": "packages/platform/src/key-protection.ts",
-      "sha256": "18a6abe9fe83a85c9e9acd8bec940f592f42c2b55c1119b2cd6b61753a3c8b81"
+      "sha256": "cb682495b5ef09ebe07b573a281fec7a4dfadbdddbd69a65fa6efdd6d3501fd6"
     },
     {
       "path": "packages/platform/src/key-store.ts",
-      "sha256": "84a4ab2d78abc8182f8fe8ce414b2c66e1862165ba9eaeebfb7dedacdf5744d1"
+      "sha256": "fde7ae18210658e9341a45efc960836c1fda6e8c130e127b558b6bed75bdfc92"
     },
     {
       "path": "packages/platform/src/macos-diagnostics.ts",
@@ -648,24 +944,44 @@
       "sha256": "befe69f4c09a30dc685eefb6795473eeb4dba08a4dbdf6020872a1e6e28f8734"
     },
     {
+      "path": "packages/platform/src/oauth-token-store.ts",
+      "sha256": "9204cfd61bfe793cacf11714e682282355bd64f055b9457e0e3b514813ba98a3"
+    },
+    {
       "path": "packages/platform/src/runner.ts",
-      "sha256": "8b4d03b373310a4d7f0ff6db21f0d1353cd2f859831d41209193c0dffc249f7a"
+      "sha256": "d6d2d686dbc1f9cd7f3eb8f48f7d209f6a9de3fc8bdc7c7c9f204c4cc8ee5e30"
     },
     {
       "path": "packages/platform/src/startup.ts",
-      "sha256": "50a31b95809d78e08765a91e19ad3f9a449d1002ab729f02c688e7e758e51d14"
+      "sha256": "89767bb02b8430c0198dfd40315460992e4802d9749cf0b6bc1610c2f28bd65f"
     },
     {
       "path": "packages/platform/src/supervisor.ts",
-      "sha256": "f49b530c5d50ac95f04d3bcaa3c383f05ab579649c7d38a577fcf2dbfc305b9a"
+      "sha256": "e757553b508e89aefe65fbae1c735e06f293b3bacb585e56f9d3964e080405b7"
     },
     {
       "path": "packages/platform/src/tailscale-status.ts",
-      "sha256": "5d19929f8a2d7dc79388bc4ccadaecf12f51d37eebbf863a0340484f9a76ab18"
+      "sha256": "000d9df977c8d9ec667d79a50c08df29974951a83b679847c3aac6be07355cc5"
     },
     {
       "path": "packages/platform/src/tls-key-store.ts",
-      "sha256": "700dd8157306b56f63a9a111dc3063d22abc48ca145bcb32b1d7d865914bb3a2"
+      "sha256": "e343744062bc3ddd5d7ce907bb1b40acec03a6e4eab4a921a3a7861687d37146"
+    },
+    {
+      "path": "packages/platform/src/windows-diagnostics.ts",
+      "sha256": "a4bafbe8b0a951a37896bbcd8838b8de889def8b964a9be261560b902a549334"
+    },
+    {
+      "path": "packages/platform/src/windows-dpapi.ts",
+      "sha256": "fc420d76f9a4804a804ab61a0c51d259d7062aebb670eb37a64886bafb1c9434"
+    },
+    {
+      "path": "packages/platform/src/windows-paths.ts",
+      "sha256": "972fb395dd29ba4153c412d6ddbffdabb293deb6d51298aba3774ee6d5ceb600"
+    },
+    {
+      "path": "packages/platform/src/windows-scheduled-task.ts",
+      "sha256": "9e0a4e6f208966599f1c1f4c0513a8bebd78c6c301111f4fd1fca15bf842b079"
     },
     {
       "path": "packages/storage/migrations/0001_initial.sql",
@@ -716,16 +1032,80 @@
       "sha256": "e9d14a997c0c5f6989e66ae399af375d3e0bd24237d55871a5dfd36887e997fe"
     },
     {
+      "path": "packages/storage/migrations/0013_candidates.sql",
+      "sha256": "a5fde060cba878b90a8d6e9f96a46bbb8e0ac0e2371790ad14424a39eb62c78d"
+    },
+    {
+      "path": "packages/storage/migrations/0014_research.sql",
+      "sha256": "3664a3d714dbf141ca9b82ec5b7bf5a8b1b994954f5b3761d18ba33553883bbb"
+    },
+    {
+      "path": "packages/storage/migrations/0015_auto_candidate_guard.sql",
+      "sha256": "843cb142e572f510d5969890b53de8a2a31aef021dd24dd7ade9f103def888a3"
+    },
+    {
+      "path": "packages/storage/migrations/0016_household.sql",
+      "sha256": "cf98d7ae30737b0f3dd0e34da39e7b33f6b418d6ee96a32cc3f01741625c7841"
+    },
+    {
+      "path": "packages/storage/migrations/0017_household_mail_checks.sql",
+      "sha256": "a2ded5117f77a46be9bebacca6224f4fa5c60d37bfd6828174571584e7f64ddc"
+    },
+    {
+      "path": "packages/storage/migrations/0018_household_settings.sql",
+      "sha256": "bba53e91a0d229c2e22770e803101c026d0188501518b798e79d727a530ea363"
+    },
+    {
+      "path": "packages/storage/migrations/0019_household_budgets.sql",
+      "sha256": "a833d7ad24a07bacbaadd1b92d0296d0bc373dd2fa9d6162fa4623ffcd295756"
+    },
+    {
+      "path": "packages/storage/migrations/0020_household_mail_baselines_scope.sql",
+      "sha256": "a1b0b8337268fe178c1c6642709413195ceef2237e9b6cb54283424060ecaba3"
+    },
+    {
+      "path": "packages/storage/migrations/0021_household_bills.sql",
+      "sha256": "a235e0208e53e6c2c55f5a2d2c97066bc3104d8bf201ab3bb31784169f442179"
+    },
+    {
+      "path": "packages/storage/migrations/0022_household_bills_settings.sql",
+      "sha256": "df85fc438413a5ef9be9cb91ebccf985a72685d429374a492507dfdf82a79d14"
+    },
+    {
+      "path": "packages/storage/migrations/0023_household_entries_no_replace.sql",
+      "sha256": "bf78952bba1d691be1e50f698f7f3d2278593cec940ea18fc8d54ae354abceba"
+    },
+    {
+      "path": "packages/storage/migrations/0024_memory_settings.sql",
+      "sha256": "890b8ae416710dadcffb49e8f387dcb13fb4f478064d18701381c54e291ef18c"
+    },
+    {
+      "path": "packages/storage/migrations/0025_candidate_alert_settings.sql",
+      "sha256": "14181fb674aa3908db1b6bcef2eff7cd5b79456acdf1b441eb29ddab92455b78"
+    },
+    {
+      "path": "packages/storage/migrations/0026_candidate_origin_locations.sql",
+      "sha256": "3565e70acd105bf1857ba043d062ce0b16ba86aff560241444b59b60c1e06883"
+    },
+    {
+      "path": "packages/storage/migrations/0027_approvals_candidate_index.sql",
+      "sha256": "dc8f5cc476e61467220f82633115ab86a7be050c3df4d0de79824da912ca163b"
+    },
+    {
       "path": "packages/storage/migrations/connection.sql",
       "sha256": "43dab403fa9aac2dbc4aa82fd13aef3522fae16438cf9b5edf11d95997e930a7"
     },
     {
       "path": "packages/storage/package.json",
-      "sha256": "2c29304321a6a48ac0c474b82c852e1f800bbdef60ec44d79bb815754b8e6b1c"
+      "sha256": "85384dc0e32f99879f16ccf9860f5eadac3739dd04486d53d4fc8e31f447e049"
     },
     {
       "path": "packages/storage/src/aes-gcm.ts",
       "sha256": "33f22b0984334e25d8fedcc400db20c7a3b196ce11c3a3ba18781cde2bf39b1f"
+    },
+    {
+      "path": "packages/storage/src/auto-execution-state.ts",
+      "sha256": "66a6b8f5d971245b3c01f00439d104660619923c51d5137076865dcb2b8b60d2"
     },
     {
       "path": "packages/storage/src/backup-crypto.ts",
@@ -748,6 +1128,14 @@
       "sha256": "bfe1b6ba5232806dd1d8102d7f25e8503652d45481bc2495a909bb87c246f500"
     },
     {
+      "path": "packages/storage/src/candidate-store.ts",
+      "sha256": "5fb6f84594ec68144c5c76e0713433ea7bf758bc35546440606188ff74e88e10"
+    },
+    {
+      "path": "packages/storage/src/connection-targets-store.ts",
+      "sha256": "a93c82ddfb31e059a5e12a948af3f68993366d654ebcc608d9403127350e8654"
+    },
+    {
       "path": "packages/storage/src/connection.ts",
       "sha256": "fcda1584ea03a8f43210a427a17b1827d16008751b1e1a158c88df49d3a79e6f"
     },
@@ -757,23 +1145,23 @@
     },
     {
       "path": "packages/storage/src/conversation-store.ts",
-      "sha256": "75796235fe16a9fb656afc14084e7279d97a3d54925f3155f6e45653f8639e74"
+      "sha256": "8d2faace8e99a1ab98b5d4775b59d66ab985755b2297122094e55926d6ed0124"
     },
     {
       "path": "packages/storage/src/db-client.ts",
-      "sha256": "85d1b761d8bf13489fab9a0b269d9996cbfd6a36c429ab49f2cd2638d0cb40d3"
+      "sha256": "1aecb0db2a5bad79fda8ca8c459f0b6dbab2684a35d5b4ac6733272eb7b2f4f1"
     },
     {
       "path": "packages/storage/src/db-protocol.ts",
-      "sha256": "c407b1ebf7d76e9b258d4d63be0ef6cea1e9c8d5c4021662de9ed900b1b86552"
+      "sha256": "429453a40d39d8dc3d42a0c6e8189fcb1859c60e5bbc2092e2802332460812b9"
     },
     {
       "path": "packages/storage/src/db-worker.ts",
-      "sha256": "ae2f7cf2dc7b78a677e75c95c1d21b636a701c10a49af44dc8164f06092eea4e"
+      "sha256": "8f8c5921a40b1bb33e636f23c6f5f9f79a8cf28a1529d362dba9a7dacb2fe15d"
     },
     {
       "path": "packages/storage/src/derivation-store.ts",
-      "sha256": "0d10693bea81cfcfc977948eba442a308362a6a8e6c3aad80587c5bb65550475"
+      "sha256": "1e744d2b7bb222c6b2d8e7ee3735f429cf11b66085e10bb81f19468ef17fcc7d"
     },
     {
       "path": "packages/storage/src/device-store.ts",
@@ -785,11 +1173,11 @@
     },
     {
       "path": "packages/storage/src/event-store.ts",
-      "sha256": "c8aaec5f52bb4c5c3b8517bb2385e4d34207a539e69d9f1d79182ef3a79fdeb5"
+      "sha256": "d6ca856c819c41eadd55626ff65bf09323182b744a34dd42594af13a118d01c9"
     },
     {
       "path": "packages/storage/src/expiry-store.ts",
-      "sha256": "56fc3e87a09d0165d64463dfbf2a32585a5f27ccc54dc162d538935dcca93c74"
+      "sha256": "98f231fbaf451ef30933205a8544c4173c09cd87ab6ee71c9243af6b330694b6"
     },
     {
       "path": "packages/storage/src/forget-ledger-file.ts",
@@ -797,15 +1185,23 @@
     },
     {
       "path": "packages/storage/src/forget-store.ts",
-      "sha256": "53a305e1be6c39686abf17f5eb8fe388097835cb994116dac7ac83dd08922998"
+      "sha256": "dff25291423ae336b1fd1047700c5399c6a29085ec6a35a766e7fffd3acf583b"
     },
     {
       "path": "packages/storage/src/home-network-store.ts",
       "sha256": "7a382e90e5ef3951af0335e15572f3fd693fa3eacdc87c120950e2d0aa217134"
     },
     {
+      "path": "packages/storage/src/household-content.ts",
+      "sha256": "63abe8401ddaa500b056e8641f0c1cf7c032488bf997c9bbff33220e20085381"
+    },
+    {
+      "path": "packages/storage/src/household-store.ts",
+      "sha256": "3c1664c92b7a3ec212d613c5d37206028575ed7492a375fd0692c2b2568b12b8"
+    },
+    {
       "path": "packages/storage/src/index.ts",
-      "sha256": "60ff3664988c4ff2fcd04ede6c806a86130276aeef388dd5b4b82114d0c8bf4a"
+      "sha256": "e9c2082a7f5fa5e0e307c46289cb2ed774c81e12ba8ec7d3379018bd19890a00"
     },
     {
       "path": "packages/storage/src/intent-shadow-store.ts",
@@ -813,7 +1209,7 @@
     },
     {
       "path": "packages/storage/src/memory-store.ts",
-      "sha256": "c05bfa131e75557755136d168f49084e7b475916bd056fd9e1b5012ff974bfcf"
+      "sha256": "02f8a43363dc9688a33c77b1e831d772d0cd7b49d7b551e73316bc1dbdf318ea"
     },
     {
       "path": "packages/storage/src/migrations.ts",
@@ -821,11 +1217,11 @@
     },
     {
       "path": "packages/storage/src/operation-commands.ts",
-      "sha256": "811cf6015a4bceca731823b12c504f083107fcd0e8392b77ac38364c7cba6c06"
+      "sha256": "a93985f654628cb50640fdb97670df5fe696bca05cdba11c6ab616e7d7f5e3fb"
     },
     {
       "path": "packages/storage/src/operation-store.ts",
-      "sha256": "f78acf073862bc3d014ee298ba2be29e75b21ce85a010fdebe5af7b3efd49829"
+      "sha256": "de976520c5e7ebaaeab430ff3bab8a99c8eea88e3c517947ee43ab6d74de7cfb"
     },
     {
       "path": "packages/storage/src/pairing-store.ts",
@@ -833,11 +1229,15 @@
     },
     {
       "path": "packages/storage/src/policy.ts",
-      "sha256": "b4d5fb0a7f6890807a5d5227c5461e3b9258a5c27d6cad9351e4d5a67ac642f9"
+      "sha256": "d5004ed27d8b157c4d7716c34de7bfd66d89974d3774a79db4b1c843e351f9f5"
+    },
+    {
+      "path": "packages/storage/src/research-store.ts",
+      "sha256": "61c39393b61d83eebb206f8a5ed43737d9f72118916da0a35f366ff3f0ae01c7"
     },
     {
       "path": "packages/storage/src/restore-aftermath-store.ts",
-      "sha256": "9be2bc2d3b832cdc71723387fd2b804a6329b95935a737efaa662b40241f72bf"
+      "sha256": "ee0c15831d90b851551f5634ed0303be833e64384c0cc73c5195eafcef7c8c40"
     },
     {
       "path": "packages/storage/src/restore-facts.ts",
@@ -848,8 +1248,12 @@
       "sha256": "7d5630915562454de6b9c232d06579d4ffd477c60eabea39f92ec998edc5841a"
     },
     {
+      "path": "packages/storage/src/safety-store.ts",
+      "sha256": "6c940fb26f1feb2cc805147e3f4e9adaaddf1dd3759e01675c2419214fc2c4de"
+    },
+    {
       "path": "packages/storage/src/sealed-blob.ts",
-      "sha256": "deb16a12a4b4efff6732b6476259c1b35f17856e4a66fa7b006b66ecfd1523c4"
+      "sha256": "6db6a225e5d7a3bb73f1ed34d2a946f7d2db3cedb87be317e4ad22dda1d0cfd7"
     },
     {
       "path": "packages/storage/src/snapshot-store.ts",
@@ -858,6 +1262,10 @@
     {
       "path": "packages/storage/src/store-binding.ts",
       "sha256": "d3b442c704a90cafa5a598a080b9caa8671df38c78dde09f1133b5f3944779e9"
+    },
+    {
+      "path": "packages/storage/src/sync-store.ts",
+      "sha256": "ee46500ee4a7060ed25589fc5840a41809a4084dddf8d31fc802e082173db02c"
     },
     {
       "path": "packages/storage/src/task-content.ts",
@@ -904,11 +1312,11 @@
     {
       "case_id": "X01",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの Core・独立した一時 DB・loopback HTTPS と模擬 provider HTTP",
         "devices": [
           "2 個の模擬端末（X02）・製品クライアントの TLS/WSS（X02・X11）。Electron 未起動"
@@ -920,7 +1328,7 @@
       "provider_state_changes": 1,
       "approvals": 1,
       "final_state": "succeeded",
-      "observed_at": "2026-11-14T07:07:07.747Z",
+      "observed_at": "2026-12-02T00:38:22.291Z",
       "deviation": null,
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -928,11 +1336,11 @@
     {
       "case_id": "X02",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの Core・独立した一時 DB・loopback HTTPS と模擬 provider HTTP",
         "devices": [
           "2 個の模擬端末（X02）・製品クライアントの TLS/WSS（X02・X11）。Electron 未起動"
@@ -944,7 +1352,7 @@
       "provider_state_changes": 1,
       "approvals": 1,
       "final_state": "succeeded",
-      "observed_at": "2026-11-14T07:07:07.747Z",
+      "observed_at": "2026-12-02T00:38:22.291Z",
       "deviation": null,
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -952,11 +1360,11 @@
     {
       "case_id": "X03",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの Core・独立した一時 DB・loopback HTTPS と模擬 provider HTTP",
         "devices": [
           "2 個の模擬端末（X02）・製品クライアントの TLS/WSS（X02・X11）。Electron 未起動"
@@ -968,7 +1376,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "awaiting_approval",
-      "observed_at": "2026-11-14T07:07:07.747Z",
+      "observed_at": "2026-12-02T00:38:22.291Z",
       "deviation": null,
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -976,11 +1384,11 @@
     {
       "case_id": "X04",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの Core・独立した一時 DB・loopback HTTPS と模擬 provider HTTP",
         "devices": [
           "2 個の模擬端末（X02）・製品クライアントの TLS/WSS（X02・X11）。Electron 未起動"
@@ -992,7 +1400,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "awaiting_approval",
-      "observed_at": "2026-11-14T07:07:07.747Z",
+      "observed_at": "2026-12-02T00:38:22.291Z",
       "deviation": null,
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1000,11 +1408,11 @@
     {
       "case_id": "X05-before-dispatch",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの Core・独立した一時 DB・loopback HTTPS と模擬 provider HTTP",
         "devices": [
           "2 個の模擬端末（X02）・製品クライアントの TLS/WSS（X02・X11）。Electron 未起動"
@@ -1016,7 +1424,7 @@
       "provider_state_changes": 0,
       "approvals": 1,
       "final_state": "cancelled",
-      "observed_at": "2026-11-14T07:07:07.747Z",
+      "observed_at": "2026-12-02T00:38:22.291Z",
       "deviation": null,
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1024,11 +1432,11 @@
     {
       "case_id": "X05-after-dispatch",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの Core・独立した一時 DB・loopback HTTPS と模擬 provider HTTP",
         "devices": [
           "2 個の模擬端末（X02）・製品クライアントの TLS/WSS（X02・X11）。Electron 未起動"
@@ -1040,7 +1448,7 @@
       "provider_state_changes": 1,
       "approvals": 1,
       "final_state": "reconciling",
-      "observed_at": "2026-11-14T07:07:07.747Z",
+      "observed_at": "2026-12-02T00:38:22.291Z",
       "deviation": null,
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1048,11 +1456,11 @@
     {
       "case_id": "X06",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの Core・独立した一時 DB・loopback HTTPS と模擬 provider HTTP",
         "devices": [
           "2 個の模擬端末（X02）・製品クライアントの TLS/WSS（X02・X11）。Electron 未起動"
@@ -1064,7 +1472,7 @@
       "provider_state_changes": 0,
       "approvals": 1,
       "final_state": "unknown_held",
-      "observed_at": "2026-11-14T07:07:07.747Z",
+      "observed_at": "2026-12-02T00:38:22.291Z",
       "deviation": null,
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1072,11 +1480,11 @@
     {
       "case_id": "X07",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの Core・独立した一時 DB・loopback HTTPS と模擬 provider HTTP",
         "devices": [
           "2 個の模擬端末（X02）・製品クライアントの TLS/WSS（X02・X11）。Electron 未起動"
@@ -1088,7 +1496,7 @@
       "provider_state_changes": 1,
       "approvals": 1,
       "final_state": "succeeded",
-      "observed_at": "2026-11-14T07:07:07.747Z",
+      "observed_at": "2026-12-02T00:38:22.291Z",
       "deviation": null,
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1096,11 +1504,11 @@
     {
       "case_id": "X08",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの Core・独立した一時 DB・loopback HTTPS と模擬 provider HTTP",
         "devices": [
           "2 個の模擬端末（X02）・製品クライアントの TLS/WSS（X02・X11）。Electron 未起動"
@@ -1112,7 +1520,7 @@
       "provider_state_changes": 1,
       "approvals": 1,
       "final_state": "succeeded",
-      "observed_at": "2026-11-14T07:07:07.747Z",
+      "observed_at": "2026-12-02T00:38:22.291Z",
       "deviation": null,
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1120,11 +1528,11 @@
     {
       "case_id": "X09",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの Core・独立した一時 DB・loopback HTTPS と模擬 provider HTTP",
         "devices": [
           "2 個の模擬端末（X02）・製品クライアントの TLS/WSS（X02・X11）。Electron 未起動"
@@ -1136,7 +1544,7 @@
       "provider_state_changes": 0,
       "approvals": 1,
       "final_state": "awaiting_approval",
-      "observed_at": "2026-11-14T07:07:07.747Z",
+      "observed_at": "2026-12-02T00:38:22.291Z",
       "deviation": null,
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1144,11 +1552,11 @@
     {
       "case_id": "B04-x10-after-draft-mechanism",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの Core・独立した一時 DB・loopback HTTPS と模擬 provider HTTP",
         "devices": [
           "2 個の模擬端末（X02）・製品クライアントの TLS/WSS（X02・X11）。Electron 未起動"
@@ -1160,7 +1568,7 @@
       "provider_state_changes": 0,
       "approvals": 1,
       "final_state": "unknown_held",
-      "observed_at": "2026-11-14T07:07:07.747Z",
+      "observed_at": "2026-12-02T00:38:22.291Z",
       "deviation": "工程の送出意図・結果不明の保存と再起動後の照合判断だけ。下書き・送信の縦断合格は B14。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1168,11 +1576,11 @@
     {
       "case_id": "B04-x10-after-send-accepted-mechanism",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの Core・独立した一時 DB・loopback HTTPS と模擬 provider HTTP",
         "devices": [
           "2 個の模擬端末（X02）・製品クライアントの TLS/WSS（X02・X11）。Electron 未起動"
@@ -1184,7 +1592,7 @@
       "provider_state_changes": 0,
       "approvals": 1,
       "final_state": "unknown_held",
-      "observed_at": "2026-11-14T07:07:07.747Z",
+      "observed_at": "2026-12-02T00:38:22.291Z",
       "deviation": "工程の送出意図・結果不明の保存と再起動後の照合判断だけ。下書き・送信の縦断合格は B14。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1192,11 +1600,11 @@
     {
       "case_id": "X11",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの Core・独立した一時 DB・loopback HTTPS と模擬 provider HTTP",
         "devices": [
           "2 個の模擬端末（X02）・製品クライアントの TLS/WSS（X02・X11）。Electron 未起動"
@@ -1208,7 +1616,7 @@
       "provider_state_changes": 1,
       "approvals": 1,
       "final_state": "succeeded",
-      "observed_at": "2026-11-14T07:07:07.747Z",
+      "observed_at": "2026-12-02T00:38:22.291Z",
       "deviation": null,
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1216,11 +1624,11 @@
     {
       "case_id": "X05-after-dispatch-draft",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの Core・独立した一時 DB・loopback HTTPS と模擬 provider HTTP",
         "devices": [
           "2 個の模擬端末（X02）・製品クライアントの TLS/WSS（X02・X11）。Electron 未起動"
@@ -1232,7 +1640,7 @@
       "provider_state_changes": 1,
       "approvals": 1,
       "final_state": "reconciling",
-      "observed_at": "2026-11-14T07:07:07.747Z",
+      "observed_at": "2026-12-02T00:38:22.291Z",
       "deviation": null,
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1240,11 +1648,11 @@
     {
       "case_id": "X06-draft",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの Core・独立した一時 DB・loopback HTTPS と模擬 provider HTTP",
         "devices": [
           "2 個の模擬端末（X02）・製品クライアントの TLS/WSS（X02・X11）。Electron 未起動"
@@ -1256,7 +1664,7 @@
       "provider_state_changes": 0,
       "approvals": 1,
       "final_state": "unknown_held",
-      "observed_at": "2026-11-14T07:07:07.747Z",
+      "observed_at": "2026-12-02T00:38:22.291Z",
       "deviation": null,
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1264,11 +1672,11 @@
     {
       "case_id": "X07-draft",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの Core・独立した一時 DB・loopback HTTPS と模擬 provider HTTP",
         "devices": [
           "2 個の模擬端末（X02）・製品クライアントの TLS/WSS（X02・X11）。Electron 未起動"
@@ -1280,7 +1688,7 @@
       "provider_state_changes": 1,
       "approvals": 1,
       "final_state": "succeeded",
-      "observed_at": "2026-11-14T07:07:07.747Z",
+      "observed_at": "2026-12-02T00:38:22.291Z",
       "deviation": null,
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1288,11 +1696,11 @@
     {
       "case_id": "X08-draft",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの Core・独立した一時 DB・loopback HTTPS と模擬 provider HTTP",
         "devices": [
           "2 個の模擬端末（X02）・製品クライアントの TLS/WSS（X02・X11）。Electron 未起動"
@@ -1304,7 +1712,7 @@
       "provider_state_changes": 1,
       "approvals": 1,
       "final_state": "succeeded",
-      "observed_at": "2026-11-14T07:07:07.747Z",
+      "observed_at": "2026-12-02T00:38:22.291Z",
       "deviation": null,
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1312,11 +1720,11 @@
     {
       "case_id": "QA27-read",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの Core・独立した一時 DB・loopback HTTPS と模擬 provider HTTP",
         "devices": [
           "2 個の模擬端末（X02）・製品クライアントの TLS/WSS（X02・X11）。Electron 未起動"
@@ -1328,7 +1736,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "answered",
-      "observed_at": "2026-11-14T07:07:07.747Z",
+      "observed_at": "2026-12-02T00:38:22.291Z",
       "deviation": "Core の API で確認。同じ画面からの 3 経路はデスクトップの main の部品の試験（two-clients.test.ts）で別に確認。Electron の画面と本物の OS 確認ダイアログは未実施。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1336,11 +1744,11 @@
     {
       "case_id": "QA27-local",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの Core・独立した一時 DB・loopback HTTPS と模擬 provider HTTP",
         "devices": [
           "2 個の模擬端末（X02）・製品クライアントの TLS/WSS（X02・X11）。Electron 未起動"
@@ -1352,7 +1760,7 @@
       "provider_state_changes": 0,
       "approvals": 1,
       "final_state": "succeeded",
-      "observed_at": "2026-11-14T07:07:07.747Z",
+      "observed_at": "2026-12-02T00:38:22.291Z",
       "deviation": "Core の API で確認。同じ画面からの 3 経路はデスクトップの main の部品の試験（two-clients.test.ts）で別に確認。Electron の画面と本物の OS 確認ダイアログは未実施。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1360,11 +1768,11 @@
     {
       "case_id": "QA27-remote",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの Core・独立した一時 DB・loopback HTTPS と模擬 provider HTTP",
         "devices": [
           "2 個の模擬端末（X02）・製品クライアントの TLS/WSS（X02・X11）。Electron 未起動"
@@ -1376,7 +1784,7 @@
       "provider_state_changes": 1,
       "approvals": 1,
       "final_state": "succeeded",
-      "observed_at": "2026-11-14T07:07:07.747Z",
+      "observed_at": "2026-12-02T00:38:22.291Z",
       "deviation": "Core の API で確認。同じ画面からの 3 経路はデスクトップの main の部品の試験（two-clients.test.ts）で別に確認。Electron の画面と本物の OS 確認ダイアログは未実施。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1384,11 +1792,11 @@
     {
       "case_id": "QA27-auth",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの Core・独立した一時 DB・loopback HTTPS と模擬 provider HTTP",
         "devices": [
           "2 個の模擬端末（X02）・製品クライアントの TLS/WSS（X02・X11）。Electron 未起動"
@@ -1400,7 +1808,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "refused_401",
-      "observed_at": "2026-11-14T07:07:07.747Z",
+      "observed_at": "2026-12-02T00:38:22.291Z",
       "deviation": "Core の API で確認。同じ画面からの 3 経路はデスクトップの main の部品の試験（two-clients.test.ts）で別に確認。Electron の画面と本物の OS 確認ダイアログは未実施。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1408,11 +1816,11 @@
     {
       "case_id": "QA27-expiry",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの Core・独立した一時 DB・loopback HTTPS と模擬 provider HTTP",
         "devices": [
           "2 個の模擬端末（X02）・製品クライアントの TLS/WSS（X02・X11）。Electron 未起動"
@@ -1424,7 +1832,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "refused_410",
-      "observed_at": "2026-11-14T07:07:07.747Z",
+      "observed_at": "2026-12-02T00:38:22.291Z",
       "deviation": "Core の API で確認。同じ画面からの 3 経路はデスクトップの main の部品の試験（two-clients.test.ts）で別に確認。Electron の画面と本物の OS 確認ダイアログは未実施。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1432,11 +1840,11 @@
     {
       "case_id": "QA28",
       "kind": "simulated",
-      "commit": "cd0a2bec6ca4e3ea4acf69b512e66adefbe61799",
+      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
       "contract_version": "1.0.0",
-      "db_version": "12",
+      "db_version": "27",
       "environment": {
-        "os": "darwin 25.6.0 / v24.19.0",
+        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
         "hub": "同一プロセスの Core・独立した一時 DB・loopback HTTPS と模擬 provider HTTP",
         "devices": [
           "2 個の模擬端末（X02）・製品クライアントの TLS/WSS（X02・X11）。Electron 未起動"
@@ -1448,7 +1856,7 @@
       "provider_state_changes": 0,
       "approvals": 1,
       "final_state": "succeeded",
-      "observed_at": "2026-11-14T07:07:07.747Z",
+      "observed_at": "2026-12-02T00:38:22.291Z",
       "deviation": null,
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1485,8 +1893,8 @@
       ],
       "faults": ["after_external_apply_before_response"],
       "observed": {
-        "operation_id": "53012b92-73c4-49db-bd46-a52f920179cd",
-        "db_version": "12",
+        "operation_id": "a0bff972-e4dd-4261-a814-23d1003b173b",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -1521,7 +1929,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "a45a3047-d70b-4e8d-9f7d-9c21398114ff",
+            "approval_id": "e923ba27-d8c6-420e-8e58-3d23f79b12e3",
             "content_version": "1",
             "route": "screen",
             "status": "consumed"
@@ -1529,11 +1937,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "a18ca303-de7a-404a-9387-9bd0b9ceff04",
+            "attempt_id": "6e8d5446-b315-4985-93ce-4bdaf8c51bb3",
             "content_version": "1",
-            "approval_id": "a45a3047-d70b-4e8d-9f7d-9c21398114ff",
+            "approval_id": "e923ba27-d8c6-420e-8e58-3d23f79b12e3",
             "status": "succeeded",
-            "dispatch_intent_at": 1794639890397,
+            "dispatch_intent_at": 1796171683257,
             "external_id": "mail-001",
             "result_status": "confirmed_success"
           }
@@ -1542,15 +1950,15 @@
           {
             "step_id": "1-apply_labels",
             "step_kind": "apply_labels",
-            "dispatch_intent_at": 1794639890397,
+            "dispatch_intent_at": 1796171683257,
             "result_status": "confirmed_success",
             "external_id": "mail-001"
           }
         ],
         "provider_receipts": [
           {
-            "operation_id": "53012b92-73c4-49db-bd46-a52f920179cd",
-            "attempt_id": "a18ca303-de7a-404a-9387-9bd0b9ceff04",
+            "operation_id": "a0bff972-e4dd-4261-a814-23d1003b173b",
+            "attempt_id": "6e8d5446-b315-4985-93ce-4bdaf8c51bb3",
             "step_id": "1-apply_labels",
             "receive_order": 1,
             "applied": true,
@@ -1604,8 +2012,8 @@
       ],
       "faults": ["core_restart"],
       "observed": {
-        "operation_id": "fc92619c-1317-4526-88a0-ef17a5618a29",
-        "db_version": "12",
+        "operation_id": "389c3aa2-e580-4e2d-8637-3af450c67a73",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -1656,8 +2064,8 @@
       ],
       "faults": ["local_commit_before_ack"],
       "observed": {
-        "operation_id": "9ccc3e11-d66a-417f-814a-ee86a3b41009",
-        "db_version": "12",
+        "operation_id": "79a1a2bb-2654-4663-824b-ca3bde46ac41",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -1677,7 +2085,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "ecd6c0fd-3301-46fc-be3a-78c10704f401",
+            "approval_id": "76c4cf14-2da3-4ce5-8e0f-33dcbaf24cbe",
             "content_version": "1",
             "route": "screen",
             "status": "consumed"
@@ -1685,12 +2093,12 @@
         ],
         "attempts": [
           {
-            "attempt_id": "84b4a0d4-4eda-4ad7-89c7-3a406b759b18",
+            "attempt_id": "26331974-4fd2-4be1-9a4f-3256576b85a5",
             "content_version": "1",
-            "approval_id": "ecd6c0fd-3301-46fc-be3a-78c10704f401",
+            "approval_id": "76c4cf14-2da3-4ce5-8e0f-33dcbaf24cbe",
             "status": "succeeded",
-            "dispatch_intent_at": 1794639894997,
-            "external_id": "6d04a0df-deac-4126-bcf8-30ef720e1701",
+            "dispatch_intent_at": 1796171689319,
+            "external_id": "a6d23d56-05d2-4036-ad2f-44112c6fe8e1",
             "result_status": "confirmed_success"
           }
         ],
@@ -1745,7 +2153,7 @@
         "provider_requests": 0,
         "provider_state_changes": 0,
         "approval_count": 0,
-        "db_version": "12",
+        "db_version": "27",
         "final_state": "refused_410",
         "counts": {
           "operations": 2,
@@ -1795,7 +2203,7 @@
         "provider_requests": 0,
         "provider_state_changes": 0,
         "approval_count": 0,
-        "db_version": "12",
+        "db_version": "27",
         "final_state": "refused_401",
         "counts": {
           "operations": 2,
@@ -1838,8 +2246,8 @@
       ],
       "faults": ["after_dispatch_intent_before_send", "core_restart"],
       "observed": {
-        "operation_id": "5967d5f4-0165-4621-9dd2-a2ea60536944",
-        "db_version": "12",
+        "operation_id": "cbe113f0-2692-45af-af62-77b0cfb8cee0",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -1869,7 +2277,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "c2d4d6e2-9dbd-4414-9caf-4a01e3b85e80",
+            "approval_id": "120908e9-8dc7-4c87-aa76-66678c1850ce",
             "content_version": "1",
             "route": "screen",
             "status": "valid"
@@ -1877,11 +2285,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "96d7aa2d-ed79-46af-b68e-f2a71586b3af",
+            "attempt_id": "b40b5f99-2914-4dbb-b24a-83641fd55aa7",
             "content_version": "1",
-            "approval_id": "c2d4d6e2-9dbd-4414-9caf-4a01e3b85e80",
+            "approval_id": "120908e9-8dc7-4c87-aa76-66678c1850ce",
             "status": "unknown_held",
-            "dispatch_intent_at": 1794639900472,
+            "dispatch_intent_at": 1796171696383,
             "external_id": null,
             "result_status": "unknown"
           }
@@ -1890,7 +2298,7 @@
           {
             "step_id": "2-send",
             "step_kind": "send",
-            "dispatch_intent_at": 1794639900472,
+            "dispatch_intent_at": 1796171696383,
             "result_status": "unknown",
             "external_id": null
           }
@@ -1940,8 +2348,8 @@
       ],
       "faults": ["approval_barrier"],
       "observed": {
-        "operation_id": "060e25ce-62b4-4fb5-8694-dd1eca1c7867",
-        "db_version": "12",
+        "operation_id": "c6b35814-2560-41f7-b4df-a91a6c531d39",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -1976,7 +2384,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "95cb2d49-230f-4d9f-8ace-efa6b8881d04",
+            "approval_id": "0cd6a200-8c2d-4c19-878b-27d14b821242",
             "content_version": "1",
             "route": "screen",
             "status": "consumed"
@@ -1984,11 +2392,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "917f217a-e039-4b4d-af49-e86a4ed769cb",
+            "attempt_id": "c02e4b83-7d3a-4e8f-a5de-f971edf31863",
             "content_version": "1",
-            "approval_id": "95cb2d49-230f-4d9f-8ace-efa6b8881d04",
+            "approval_id": "0cd6a200-8c2d-4c19-878b-27d14b821242",
             "status": "succeeded",
-            "dispatch_intent_at": 1794639904427,
+            "dispatch_intent_at": 1796171701529,
             "external_id": "mail-001",
             "result_status": "confirmed_success"
           }
@@ -1997,15 +2405,15 @@
           {
             "step_id": "1-apply_labels",
             "step_kind": "apply_labels",
-            "dispatch_intent_at": 1794639904427,
+            "dispatch_intent_at": 1796171701529,
             "result_status": "confirmed_success",
             "external_id": "mail-001"
           }
         ],
         "provider_receipts": [
           {
-            "operation_id": "060e25ce-62b4-4fb5-8694-dd1eca1c7867",
-            "attempt_id": "917f217a-e039-4b4d-af49-e86a4ed769cb",
+            "operation_id": "c6b35814-2560-41f7-b4df-a91a6c531d39",
+            "attempt_id": "c02e4b83-7d3a-4e8f-a5de-f971edf31863",
             "step_id": "1-apply_labels",
             "receive_order": 1,
             "applied": true,
@@ -2059,8 +2467,8 @@
       ],
       "faults": ["response_timeout_then_late_apply"],
       "observed": {
-        "operation_id": "447a0376-64d0-464d-9d59-a1e3699be1e6",
-        "db_version": "12",
+        "operation_id": "05941fc1-7d36-42fe-ac8c-3665e9e62a54",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -2100,7 +2508,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "a27fe521-2d80-494a-a6b2-cc737b578550",
+            "approval_id": "c5c8259f-e592-4f5c-a8d9-1234d9aea783",
             "content_version": "1",
             "route": "screen",
             "status": "consumed"
@@ -2108,11 +2516,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "2f946f2d-bc45-4d03-88dc-4db027d61751",
+            "attempt_id": "6f4cf660-344c-4c61-b5a8-65f717bd7f18",
             "content_version": "1",
-            "approval_id": "a27fe521-2d80-494a-a6b2-cc737b578550",
+            "approval_id": "c5c8259f-e592-4f5c-a8d9-1234d9aea783",
             "status": "succeeded",
-            "dispatch_intent_at": 1794639906333,
+            "dispatch_intent_at": 1796171704545,
             "external_id": "mail-001",
             "result_status": "confirmed_success"
           }
@@ -2121,15 +2529,15 @@
           {
             "step_id": "1-apply_labels",
             "step_kind": "apply_labels",
-            "dispatch_intent_at": 1794639906333,
+            "dispatch_intent_at": 1796171704545,
             "result_status": "confirmed_success",
             "external_id": "mail-001"
           }
         ],
         "provider_receipts": [
           {
-            "operation_id": "447a0376-64d0-464d-9d59-a1e3699be1e6",
-            "attempt_id": "2f946f2d-bc45-4d03-88dc-4db027d61751",
+            "operation_id": "05941fc1-7d36-42fe-ac8c-3665e9e62a54",
+            "attempt_id": "6f4cf660-344c-4c61-b5a8-65f717bd7f18",
             "step_id": "1-apply_labels",
             "receive_order": 1,
             "applied": true,
@@ -2190,7 +2598,7 @@
         "provider_requests": 0,
         "provider_state_changes": 0,
         "approval_count": 0,
-        "db_version": "12",
+        "db_version": "27",
         "final_state": "answered",
         "counts": {
           "operations": 0,
@@ -2229,8 +2637,8 @@
       ],
       "faults": ["after_external_apply_before_response"],
       "observed": {
-        "operation_id": "1996ae4f-ca45-4f02-9410-8983f610b41c",
-        "db_version": "12",
+        "operation_id": "44787f74-2a61-4b6c-bfb3-008985c51a9b",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -2265,7 +2673,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "ce11cb8d-ca4c-4c70-ab04-8f27e134769f",
+            "approval_id": "c816dac3-bd4a-47ed-97d8-f8f588095674",
             "content_version": "1",
             "route": "screen",
             "status": "consumed"
@@ -2273,11 +2681,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "7117eeac-0d88-47ab-9495-3e799c81dcc8",
+            "attempt_id": "f47c5ca1-74c2-458a-8d08-742d3f747d8e",
             "content_version": "1",
-            "approval_id": "ce11cb8d-ca4c-4c70-ab04-8f27e134769f",
+            "approval_id": "c816dac3-bd4a-47ed-97d8-f8f588095674",
             "status": "succeeded",
-            "dispatch_intent_at": 1794639910916,
+            "dispatch_intent_at": 1796171709745,
             "external_id": "draft-001",
             "result_status": "confirmed_success"
           }
@@ -2286,15 +2694,15 @@
           {
             "step_id": "1-create_draft",
             "step_kind": "create_draft",
-            "dispatch_intent_at": 1794639910916,
+            "dispatch_intent_at": 1796171709745,
             "result_status": "confirmed_success",
             "external_id": "draft-001"
           }
         ],
         "provider_receipts": [
           {
-            "operation_id": "1996ae4f-ca45-4f02-9410-8983f610b41c",
-            "attempt_id": "7117eeac-0d88-47ab-9495-3e799c81dcc8",
+            "operation_id": "44787f74-2a61-4b6c-bfb3-008985c51a9b",
+            "attempt_id": "f47c5ca1-74c2-458a-8d08-742d3f747d8e",
             "step_id": "1-create_draft",
             "receive_order": 1,
             "applied": true,
@@ -2312,7 +2720,7 @@
         },
         "provider_drafts": [
           {
-            "marker": "buddy-op:1996ae4f-ca45-4f02-9410-8983f610b41c:1",
+            "marker": "buddy-op:44787f74-2a61-4b6c-bfb3-008985c51a9b:1",
             "status": "draft"
           }
         ],
@@ -2351,8 +2759,8 @@
       ],
       "faults": ["after_target_recheck"],
       "observed": {
-        "operation_id": "fda9fe01-853f-4761-8d5f-e039aad0be51",
-        "db_version": "12",
+        "operation_id": "7d44342d-4ca8-4cc9-aa61-0d4d3c44f6ff",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -2377,7 +2785,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "343f9274-11f6-4791-beaa-2350301d757f",
+            "approval_id": "f8a5e10f-e7ba-4420-b004-36d55ca31d21",
             "content_version": "1",
             "route": "screen",
             "status": "valid"
@@ -2385,9 +2793,9 @@
         ],
         "attempts": [
           {
-            "attempt_id": "adf3244b-e18a-48fc-86b4-6a5d618bc184",
+            "attempt_id": "920c93e6-15aa-467a-9cde-78bff99731b3",
             "content_version": "1",
-            "approval_id": "343f9274-11f6-4791-beaa-2350301d757f",
+            "approval_id": "f8a5e10f-e7ba-4420-b004-36d55ca31d21",
             "status": "cancelled",
             "dispatch_intent_at": null,
             "external_id": null,
@@ -2435,8 +2843,8 @@
       ],
       "faults": ["after_dispatch_intent_before_send"],
       "observed": {
-        "operation_id": "48fb12cc-3b4f-48d0-92d7-c411422c5739",
-        "db_version": "12",
+        "operation_id": "4ce093ce-8358-48b7-8b5c-ec7093db8b8c",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -2466,7 +2874,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "8602002f-36ed-4c49-a10f-b96899462c34",
+            "approval_id": "fdfbdb9a-585e-428c-9f83-e9272e5c73f9",
             "content_version": "1",
             "route": "screen",
             "status": "valid"
@@ -2474,11 +2882,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "90c5a613-8da8-42eb-b1ff-518c2f3f321c",
+            "attempt_id": "774a53e1-bcf7-45d6-9d69-d2bfbc72b063",
             "content_version": "1",
-            "approval_id": "8602002f-36ed-4c49-a10f-b96899462c34",
+            "approval_id": "fdfbdb9a-585e-428c-9f83-e9272e5c73f9",
             "status": "reconciling",
-            "dispatch_intent_at": 1794639915097,
+            "dispatch_intent_at": 1796171716021,
             "external_id": "draft-001",
             "result_status": null
           }
@@ -2487,15 +2895,15 @@
           {
             "step_id": "1-create_draft",
             "step_kind": "create_draft",
-            "dispatch_intent_at": 1794639915097,
+            "dispatch_intent_at": 1796171716021,
             "result_status": null,
             "external_id": null
           }
         ],
         "provider_receipts": [
           {
-            "operation_id": "48fb12cc-3b4f-48d0-92d7-c411422c5739",
-            "attempt_id": "90c5a613-8da8-42eb-b1ff-518c2f3f321c",
+            "operation_id": "4ce093ce-8358-48b7-8b5c-ec7093db8b8c",
+            "attempt_id": "774a53e1-bcf7-45d6-9d69-d2bfbc72b063",
             "step_id": "1-create_draft",
             "receive_order": 1,
             "applied": true,
@@ -2513,7 +2921,7 @@
         },
         "provider_drafts": [
           {
-            "marker": "buddy-op:48fb12cc-3b4f-48d0-92d7-c411422c5739:1",
+            "marker": "buddy-op:4ce093ce-8358-48b7-8b5c-ec7093db8b8c:1",
             "status": "draft"
           }
         ],
@@ -2551,8 +2959,8 @@
       ],
       "faults": ["after_dispatch_intent_before_send"],
       "observed": {
-        "operation_id": "57ea46d1-859d-435c-96fb-38977bbace02",
-        "db_version": "12",
+        "operation_id": "a1dcefcb-d4fd-4165-ab14-cb21c2b3de1f",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -2582,7 +2990,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "1585b822-506e-42f6-8b31-63837524b3ad",
+            "approval_id": "ba9cfd8e-cbec-43a3-b6db-6f31a4c98953",
             "content_version": "1",
             "route": "screen",
             "status": "valid"
@@ -2590,11 +2998,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "848c42af-17c2-47bb-9e39-fa35ae658f3a",
+            "attempt_id": "34ce5a79-7cbb-40f3-af12-5156fd92d1f7",
             "content_version": "1",
-            "approval_id": "1585b822-506e-42f6-8b31-63837524b3ad",
+            "approval_id": "ba9cfd8e-cbec-43a3-b6db-6f31a4c98953",
             "status": "reconciling",
-            "dispatch_intent_at": 1794639916792,
+            "dispatch_intent_at": 1796171718985,
             "external_id": "mail-001",
             "result_status": null
           }
@@ -2603,15 +3011,15 @@
           {
             "step_id": "1-apply_labels",
             "step_kind": "apply_labels",
-            "dispatch_intent_at": 1794639916792,
+            "dispatch_intent_at": 1796171718985,
             "result_status": null,
             "external_id": null
           }
         ],
         "provider_receipts": [
           {
-            "operation_id": "57ea46d1-859d-435c-96fb-38977bbace02",
-            "attempt_id": "848c42af-17c2-47bb-9e39-fa35ae658f3a",
+            "operation_id": "a1dcefcb-d4fd-4165-ab14-cb21c2b3de1f",
+            "attempt_id": "34ce5a79-7cbb-40f3-af12-5156fd92d1f7",
             "step_id": "1-apply_labels",
             "receive_order": 1,
             "applied": true,
@@ -2664,8 +3072,8 @@
       ],
       "faults": ["response_timeout_then_late_apply"],
       "observed": {
-        "operation_id": "afd675a2-7d40-4f2c-ac5d-4dc938d11786",
-        "db_version": "12",
+        "operation_id": "245feed3-dfc1-4415-a649-38fa1a3fa39e",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -2705,7 +3113,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "d2331506-95ce-4a30-a640-1eaccb5246c7",
+            "approval_id": "f552d3d3-8d76-419f-900a-215ef4670cec",
             "content_version": "1",
             "route": "screen",
             "status": "consumed"
@@ -2713,11 +3121,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "e6de6072-6e1a-4eef-81bf-1cbb19a6a31a",
+            "attempt_id": "9c828242-d2e9-4155-bc97-01d0af87a279",
             "content_version": "1",
-            "approval_id": "d2331506-95ce-4a30-a640-1eaccb5246c7",
+            "approval_id": "f552d3d3-8d76-419f-900a-215ef4670cec",
             "status": "succeeded",
-            "dispatch_intent_at": 1794639918423,
+            "dispatch_intent_at": 1796171721862,
             "external_id": "draft-001",
             "result_status": "confirmed_success"
           }
@@ -2726,15 +3134,15 @@
           {
             "step_id": "1-create_draft",
             "step_kind": "create_draft",
-            "dispatch_intent_at": 1794639918423,
+            "dispatch_intent_at": 1796171721862,
             "result_status": "confirmed_success",
             "external_id": "draft-001"
           }
         ],
         "provider_receipts": [
           {
-            "operation_id": "afd675a2-7d40-4f2c-ac5d-4dc938d11786",
-            "attempt_id": "e6de6072-6e1a-4eef-81bf-1cbb19a6a31a",
+            "operation_id": "245feed3-dfc1-4415-a649-38fa1a3fa39e",
+            "attempt_id": "9c828242-d2e9-4155-bc97-01d0af87a279",
             "step_id": "1-create_draft",
             "receive_order": 1,
             "applied": true,
@@ -2752,7 +3160,7 @@
         },
         "provider_drafts": [
           {
-            "marker": "buddy-op:afd675a2-7d40-4f2c-ac5d-4dc938d11786:1",
+            "marker": "buddy-op:245feed3-dfc1-4415-a649-38fa1a3fa39e:1",
             "status": "draft"
           }
         ],
@@ -2791,8 +3199,8 @@
       ],
       "faults": ["after_dispatch_intent_before_send", "core_restart"],
       "observed": {
-        "operation_id": "36b944ba-78c8-4e10-bbfa-7fd0a1b46d49",
-        "db_version": "12",
+        "operation_id": "4799e6f4-44be-4b22-9e17-fbe95bea65b6",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -2822,7 +3230,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "98ca9849-3145-42c8-9583-b90d8f2bea8b",
+            "approval_id": "760eaa58-8a0f-412b-8e16-700d2ba03e2e",
             "content_version": "1",
             "route": "screen",
             "status": "valid"
@@ -2830,11 +3238,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "f00f6a0a-5e7d-43db-9db0-67cc34284ffb",
+            "attempt_id": "260c7787-f312-4ae1-ad90-bd94652ceaf4",
             "content_version": "1",
-            "approval_id": "98ca9849-3145-42c8-9583-b90d8f2bea8b",
+            "approval_id": "760eaa58-8a0f-412b-8e16-700d2ba03e2e",
             "status": "unknown_held",
-            "dispatch_intent_at": 1794639919693,
+            "dispatch_intent_at": 1796171724149,
             "external_id": null,
             "result_status": "unknown"
           }
@@ -2843,7 +3251,7 @@
           {
             "step_id": "1-create_draft",
             "step_kind": "create_draft",
-            "dispatch_intent_at": 1794639919693,
+            "dispatch_intent_at": 1796171724149,
             "result_status": "unknown",
             "external_id": null
           }
@@ -2893,8 +3301,8 @@
       ],
       "faults": ["after_dispatch_intent_before_send", "core_restart"],
       "observed": {
-        "operation_id": "3e0d7111-eeeb-43ce-b394-ca74adb93c5e",
-        "db_version": "12",
+        "operation_id": "a916b15b-1120-4716-8884-f27120a6a56e",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -2924,7 +3332,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "cec5c192-439a-4afe-ba0f-b0af210306ea",
+            "approval_id": "42c4baf6-3dc1-404b-b6f2-b594baa9c888",
             "content_version": "1",
             "route": "screen",
             "status": "valid"
@@ -2932,11 +3340,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "a0d7bb5d-1087-41cd-8085-4d356b11538f",
+            "attempt_id": "b0f88db7-df28-460f-903e-fafd6bbcefc4",
             "content_version": "1",
-            "approval_id": "cec5c192-439a-4afe-ba0f-b0af210306ea",
+            "approval_id": "42c4baf6-3dc1-404b-b6f2-b594baa9c888",
             "status": "unknown_held",
-            "dispatch_intent_at": 1794639921747,
+            "dispatch_intent_at": 1796171727553,
             "external_id": null,
             "result_status": "unknown"
           }
@@ -2945,7 +3353,7 @@
           {
             "step_id": "1-create_draft",
             "step_kind": "create_draft",
-            "dispatch_intent_at": 1794639921747,
+            "dispatch_intent_at": 1796171727553,
             "result_status": "unknown",
             "external_id": null
           }
@@ -2991,8 +3399,8 @@
       ],
       "faults": [],
       "observed": {
-        "operation_id": "97e3a753-6167-4295-a6ad-ec21a63f7bab",
-        "db_version": "12",
+        "operation_id": "4a22e012-d3fe-46ea-96c5-12f070007342",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -3027,7 +3435,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "ec881a74-0865-4fd6-be92-4e9714776b1a",
+            "approval_id": "ea8e7cfc-a778-44d1-80a6-7d3cc0ecd985",
             "content_version": "1",
             "route": "screen",
             "status": "consumed"
@@ -3035,11 +3443,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "45c6e008-c73d-45f4-b139-13e07e01adbb",
+            "attempt_id": "3dcc5d5b-e72b-4319-a018-7d545de0438a",
             "content_version": "1",
-            "approval_id": "ec881a74-0865-4fd6-be92-4e9714776b1a",
+            "approval_id": "ea8e7cfc-a778-44d1-80a6-7d3cc0ecd985",
             "status": "succeeded",
-            "dispatch_intent_at": 1794639925262,
+            "dispatch_intent_at": 1796171733553,
             "external_id": "draft-001",
             "result_status": "confirmed_success"
           }
@@ -3048,15 +3456,15 @@
           {
             "step_id": "1-create_draft",
             "step_kind": "create_draft",
-            "dispatch_intent_at": 1794639925262,
+            "dispatch_intent_at": 1796171733553,
             "result_status": "confirmed_success",
             "external_id": "draft-001"
           }
         ],
         "provider_receipts": [
           {
-            "operation_id": "97e3a753-6167-4295-a6ad-ec21a63f7bab",
-            "attempt_id": "45c6e008-c73d-45f4-b139-13e07e01adbb",
+            "operation_id": "4a22e012-d3fe-46ea-96c5-12f070007342",
+            "attempt_id": "3dcc5d5b-e72b-4319-a018-7d545de0438a",
             "step_id": "1-create_draft",
             "receive_order": 1,
             "applied": true,
@@ -3074,7 +3482,7 @@
         },
         "provider_drafts": [
           {
-            "marker": "buddy-op:97e3a753-6167-4295-a6ad-ec21a63f7bab:1",
+            "marker": "buddy-op:4a22e012-d3fe-46ea-96c5-12f070007342:1",
             "status": "draft"
           }
         ],
@@ -3112,8 +3520,8 @@
       ],
       "faults": ["after_dispatch_intent_before_send", "core_restart"],
       "observed": {
-        "operation_id": "04b7c7c9-762f-4f20-ab39-4a34708ec83e",
-        "db_version": "12",
+        "operation_id": "f99dd49b-1261-489a-a334-9bd1dbb928de",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -3143,7 +3551,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "e8f94149-f3e3-4a0a-8c48-403782bdcc49",
+            "approval_id": "a274d537-1005-4a77-a8a3-3ebd0ced7fa8",
             "content_version": "1",
             "route": "screen",
             "status": "valid"
@@ -3151,11 +3559,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "660a8d93-b416-44b7-a03f-ee182bc30a60",
+            "attempt_id": "35d48fe7-341a-4023-a1b8-8981a706b357",
             "content_version": "1",
-            "approval_id": "e8f94149-f3e3-4a0a-8c48-403782bdcc49",
+            "approval_id": "a274d537-1005-4a77-a8a3-3ebd0ced7fa8",
             "status": "unknown_held",
-            "dispatch_intent_at": 1794639926894,
+            "dispatch_intent_at": 1796171736720,
             "external_id": null,
             "result_status": "unknown"
           }
@@ -3164,7 +3572,7 @@
           {
             "step_id": "1-apply_labels",
             "step_kind": "apply_labels",
-            "dispatch_intent_at": 1794639926894,
+            "dispatch_intent_at": 1796171736720,
             "result_status": "unknown",
             "external_id": null
           }
@@ -3209,8 +3617,8 @@
       ],
       "faults": [],
       "observed": {
-        "operation_id": "5e3ec860-1618-41f7-87d6-a7b7a025559c",
-        "db_version": "12",
+        "operation_id": "717db472-0ed2-40cc-9e81-3e0679c78c9c",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -3230,7 +3638,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "39141f15-e81d-413c-8d30-2fcd355a4237",
+            "approval_id": "b77a1244-df8f-4735-b0f8-737aa749e614",
             "content_version": "1",
             "route": "screen",
             "status": "consumed"
@@ -3238,12 +3646,12 @@
         ],
         "attempts": [
           {
-            "attempt_id": "57e2ba68-ff1b-4d23-9b85-1cea615c4791",
+            "attempt_id": "790bbcf2-4896-410d-882c-d0b4724541f1",
             "content_version": "1",
-            "approval_id": "39141f15-e81d-413c-8d30-2fcd355a4237",
+            "approval_id": "b77a1244-df8f-4735-b0f8-737aa749e614",
             "status": "succeeded",
-            "dispatch_intent_at": 1794639930000,
-            "external_id": "b290d140-4899-4355-8bd8-e1614a495bff",
+            "dispatch_intent_at": 1796171742426,
+            "external_id": "f5c2c9b0-34c7-4723-b278-bbf643d5e4c4",
             "result_status": "confirmed_success"
           }
         ],
@@ -3289,8 +3697,8 @@
       ],
       "faults": [],
       "observed": {
-        "operation_id": "16252387-2e7c-419b-9a1d-62ea1c65bd8a",
-        "db_version": "12",
+        "operation_id": "bcc21e75-1bb7-4e97-81cc-0034287ac0e1",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -3346,8 +3754,8 @@
       ],
       "faults": ["core_restart"],
       "observed": {
-        "operation_id": "f7aa13a8-291f-43fe-becc-a4b8dc5818da",
-        "db_version": "12",
+        "operation_id": "af62145f-4a1a-4b21-8408-c6caf2bd09ca",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -3382,7 +3790,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "d9e58dc5-68d3-4960-82a3-f6b53093e06e",
+            "approval_id": "bd9197ac-f6fc-4954-a125-97e0fe1fddae",
             "content_version": "1",
             "route": "screen",
             "status": "consumed"
@@ -3390,11 +3798,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "e261d353-3c31-461e-abcf-ffd9aac610ea",
+            "attempt_id": "3a75d5af-3e2f-41cf-b917-e6cdbbd9fbad",
             "content_version": "1",
-            "approval_id": "d9e58dc5-68d3-4960-82a3-f6b53093e06e",
+            "approval_id": "bd9197ac-f6fc-4954-a125-97e0fe1fddae",
             "status": "succeeded",
-            "dispatch_intent_at": 1794639932990,
+            "dispatch_intent_at": 1796171747542,
             "external_id": "mail-001",
             "result_status": "confirmed_success"
           }
@@ -3403,15 +3811,15 @@
           {
             "step_id": "1-apply_labels",
             "step_kind": "apply_labels",
-            "dispatch_intent_at": 1794639932990,
+            "dispatch_intent_at": 1796171747542,
             "result_status": "confirmed_success",
             "external_id": "mail-001"
           }
         ],
         "provider_receipts": [
           {
-            "operation_id": "f7aa13a8-291f-43fe-becc-a4b8dc5818da",
-            "attempt_id": "e261d353-3c31-461e-abcf-ffd9aac610ea",
+            "operation_id": "af62145f-4a1a-4b21-8408-c6caf2bd09ca",
+            "attempt_id": "3a75d5af-3e2f-41cf-b917-e6cdbbd9fbad",
             "step_id": "1-apply_labels",
             "receive_order": 1,
             "applied": true,
@@ -3464,8 +3872,8 @@
       ],
       "faults": ["after_event_delivery_before_ack", "core_restart"],
       "observed": {
-        "operation_id": "cffeca2b-7835-4ac8-a7cb-20c87c03b179",
-        "db_version": "12",
+        "operation_id": "dda95575-65d9-4af9-9a9e-2a2ceb88dfbc",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -3500,7 +3908,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "e929611f-9378-4b13-a221-4f8295fffc84",
+            "approval_id": "176ed864-9423-4343-8ae1-36dc15748eb1",
             "content_version": "1",
             "route": "screen",
             "status": "consumed"
@@ -3508,11 +3916,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "450ad2c1-305c-4dff-98ff-80786f817943",
+            "attempt_id": "083d8cc5-6bb3-44a3-b1df-38839721f221",
             "content_version": "1",
-            "approval_id": "e929611f-9378-4b13-a221-4f8295fffc84",
+            "approval_id": "176ed864-9423-4343-8ae1-36dc15748eb1",
             "status": "succeeded",
-            "dispatch_intent_at": 1794639935416,
+            "dispatch_intent_at": 1796171751757,
             "external_id": "mail-001",
             "result_status": "confirmed_success"
           }
@@ -3521,15 +3929,15 @@
           {
             "step_id": "1-apply_labels",
             "step_kind": "apply_labels",
-            "dispatch_intent_at": 1794639935416,
+            "dispatch_intent_at": 1796171751757,
             "result_status": "confirmed_success",
             "external_id": "mail-001"
           }
         ],
         "provider_receipts": [
           {
-            "operation_id": "cffeca2b-7835-4ac8-a7cb-20c87c03b179",
-            "attempt_id": "450ad2c1-305c-4dff-98ff-80786f817943",
+            "operation_id": "dda95575-65d9-4af9-9a9e-2a2ceb88dfbc",
+            "attempt_id": "083d8cc5-6bb3-44a3-b1df-38839721f221",
             "step_id": "1-apply_labels",
             "receive_order": 1,
             "applied": true,
@@ -3583,8 +3991,8 @@
       ],
       "faults": ["after_approval_save"],
       "observed": {
-        "operation_id": "8d5077f7-5f91-46d7-b0b7-eab09282d5cd",
-        "db_version": "12",
+        "operation_id": "7da2e3c2-c021-40cf-acd8-af95d7ed72b9",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -3609,7 +4017,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "295f3c0d-4e32-43e2-bdcb-0e1cc9f83d7e",
+            "approval_id": "7372fe93-5530-41a2-8f44-e4a72337efa7",
             "content_version": "1",
             "route": "screen",
             "status": "revoked"
@@ -3617,9 +4025,9 @@
         ],
         "attempts": [
           {
-            "attempt_id": "618c85c8-714e-40b2-8c2d-a74e6b12f243",
+            "attempt_id": "24f40bac-511a-442e-9eab-78004073b3c7",
             "content_version": "1",
-            "approval_id": "295f3c0d-4e32-43e2-bdcb-0e1cc9f83d7e",
+            "approval_id": "7372fe93-5530-41a2-8f44-e4a72337efa7",
             "status": "superseded",
             "dispatch_intent_at": null,
             "external_id": null,
@@ -3668,8 +4076,8 @@
       ],
       "faults": [],
       "observed": {
-        "operation_id": "327c4b05-dce5-4a4b-aeec-fd4fce9a7ae6",
-        "db_version": "12",
+        "operation_id": "884d9cc2-20c9-4a7e-9858-43161ae912f0",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -3704,7 +4112,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "fe71bb50-7879-4174-aec9-48f7a98cdaa2",
+            "approval_id": "4537c508-6c35-435a-b45e-4c656da5c83f",
             "content_version": "1",
             "route": "screen",
             "status": "consumed"
@@ -3712,11 +4120,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "64557174-1d9b-474b-a596-fcf79ebc2abd",
+            "attempt_id": "ebe4d612-1b67-4e62-b160-6b4e3f3df436",
             "content_version": "1",
-            "approval_id": "fe71bb50-7879-4174-aec9-48f7a98cdaa2",
+            "approval_id": "4537c508-6c35-435a-b45e-4c656da5c83f",
             "status": "succeeded",
-            "dispatch_intent_at": 1794639939885,
+            "dispatch_intent_at": 1796171759243,
             "external_id": "draft-001",
             "result_status": "confirmed_success"
           }
@@ -3725,15 +4133,15 @@
           {
             "step_id": "1-create_draft",
             "step_kind": "create_draft",
-            "dispatch_intent_at": 1794639939885,
+            "dispatch_intent_at": 1796171759243,
             "result_status": "confirmed_success",
             "external_id": "draft-001"
           }
         ],
         "provider_receipts": [
           {
-            "operation_id": "327c4b05-dce5-4a4b-aeec-fd4fce9a7ae6",
-            "attempt_id": "64557174-1d9b-474b-a596-fcf79ebc2abd",
+            "operation_id": "884d9cc2-20c9-4a7e-9858-43161ae912f0",
+            "attempt_id": "ebe4d612-1b67-4e62-b160-6b4e3f3df436",
             "step_id": "1-create_draft",
             "receive_order": 1,
             "applied": true,
@@ -3751,7 +4159,7 @@
         },
         "provider_drafts": [
           {
-            "marker": "buddy-op:327c4b05-dce5-4a4b-aeec-fd4fce9a7ae6:1",
+            "marker": "buddy-op:884d9cc2-20c9-4a7e-9858-43161ae912f0:1",
             "status": "draft"
           }
         ],
@@ -3796,7 +4204,7 @@
         "provider_requests": 0,
         "provider_state_changes": 0,
         "approval_count": 0,
-        "db_version": "12",
+        "db_version": "27",
         "final_state": "answered",
         "counts": {
           "operations": 0,
@@ -3835,8 +4243,8 @@
       ],
       "faults": ["after_dispatch_intent_before_send", "core_restart"],
       "observed": {
-        "operation_id": "1c9d7004-7506-4db3-af2a-317bd12daaa4",
-        "db_version": "12",
+        "operation_id": "42a851c5-2f4d-43f5-b024-ab4aff835932",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -3866,7 +4274,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "0a4e9301-2c87-4a35-a959-4c336723327a",
+            "approval_id": "1389d12c-240a-4194-a53d-27623ad79ad9",
             "content_version": "1",
             "route": "screen",
             "status": "valid"
@@ -3874,11 +4282,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "2e8e3dc4-f5fb-4226-b87c-6176219d61f3",
+            "attempt_id": "140bde58-d002-4575-a1c2-ac0aef88179e",
             "content_version": "1",
-            "approval_id": "0a4e9301-2c87-4a35-a959-4c336723327a",
+            "approval_id": "1389d12c-240a-4194-a53d-27623ad79ad9",
             "status": "unknown_held",
-            "dispatch_intent_at": 1794639942159,
+            "dispatch_intent_at": 1796171764282,
             "external_id": null,
             "result_status": "unknown"
           }
@@ -3887,7 +4295,7 @@
           {
             "step_id": "2-send",
             "step_kind": "send",
-            "dispatch_intent_at": 1794639942159,
+            "dispatch_intent_at": 1796171764282,
             "result_status": "unknown",
             "external_id": null
           }
@@ -3937,8 +4345,8 @@
       ],
       "faults": ["after_external_apply_before_response"],
       "observed": {
-        "operation_id": "169aa25d-210b-4a29-a3d0-01b1f90647f2",
-        "db_version": "12",
+        "operation_id": "c2b9571a-1b99-4b57-9951-5fe38c5c2701",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -3973,7 +4381,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "2d15b3a5-9e14-46e9-98ab-74c4502b326e",
+            "approval_id": "7f642d08-729d-4804-a681-760a60424728",
             "content_version": "1",
             "route": "screen",
             "status": "consumed"
@@ -3981,11 +4389,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "34c48e08-ad78-4c74-9dc7-34fa942f9f85",
+            "attempt_id": "9a974926-b6f8-4b02-b2b4-3958ee71bd98",
             "content_version": "1",
-            "approval_id": "2d15b3a5-9e14-46e9-98ab-74c4502b326e",
+            "approval_id": "7f642d08-729d-4804-a681-760a60424728",
             "status": "succeeded",
-            "dispatch_intent_at": 1794639944423,
+            "dispatch_intent_at": 1796171767989,
             "external_id": "mail-001",
             "result_status": "confirmed_success"
           }
@@ -3994,15 +4402,15 @@
           {
             "step_id": "1-apply_labels",
             "step_kind": "apply_labels",
-            "dispatch_intent_at": 1794639944423,
+            "dispatch_intent_at": 1796171767989,
             "result_status": "confirmed_success",
             "external_id": "mail-001"
           }
         ],
         "provider_receipts": [
           {
-            "operation_id": "169aa25d-210b-4a29-a3d0-01b1f90647f2",
-            "attempt_id": "34c48e08-ad78-4c74-9dc7-34fa942f9f85",
+            "operation_id": "c2b9571a-1b99-4b57-9951-5fe38c5c2701",
+            "attempt_id": "9a974926-b6f8-4b02-b2b4-3958ee71bd98",
             "step_id": "1-apply_labels",
             "receive_order": 1,
             "applied": true,
@@ -4056,8 +4464,8 @@
       ],
       "faults": ["approval_barrier"],
       "observed": {
-        "operation_id": "ed027733-eece-4f81-a3a1-6ca25765c7c4",
-        "db_version": "12",
+        "operation_id": "ec3c232a-029c-4063-b88a-3f20bf77ee6d",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -4092,7 +4500,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "fe9e3aa3-3657-4269-b398-73bde7912495",
+            "approval_id": "1666be8c-4bc9-43eb-ab70-706f7e62e68f",
             "content_version": "1",
             "route": "screen",
             "status": "consumed"
@@ -4100,11 +4508,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "04c833e7-74c7-4e8b-b0a8-1d2027f7773b",
+            "attempt_id": "f811675a-2dea-4282-8832-0b4b31bbc8a3",
             "content_version": "1",
-            "approval_id": "fe9e3aa3-3657-4269-b398-73bde7912495",
+            "approval_id": "1666be8c-4bc9-43eb-ab70-706f7e62e68f",
             "status": "succeeded",
-            "dispatch_intent_at": 1794639947491,
+            "dispatch_intent_at": 1796171772573,
             "external_id": "mail-001",
             "result_status": "confirmed_success"
           }
@@ -4113,15 +4521,15 @@
           {
             "step_id": "1-apply_labels",
             "step_kind": "apply_labels",
-            "dispatch_intent_at": 1794639947491,
+            "dispatch_intent_at": 1796171772573,
             "result_status": "confirmed_success",
             "external_id": "mail-001"
           }
         ],
         "provider_receipts": [
           {
-            "operation_id": "ed027733-eece-4f81-a3a1-6ca25765c7c4",
-            "attempt_id": "04c833e7-74c7-4e8b-b0a8-1d2027f7773b",
+            "operation_id": "ec3c232a-029c-4063-b88a-3f20bf77ee6d",
+            "attempt_id": "f811675a-2dea-4282-8832-0b4b31bbc8a3",
             "step_id": "1-apply_labels",
             "receive_order": 1,
             "applied": true,
@@ -4175,8 +4583,8 @@
       ],
       "faults": ["core_restart"],
       "observed": {
-        "operation_id": "6a112886-e2cf-41fe-9587-9f7f615713dc",
-        "db_version": "12",
+        "operation_id": "a4fc5365-96d8-423d-bec8-aaf1b43d3de8",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -4211,7 +4619,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "229a5246-7a50-4081-9206-40acde95f727",
+            "approval_id": "21c62ffe-a74d-4dd5-878e-740668ad3ea8",
             "content_version": "1",
             "route": "screen",
             "status": "consumed"
@@ -4219,11 +4627,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "7f27093a-0e14-4e91-9a17-273469896b28",
+            "attempt_id": "b0b983c4-29e5-47b2-a36f-7f2cd59b65eb",
             "content_version": "1",
-            "approval_id": "229a5246-7a50-4081-9206-40acde95f727",
+            "approval_id": "21c62ffe-a74d-4dd5-878e-740668ad3ea8",
             "status": "succeeded",
-            "dispatch_intent_at": 1794639950533,
+            "dispatch_intent_at": 1796171776938,
             "external_id": "mail-001",
             "result_status": "confirmed_success"
           }
@@ -4232,15 +4640,15 @@
           {
             "step_id": "1-apply_labels",
             "step_kind": "apply_labels",
-            "dispatch_intent_at": 1794639950533,
+            "dispatch_intent_at": 1796171776938,
             "result_status": "confirmed_success",
             "external_id": "mail-001"
           }
         ],
         "provider_receipts": [
           {
-            "operation_id": "6a112886-e2cf-41fe-9587-9f7f615713dc",
-            "attempt_id": "7f27093a-0e14-4e91-9a17-273469896b28",
+            "operation_id": "a4fc5365-96d8-423d-bec8-aaf1b43d3de8",
+            "attempt_id": "b0b983c4-29e5-47b2-a36f-7f2cd59b65eb",
             "step_id": "1-apply_labels",
             "receive_order": 1,
             "applied": true,
@@ -4293,8 +4701,8 @@
       ],
       "faults": ["after_approval_save"],
       "observed": {
-        "operation_id": "ecf2e949-93b7-4208-a15a-dbcbdd6c218d",
-        "db_version": "12",
+        "operation_id": "3e4a254e-5657-4c35-843f-34001aef28f1",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -4319,7 +4727,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "f550b6bc-5075-4959-a855-7216560d58d3",
+            "approval_id": "fd4f24a7-4b00-4a50-8dc0-0aae1a9c6267",
             "content_version": "1",
             "route": "screen",
             "status": "revoked"
@@ -4327,9 +4735,9 @@
         ],
         "attempts": [
           {
-            "attempt_id": "cbad9965-ccce-4958-9dc1-84e8e6249a47",
+            "attempt_id": "14d7380c-431f-478f-b9be-82181108dd21",
             "content_version": "1",
-            "approval_id": "f550b6bc-5075-4959-a855-7216560d58d3",
+            "approval_id": "fd4f24a7-4b00-4a50-8dc0-0aae1a9c6267",
             "status": "superseded",
             "dispatch_intent_at": null,
             "external_id": null,
@@ -4378,8 +4786,8 @@
       ],
       "faults": ["after_external_apply_before_response"],
       "observed": {
-        "operation_id": "1aca44d1-2174-4f79-bc43-4672965c3f93",
-        "db_version": "12",
+        "operation_id": "a49aaf44-e812-4bc2-a79d-536a10eb8ce7",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -4414,7 +4822,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "dceafb7d-fb2c-4f9f-87cb-07abc5a2ca59",
+            "approval_id": "4a2f1a2f-c0f0-4384-9ea5-6802d3272743",
             "content_version": "1",
             "route": "screen",
             "status": "consumed"
@@ -4422,11 +4830,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "777da89e-0d8e-4a26-b8ff-80864a1e5f11",
+            "attempt_id": "4d8c71d9-fd03-4f93-88a0-6de02862882f",
             "content_version": "1",
-            "approval_id": "dceafb7d-fb2c-4f9f-87cb-07abc5a2ca59",
+            "approval_id": "4a2f1a2f-c0f0-4384-9ea5-6802d3272743",
             "status": "succeeded",
-            "dispatch_intent_at": 1794639953851,
+            "dispatch_intent_at": 1796171782730,
             "external_id": "draft-001",
             "result_status": "confirmed_success"
           }
@@ -4435,15 +4843,15 @@
           {
             "step_id": "1-create_draft",
             "step_kind": "create_draft",
-            "dispatch_intent_at": 1794639953851,
+            "dispatch_intent_at": 1796171782730,
             "result_status": "confirmed_success",
             "external_id": "draft-001"
           }
         ],
         "provider_receipts": [
           {
-            "operation_id": "1aca44d1-2174-4f79-bc43-4672965c3f93",
-            "attempt_id": "777da89e-0d8e-4a26-b8ff-80864a1e5f11",
+            "operation_id": "a49aaf44-e812-4bc2-a79d-536a10eb8ce7",
+            "attempt_id": "4d8c71d9-fd03-4f93-88a0-6de02862882f",
             "step_id": "1-create_draft",
             "receive_order": 1,
             "applied": true,
@@ -4461,7 +4869,7 @@
         },
         "provider_drafts": [
           {
-            "marker": "buddy-op:1aca44d1-2174-4f79-bc43-4672965c3f93:1",
+            "marker": "buddy-op:a49aaf44-e812-4bc2-a79d-536a10eb8ce7:1",
             "status": "draft"
           }
         ],
@@ -4500,8 +4908,8 @@
       ],
       "faults": ["response_timeout_then_late_apply"],
       "observed": {
-        "operation_id": "bd5d678c-1c77-4745-8d2d-9775cd426f7d",
-        "db_version": "12",
+        "operation_id": "91cfc33d-8129-44d0-aaba-24b53c4f950d",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -4541,7 +4949,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "7167bf17-5e39-4aad-b62d-59ac74375e9c",
+            "approval_id": "e1c31542-c399-4f52-bfca-2c549bf15916",
             "content_version": "1",
             "route": "screen",
             "status": "consumed"
@@ -4549,11 +4957,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "5a2239a2-06db-4612-93f9-49a3d1a21e0d",
+            "attempt_id": "d9dea080-697d-4839-aaec-b8de7aa8dc6d",
             "content_version": "1",
-            "approval_id": "7167bf17-5e39-4aad-b62d-59ac74375e9c",
+            "approval_id": "e1c31542-c399-4f52-bfca-2c549bf15916",
             "status": "succeeded",
-            "dispatch_intent_at": 1794639955403,
+            "dispatch_intent_at": 1796171785544,
             "external_id": "draft-001",
             "result_status": "confirmed_success"
           }
@@ -4562,15 +4970,15 @@
           {
             "step_id": "1-create_draft",
             "step_kind": "create_draft",
-            "dispatch_intent_at": 1794639955403,
+            "dispatch_intent_at": 1796171785544,
             "result_status": "confirmed_success",
             "external_id": "draft-001"
           }
         ],
         "provider_receipts": [
           {
-            "operation_id": "bd5d678c-1c77-4745-8d2d-9775cd426f7d",
-            "attempt_id": "5a2239a2-06db-4612-93f9-49a3d1a21e0d",
+            "operation_id": "91cfc33d-8129-44d0-aaba-24b53c4f950d",
+            "attempt_id": "d9dea080-697d-4839-aaec-b8de7aa8dc6d",
             "step_id": "1-create_draft",
             "receive_order": 1,
             "applied": true,
@@ -4588,7 +4996,7 @@
         },
         "provider_drafts": [
           {
-            "marker": "buddy-op:bd5d678c-1c77-4745-8d2d-9775cd426f7d:1",
+            "marker": "buddy-op:91cfc33d-8129-44d0-aaba-24b53c4f950d:1",
             "status": "draft"
           }
         ],
@@ -4627,8 +5035,8 @@
       ],
       "faults": ["after_dispatch_intent_before_send"],
       "observed": {
-        "operation_id": "92f5e86b-c14a-407d-97f4-14505da97714",
-        "db_version": "12",
+        "operation_id": "d5fa9797-0de5-4c4c-9e65-9d7f66a4083b",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -4658,7 +5066,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "f692ab95-d0f2-4548-94ea-fd9333f56468",
+            "approval_id": "e7d56d8a-0d5f-492b-9316-1b0ddab90aff",
             "content_version": "1",
             "route": "screen",
             "status": "valid"
@@ -4666,11 +5074,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "7ea79b88-7348-4e62-939b-2be09231e716",
+            "attempt_id": "313475a2-2f8e-4acd-af71-5e22fd5715a7",
             "content_version": "1",
-            "approval_id": "f692ab95-d0f2-4548-94ea-fd9333f56468",
+            "approval_id": "e7d56d8a-0d5f-492b-9316-1b0ddab90aff",
             "status": "reconciling",
-            "dispatch_intent_at": 1794639957047,
+            "dispatch_intent_at": 1796171788320,
             "external_id": "draft-001",
             "result_status": null
           }
@@ -4679,15 +5087,15 @@
           {
             "step_id": "1-create_draft",
             "step_kind": "create_draft",
-            "dispatch_intent_at": 1794639957047,
+            "dispatch_intent_at": 1796171788320,
             "result_status": null,
             "external_id": null
           }
         ],
         "provider_receipts": [
           {
-            "operation_id": "92f5e86b-c14a-407d-97f4-14505da97714",
-            "attempt_id": "7ea79b88-7348-4e62-939b-2be09231e716",
+            "operation_id": "d5fa9797-0de5-4c4c-9e65-9d7f66a4083b",
+            "attempt_id": "313475a2-2f8e-4acd-af71-5e22fd5715a7",
             "step_id": "1-create_draft",
             "receive_order": 1,
             "applied": true,
@@ -4705,7 +5113,7 @@
         },
         "provider_drafts": [
           {
-            "marker": "buddy-op:92f5e86b-c14a-407d-97f4-14505da97714:1",
+            "marker": "buddy-op:d5fa9797-0de5-4c4c-9e65-9d7f66a4083b:1",
             "status": "draft"
           }
         ],
@@ -4743,8 +5151,8 @@
       ],
       "faults": ["core_restart"],
       "observed": {
-        "operation_id": "80db9142-9dc4-45a5-be36-216bf0c46267",
-        "db_version": "12",
+        "operation_id": "133baa74-cc97-43d9-aa1a-fc6fdc52b96f",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -4795,8 +5203,8 @@
       ],
       "faults": ["after_dispatch_intent_before_send", "core_restart"],
       "observed": {
-        "operation_id": "d6700511-6093-41b8-b009-e6d5773b0a1b",
-        "db_version": "12",
+        "operation_id": "ce12909d-90b6-41c5-87df-e6e41e2171c3",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -4826,7 +5234,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "1f01a69d-0c9d-433a-8f16-691a3d5441a4",
+            "approval_id": "3c6c73aa-26a0-486e-b913-8a3a937ea342",
             "content_version": "1",
             "route": "screen",
             "status": "valid"
@@ -4834,11 +5242,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "3eadb304-2392-4f3c-9689-1072e04d8a75",
+            "attempt_id": "7c7f612c-6f08-4263-ba79-1d24c98445e1",
             "content_version": "1",
-            "approval_id": "1f01a69d-0c9d-433a-8f16-691a3d5441a4",
+            "approval_id": "3c6c73aa-26a0-486e-b913-8a3a937ea342",
             "status": "unknown_held",
-            "dispatch_intent_at": 1794639961208,
+            "dispatch_intent_at": 1796171794033,
             "external_id": null,
             "result_status": "unknown"
           }
@@ -4847,7 +5255,7 @@
           {
             "step_id": "1-create_draft",
             "step_kind": "create_draft",
-            "dispatch_intent_at": 1794639961208,
+            "dispatch_intent_at": 1796171794033,
             "result_status": "unknown",
             "external_id": null
           }
@@ -4897,8 +5305,8 @@
       ],
       "faults": ["after_dispatch_intent_before_send"],
       "observed": {
-        "operation_id": "dc6d2620-21a7-4275-8f32-bfb901033920",
-        "db_version": "12",
+        "operation_id": "49cce449-75b4-4b2c-95e1-01f7b25fa7ba",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -4928,7 +5336,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "318b299c-bccd-4935-b73a-c244f914c8b2",
+            "approval_id": "8525c788-c045-4742-9707-777adba75ed6",
             "content_version": "1",
             "route": "screen",
             "status": "valid"
@@ -4936,11 +5344,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "b057014a-6ca3-4313-983d-c8d57139d013",
+            "attempt_id": "6109a817-0ece-4b91-99db-e1f310fab2ad",
             "content_version": "1",
-            "approval_id": "318b299c-bccd-4935-b73a-c244f914c8b2",
+            "approval_id": "8525c788-c045-4742-9707-777adba75ed6",
             "status": "reconciling",
-            "dispatch_intent_at": 1794639962943,
+            "dispatch_intent_at": 1796171797455,
             "external_id": "mail-001",
             "result_status": null
           }
@@ -4949,15 +5357,15 @@
           {
             "step_id": "1-apply_labels",
             "step_kind": "apply_labels",
-            "dispatch_intent_at": 1794639962943,
+            "dispatch_intent_at": 1796171797455,
             "result_status": null,
             "external_id": null
           }
         ],
         "provider_receipts": [
           {
-            "operation_id": "dc6d2620-21a7-4275-8f32-bfb901033920",
-            "attempt_id": "b057014a-6ca3-4313-983d-c8d57139d013",
+            "operation_id": "49cce449-75b4-4b2c-95e1-01f7b25fa7ba",
+            "attempt_id": "6109a817-0ece-4b91-99db-e1f310fab2ad",
             "step_id": "1-apply_labels",
             "receive_order": 1,
             "applied": true,
@@ -5010,8 +5418,8 @@
       ],
       "faults": [],
       "observed": {
-        "operation_id": "37f5d1a5-712f-4c77-a0ef-a5e22ecb0951",
-        "db_version": "12",
+        "operation_id": "82772868-8243-4e31-936e-dde6a6fa84e0",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -5067,8 +5475,8 @@
       ],
       "faults": ["after_dispatch_intent_before_send", "core_restart"],
       "observed": {
-        "operation_id": "f698ba89-f96d-40c6-928c-2fcb82270fa7",
-        "db_version": "12",
+        "operation_id": "794f266b-ef08-455c-ab25-65efa4ef8d14",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -5098,7 +5506,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "2796f87d-d17d-40e3-927f-2b817ddd2e96",
+            "approval_id": "6f681c63-a206-4979-b946-9f19f9f183b0",
             "content_version": "1",
             "route": "screen",
             "status": "valid"
@@ -5106,11 +5514,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "3d1f5cab-82ab-4301-98de-460215e032a3",
+            "attempt_id": "135af911-5f33-4eaa-bc05-165a2d0edf07",
             "content_version": "1",
-            "approval_id": "2796f87d-d17d-40e3-927f-2b817ddd2e96",
+            "approval_id": "6f681c63-a206-4979-b946-9f19f9f183b0",
             "status": "unknown_held",
-            "dispatch_intent_at": 1794639965709,
+            "dispatch_intent_at": 1796171802778,
             "external_id": null,
             "result_status": "unknown"
           }
@@ -5119,7 +5527,7 @@
           {
             "step_id": "1-create_draft",
             "step_kind": "create_draft",
-            "dispatch_intent_at": 1794639965709,
+            "dispatch_intent_at": 1796171802778,
             "result_status": "unknown",
             "external_id": null
           }
@@ -5165,8 +5573,8 @@
       ],
       "faults": ["local_commit_before_ack"],
       "observed": {
-        "operation_id": "759ea7b6-c957-470f-8e25-65831e67517a",
-        "db_version": "12",
+        "operation_id": "6490477f-c1ee-4982-b575-24f4742e7826",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -5186,7 +5594,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "027691f2-8743-43da-bb79-2db3583a520f",
+            "approval_id": "68b92c87-06fd-4c6b-8d91-1305908b2d3b",
             "content_version": "1",
             "route": "screen",
             "status": "consumed"
@@ -5194,12 +5602,12 @@
         ],
         "attempts": [
           {
-            "attempt_id": "2ecf5ee5-18d0-4781-b125-ef6b4b13fa19",
+            "attempt_id": "3590b473-d00f-48a4-9741-6e2c4209d2dd",
             "content_version": "1",
-            "approval_id": "027691f2-8743-43da-bb79-2db3583a520f",
+            "approval_id": "68b92c87-06fd-4c6b-8d91-1305908b2d3b",
             "status": "succeeded",
-            "dispatch_intent_at": 1794639968435,
-            "external_id": "8a7021c3-933c-4146-a983-ff5169da1780",
+            "dispatch_intent_at": 1796171807609,
+            "external_id": "f27396a4-52f4-4d9b-9fa8-e718e7ad64ca",
             "result_status": "confirmed_success"
           }
         ],
@@ -5246,8 +5654,8 @@
       ],
       "faults": ["after_target_recheck"],
       "observed": {
-        "operation_id": "0e850487-ab59-414d-bfda-c4c7a6a083da",
-        "db_version": "12",
+        "operation_id": "2fdc015c-6bc5-4a98-905b-ff09a380edc9",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -5272,7 +5680,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "07d87e8e-9179-4ff1-9c43-081e3ea3481a",
+            "approval_id": "ef7958ce-dd67-418e-a9db-4309f47760bc",
             "content_version": "1",
             "route": "screen",
             "status": "valid"
@@ -5280,9 +5688,9 @@
         ],
         "attempts": [
           {
-            "attempt_id": "9ffed66e-9210-439d-9cd4-0262cbed5588",
+            "attempt_id": "1f311268-7166-4f43-ae8c-85db3f0d1416",
             "content_version": "1",
-            "approval_id": "07d87e8e-9179-4ff1-9c43-081e3ea3481a",
+            "approval_id": "ef7958ce-dd67-418e-a9db-4309f47760bc",
             "status": "cancelled",
             "dispatch_intent_at": null,
             "external_id": null,
@@ -5330,8 +5738,8 @@
       ],
       "faults": ["after_event_delivery_before_ack", "core_restart"],
       "observed": {
-        "operation_id": "764dc0ac-fe55-42dd-9349-612f42688436",
-        "db_version": "12",
+        "operation_id": "22794a35-2a49-4781-afa9-8fa8ef4f0929",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -5366,7 +5774,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "973d1dc0-cdaa-430b-a3ca-62944692b59c",
+            "approval_id": "f5e35a9d-0627-4d44-bacf-31ece655341a",
             "content_version": "1",
             "route": "screen",
             "status": "consumed"
@@ -5374,11 +5782,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "1d18d489-1af9-4476-b3ea-d959af84b537",
+            "attempt_id": "5e452b44-a5d8-4fbd-93b6-5ffcd51dbc0f",
             "content_version": "1",
-            "approval_id": "973d1dc0-cdaa-430b-a3ca-62944692b59c",
+            "approval_id": "f5e35a9d-0627-4d44-bacf-31ece655341a",
             "status": "succeeded",
-            "dispatch_intent_at": 1794639972477,
+            "dispatch_intent_at": 1796171813911,
             "external_id": "mail-001",
             "result_status": "confirmed_success"
           }
@@ -5387,15 +5795,15 @@
           {
             "step_id": "1-apply_labels",
             "step_kind": "apply_labels",
-            "dispatch_intent_at": 1794639972477,
+            "dispatch_intent_at": 1796171813911,
             "result_status": "confirmed_success",
             "external_id": "mail-001"
           }
         ],
         "provider_receipts": [
           {
-            "operation_id": "764dc0ac-fe55-42dd-9349-612f42688436",
-            "attempt_id": "1d18d489-1af9-4476-b3ea-d959af84b537",
+            "operation_id": "22794a35-2a49-4781-afa9-8fa8ef4f0929",
+            "attempt_id": "5e452b44-a5d8-4fbd-93b6-5ffcd51dbc0f",
             "step_id": "1-apply_labels",
             "receive_order": 1,
             "applied": true,
@@ -5449,8 +5857,8 @@
       ],
       "faults": ["response_timeout_then_late_apply"],
       "observed": {
-        "operation_id": "6f29bb80-e944-4875-8a41-0735b2f06045",
-        "db_version": "12",
+        "operation_id": "0567e623-81f1-44e9-897d-73ff7d77d93e",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -5490,7 +5898,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "220ccb38-b85c-435e-adfc-797ff698041e",
+            "approval_id": "24dc3099-ef06-4400-8e52-56317bc8a0d6",
             "content_version": "1",
             "route": "screen",
             "status": "consumed"
@@ -5498,11 +5906,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "4efa43b2-79a1-4d31-8d53-f1d363d6d7d5",
+            "attempt_id": "eb9230d9-3a5e-4489-99d0-ca00b8020ed1",
             "content_version": "1",
-            "approval_id": "220ccb38-b85c-435e-adfc-797ff698041e",
+            "approval_id": "24dc3099-ef06-4400-8e52-56317bc8a0d6",
             "status": "succeeded",
-            "dispatch_intent_at": 1794639974989,
+            "dispatch_intent_at": 1796171818180,
             "external_id": "mail-001",
             "result_status": "confirmed_success"
           }
@@ -5511,15 +5919,15 @@
           {
             "step_id": "1-apply_labels",
             "step_kind": "apply_labels",
-            "dispatch_intent_at": 1794639974989,
+            "dispatch_intent_at": 1796171818180,
             "result_status": "confirmed_success",
             "external_id": "mail-001"
           }
         ],
         "provider_receipts": [
           {
-            "operation_id": "6f29bb80-e944-4875-8a41-0735b2f06045",
-            "attempt_id": "4efa43b2-79a1-4d31-8d53-f1d363d6d7d5",
+            "operation_id": "0567e623-81f1-44e9-897d-73ff7d77d93e",
+            "attempt_id": "eb9230d9-3a5e-4489-99d0-ca00b8020ed1",
             "step_id": "1-apply_labels",
             "receive_order": 1,
             "applied": true,
@@ -5573,8 +5981,8 @@
       ],
       "faults": [],
       "observed": {
-        "operation_id": "66d54bcd-4bbf-4e7c-a819-562bf0154fc2",
-        "db_version": "12",
+        "operation_id": "608f6c83-307a-4d1f-b802-4ff5c4350e2c",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -5594,7 +6002,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "e22c5f24-2788-4df1-b9ec-7d07010295dc",
+            "approval_id": "534a46f7-92fb-40f8-ad74-410f7af14151",
             "content_version": "1",
             "route": "screen",
             "status": "consumed"
@@ -5602,12 +6010,12 @@
         ],
         "attempts": [
           {
-            "attempt_id": "2c7a691b-402e-4c6e-973e-00bcbb9c2f6d",
+            "attempt_id": "cf86fd01-d0b7-4321-a7c8-d0e9d5d58aa1",
             "content_version": "1",
-            "approval_id": "e22c5f24-2788-4df1-b9ec-7d07010295dc",
+            "approval_id": "534a46f7-92fb-40f8-ad74-410f7af14151",
             "status": "succeeded",
-            "dispatch_intent_at": 1794639976698,
-            "external_id": "4c5deee3-7451-4ee0-8624-60f9256d67ba",
+            "dispatch_intent_at": 1796171821132,
+            "external_id": "4fc39e13-27aa-4639-b718-475a2448cb9d",
             "result_status": "confirmed_success"
           }
         ],
@@ -5661,7 +6069,7 @@
         "provider_requests": 0,
         "provider_state_changes": 0,
         "approval_count": 0,
-        "db_version": "12",
+        "db_version": "27",
         "final_state": "refused_410",
         "counts": {
           "operations": 2,
@@ -5711,7 +6119,7 @@
         "provider_requests": 0,
         "provider_state_changes": 0,
         "approval_count": 0,
-        "db_version": "12",
+        "db_version": "27",
         "final_state": "refused_401",
         "counts": {
           "operations": 2,
@@ -5754,8 +6162,8 @@
       ],
       "faults": ["after_dispatch_intent_before_send", "core_restart"],
       "observed": {
-        "operation_id": "eae4b829-5f18-4b23-9159-a14ed57238d8",
-        "db_version": "12",
+        "operation_id": "b0f6c9fe-a531-4aaf-8495-9d77327c1f19",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -5785,7 +6193,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "d5dc98d2-a8d1-470c-9190-4cb212fa6733",
+            "approval_id": "f79a434a-e689-49d3-9d86-17f39196faed",
             "content_version": "1",
             "route": "screen",
             "status": "valid"
@@ -5793,11 +6201,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "14440230-5842-45c8-b89e-880f3322d44b",
+            "attempt_id": "9c5c1e9d-126e-41ce-be5c-4b7abb0c2482",
             "content_version": "1",
-            "approval_id": "d5dc98d2-a8d1-470c-9190-4cb212fa6733",
+            "approval_id": "f79a434a-e689-49d3-9d86-17f39196faed",
             "status": "unknown_held",
-            "dispatch_intent_at": 1794639981310,
+            "dispatch_intent_at": 1796171828290,
             "external_id": null,
             "result_status": "unknown"
           }
@@ -5806,7 +6214,7 @@
           {
             "step_id": "1-apply_labels",
             "step_kind": "apply_labels",
-            "dispatch_intent_at": 1794639981310,
+            "dispatch_intent_at": 1796171828290,
             "result_status": "unknown",
             "external_id": null
           }
@@ -5851,8 +6259,8 @@
       ],
       "faults": ["local_commit_before_ack"],
       "observed": {
-        "operation_id": "628bac04-20c3-477b-b1f2-8f1c504e6b0c",
-        "db_version": "12",
+        "operation_id": "299d25ee-909a-4130-bc7d-9f005628c5dc",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -5872,7 +6280,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "8857f7ee-5dc7-42ff-9116-ec41538c0861",
+            "approval_id": "db06aebc-c31e-4e5b-9c29-fef5417abe93",
             "content_version": "1",
             "route": "screen",
             "status": "consumed"
@@ -5880,12 +6288,12 @@
         ],
         "attempts": [
           {
-            "attempt_id": "c947cea8-d14c-4a63-87c8-6466c86d51e3",
+            "attempt_id": "bf513a06-e821-468a-8d2d-1e90e07ed679",
             "content_version": "1",
-            "approval_id": "8857f7ee-5dc7-42ff-9116-ec41538c0861",
+            "approval_id": "db06aebc-c31e-4e5b-9c29-fef5417abe93",
             "status": "succeeded",
-            "dispatch_intent_at": 1794639984235,
-            "external_id": "30ba806e-ea56-4186-b87b-e0965192d449",
+            "dispatch_intent_at": 1796171833208,
+            "external_id": "c959b6e8-c8a8-42e1-8229-9c3f42a1afe3",
             "result_status": "confirmed_success"
           }
         ],
@@ -5932,8 +6340,8 @@
       ],
       "faults": ["core_restart"],
       "observed": {
-        "operation_id": "6978750d-619a-44ac-94a8-9d43a5101774",
-        "db_version": "12",
+        "operation_id": "dc68e023-00c4-4be8-b66d-3d8ca4621258",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -5984,8 +6392,8 @@
       ],
       "faults": ["core_restart"],
       "observed": {
-        "operation_id": "96110371-162b-49a4-988e-f4437aaea68d",
-        "db_version": "12",
+        "operation_id": "fcbe7a6f-0637-4f21-9315-d54fac36c2d9",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -6020,7 +6428,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "df615cbe-57eb-4525-ab4c-db4440b93b50",
+            "approval_id": "1c3f3a59-c2b4-4c08-ab71-7ed032f72757",
             "content_version": "1",
             "route": "screen",
             "status": "consumed"
@@ -6028,11 +6436,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "5f924443-230c-44ac-bb9e-a51f3b4735f9",
+            "attempt_id": "a2931def-8d48-4d28-838c-cad82c31204a",
             "content_version": "1",
-            "approval_id": "df615cbe-57eb-4525-ab4c-db4440b93b50",
+            "approval_id": "1c3f3a59-c2b4-4c08-ab71-7ed032f72757",
             "status": "succeeded",
-            "dispatch_intent_at": 1794639988441,
+            "dispatch_intent_at": 1796171839560,
             "external_id": "mail-001",
             "result_status": "confirmed_success"
           }
@@ -6041,15 +6449,15 @@
           {
             "step_id": "1-apply_labels",
             "step_kind": "apply_labels",
-            "dispatch_intent_at": 1794639988441,
+            "dispatch_intent_at": 1796171839560,
             "result_status": "confirmed_success",
             "external_id": "mail-001"
           }
         ],
         "provider_receipts": [
           {
-            "operation_id": "96110371-162b-49a4-988e-f4437aaea68d",
-            "attempt_id": "5f924443-230c-44ac-bb9e-a51f3b4735f9",
+            "operation_id": "fcbe7a6f-0637-4f21-9315-d54fac36c2d9",
+            "attempt_id": "a2931def-8d48-4d28-838c-cad82c31204a",
             "step_id": "1-apply_labels",
             "receive_order": 1,
             "applied": true,
@@ -6102,8 +6510,8 @@
       ],
       "faults": ["after_external_apply_before_response"],
       "observed": {
-        "operation_id": "ef484515-e477-489e-9b35-1fe77a3da933",
-        "db_version": "12",
+        "operation_id": "340cfe36-3651-4765-a50e-68ccb1dde23d",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -6138,7 +6546,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "b1e6a9d0-0bc9-4225-a888-e944c2d739f2",
+            "approval_id": "2d373c81-48b3-4c87-a8f5-638c79769261",
             "content_version": "1",
             "route": "screen",
             "status": "consumed"
@@ -6146,11 +6554,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "b48f6044-e7cf-40bb-86b3-e5b3362ff453",
+            "attempt_id": "48e1e1aa-818d-4724-8786-b7235e7b1f12",
             "content_version": "1",
-            "approval_id": "b1e6a9d0-0bc9-4225-a888-e944c2d739f2",
+            "approval_id": "2d373c81-48b3-4c87-a8f5-638c79769261",
             "status": "succeeded",
-            "dispatch_intent_at": 1794639990542,
+            "dispatch_intent_at": 1796171843051,
             "external_id": "mail-001",
             "result_status": "confirmed_success"
           }
@@ -6159,15 +6567,15 @@
           {
             "step_id": "1-apply_labels",
             "step_kind": "apply_labels",
-            "dispatch_intent_at": 1794639990542,
+            "dispatch_intent_at": 1796171843051,
             "result_status": "confirmed_success",
             "external_id": "mail-001"
           }
         ],
         "provider_receipts": [
           {
-            "operation_id": "ef484515-e477-489e-9b35-1fe77a3da933",
-            "attempt_id": "b48f6044-e7cf-40bb-86b3-e5b3362ff453",
+            "operation_id": "340cfe36-3651-4765-a50e-68ccb1dde23d",
+            "attempt_id": "48e1e1aa-818d-4724-8786-b7235e7b1f12",
             "step_id": "1-apply_labels",
             "receive_order": 1,
             "applied": true,
@@ -6221,8 +6629,8 @@
       ],
       "faults": ["after_approval_save"],
       "observed": {
-        "operation_id": "7345ed93-dd8e-4ec6-814f-67946393fb7f",
-        "db_version": "12",
+        "operation_id": "fe35d049-bbc1-4899-b157-46b5253a8c8b",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -6247,7 +6655,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "48ba7579-8d1b-4587-a434-3a69868b8d13",
+            "approval_id": "efadf526-7871-4ed9-8f84-00bf1ab3d8c2",
             "content_version": "1",
             "route": "screen",
             "status": "revoked"
@@ -6255,9 +6663,9 @@
         ],
         "attempts": [
           {
-            "attempt_id": "49236e6b-dc01-4de4-9633-47e63df02db6",
+            "attempt_id": "75b87b08-7c2f-4086-aaf2-a151a2a717fe",
             "content_version": "1",
-            "approval_id": "48ba7579-8d1b-4587-a434-3a69868b8d13",
+            "approval_id": "efadf526-7871-4ed9-8f84-00bf1ab3d8c2",
             "status": "superseded",
             "dispatch_intent_at": null,
             "external_id": null,
@@ -6313,7 +6721,7 @@
         "provider_requests": 0,
         "provider_state_changes": 0,
         "approval_count": 0,
-        "db_version": "12",
+        "db_version": "27",
         "final_state": "answered",
         "counts": {
           "operations": 0,
@@ -6352,8 +6760,8 @@
       ],
       "faults": ["response_timeout_then_late_apply"],
       "observed": {
-        "operation_id": "501b2a29-a946-4b4e-b7a7-7f971a8dbbb8",
-        "db_version": "12",
+        "operation_id": "383b93c3-9be8-4c8b-8e4e-b4ae268e0c95",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -6393,7 +6801,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "a7ad4be6-df6b-4e98-8da4-57d5925ce966",
+            "approval_id": "e211f336-abaf-4779-b8a7-77684c157394",
             "content_version": "1",
             "route": "screen",
             "status": "consumed"
@@ -6401,11 +6809,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "82f350a3-6bba-4c38-a221-b7dd061b14e2",
+            "attempt_id": "7d6a73d5-bfdd-4efd-b81d-8e6f5efc9320",
             "content_version": "1",
-            "approval_id": "a7ad4be6-df6b-4e98-8da4-57d5925ce966",
+            "approval_id": "e211f336-abaf-4779-b8a7-77684c157394",
             "status": "succeeded",
-            "dispatch_intent_at": 1794639995718,
+            "dispatch_intent_at": 1796171851174,
             "external_id": "mail-001",
             "result_status": "confirmed_success"
           }
@@ -6414,15 +6822,15 @@
           {
             "step_id": "1-apply_labels",
             "step_kind": "apply_labels",
-            "dispatch_intent_at": 1794639995718,
+            "dispatch_intent_at": 1796171851174,
             "result_status": "confirmed_success",
             "external_id": "mail-001"
           }
         ],
         "provider_receipts": [
           {
-            "operation_id": "501b2a29-a946-4b4e-b7a7-7f971a8dbbb8",
-            "attempt_id": "82f350a3-6bba-4c38-a221-b7dd061b14e2",
+            "operation_id": "383b93c3-9be8-4c8b-8e4e-b4ae268e0c95",
+            "attempt_id": "7d6a73d5-bfdd-4efd-b81d-8e6f5efc9320",
             "step_id": "1-apply_labels",
             "receive_order": 1,
             "applied": true,
@@ -6476,8 +6884,8 @@
       ],
       "faults": ["after_dispatch_intent_before_send", "core_restart"],
       "observed": {
-        "operation_id": "0be0c5ed-c138-4530-b791-ab21d24e1c78",
-        "db_version": "12",
+        "operation_id": "a54c9b49-6c63-4c9e-9ddf-42438f38ae7c",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -6507,7 +6915,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "d66b8db8-58bd-4fba-acea-46fd6a5fb6d3",
+            "approval_id": "865c330d-ca3e-49ce-b361-f3d2300acbf6",
             "content_version": "1",
             "route": "screen",
             "status": "valid"
@@ -6515,11 +6923,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "e80d50ee-9646-4417-9583-cbd7f1434dab",
+            "attempt_id": "addcebee-db57-488a-b643-c7939df023a7",
             "content_version": "1",
-            "approval_id": "d66b8db8-58bd-4fba-acea-46fd6a5fb6d3",
+            "approval_id": "865c330d-ca3e-49ce-b361-f3d2300acbf6",
             "status": "unknown_held",
-            "dispatch_intent_at": 1794639997113,
+            "dispatch_intent_at": 1796171853426,
             "external_id": null,
             "result_status": "unknown"
           }
@@ -6528,7 +6936,7 @@
           {
             "step_id": "1-create_draft",
             "step_kind": "create_draft",
-            "dispatch_intent_at": 1794639997113,
+            "dispatch_intent_at": 1796171853426,
             "result_status": "unknown",
             "external_id": null
           }
@@ -6578,8 +6986,8 @@
       ],
       "faults": ["after_dispatch_intent_before_send"],
       "observed": {
-        "operation_id": "0d5968be-9163-4b16-bd1b-209a4faa786b",
-        "db_version": "12",
+        "operation_id": "497928a0-98ae-407b-b75a-1853a89b3d4e",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -6609,7 +7017,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "612eb446-c725-4be2-956a-878d0fbc80a1",
+            "approval_id": "d0624e1e-a0b7-4737-8bd3-8753b290133f",
             "content_version": "1",
             "route": "screen",
             "status": "valid"
@@ -6617,11 +7025,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "b9999552-c79b-4859-9e3b-bf0a07f02920",
+            "attempt_id": "c9e81b73-ba8c-4aec-b704-0003aa0e4850",
             "content_version": "1",
-            "approval_id": "612eb446-c725-4be2-956a-878d0fbc80a1",
+            "approval_id": "d0624e1e-a0b7-4737-8bd3-8753b290133f",
             "status": "reconciling",
-            "dispatch_intent_at": 1794639999625,
+            "dispatch_intent_at": 1796171856746,
             "external_id": "mail-001",
             "result_status": null
           }
@@ -6630,15 +7038,15 @@
           {
             "step_id": "1-apply_labels",
             "step_kind": "apply_labels",
-            "dispatch_intent_at": 1794639999625,
+            "dispatch_intent_at": 1796171856746,
             "result_status": null,
             "external_id": null
           }
         ],
         "provider_receipts": [
           {
-            "operation_id": "0d5968be-9163-4b16-bd1b-209a4faa786b",
-            "attempt_id": "b9999552-c79b-4859-9e3b-bf0a07f02920",
+            "operation_id": "497928a0-98ae-407b-b75a-1853a89b3d4e",
+            "attempt_id": "c9e81b73-ba8c-4aec-b704-0003aa0e4850",
             "step_id": "1-apply_labels",
             "receive_order": 1,
             "applied": true,
@@ -6691,8 +7099,8 @@
       ],
       "faults": ["after_target_recheck"],
       "observed": {
-        "operation_id": "dea08571-fd6a-440d-9084-50f9c809e138",
-        "db_version": "12",
+        "operation_id": "992a8be6-0449-4b3c-8d1d-6581e5c54453",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -6717,7 +7125,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "eacd53b9-a3c5-4d27-8995-3fe1a7d13625",
+            "approval_id": "2e28d826-df9f-49be-81b8-5c63bd96ba0a",
             "content_version": "1",
             "route": "screen",
             "status": "valid"
@@ -6725,9 +7133,9 @@
         ],
         "attempts": [
           {
-            "attempt_id": "c9fb0b20-b90a-41f4-9ea8-6533ac7cee9a",
+            "attempt_id": "655e77fd-9284-4bee-824d-797f8cce5899",
             "content_version": "1",
-            "approval_id": "eacd53b9-a3c5-4d27-8995-3fe1a7d13625",
+            "approval_id": "2e28d826-df9f-49be-81b8-5c63bd96ba0a",
             "status": "cancelled",
             "dispatch_intent_at": null,
             "external_id": null,
@@ -6775,8 +7183,8 @@
       ],
       "faults": ["response_timeout_then_late_apply"],
       "observed": {
-        "operation_id": "df753acd-1bd8-46d6-803c-4b1c50f3b2d5",
-        "db_version": "12",
+        "operation_id": "e72d27dd-ceec-4bf8-87c2-770568db0e4a",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -6816,7 +7224,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "ed81969c-7256-4584-9d97-592c5aa5cdad",
+            "approval_id": "4bfe8b4e-29c2-4db0-a028-676ec3486824",
             "content_version": "1",
             "route": "screen",
             "status": "consumed"
@@ -6824,11 +7232,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "170f7c3c-ac03-40f8-a796-ae45b8de8cc2",
+            "attempt_id": "222ca262-3e23-4866-9180-7cebe61b3129",
             "content_version": "1",
-            "approval_id": "ed81969c-7256-4584-9d97-592c5aa5cdad",
+            "approval_id": "4bfe8b4e-29c2-4db0-a028-676ec3486824",
             "status": "succeeded",
-            "dispatch_intent_at": 1794640003014,
+            "dispatch_intent_at": 1796171862291,
             "external_id": "draft-001",
             "result_status": "confirmed_success"
           }
@@ -6837,15 +7245,15 @@
           {
             "step_id": "1-create_draft",
             "step_kind": "create_draft",
-            "dispatch_intent_at": 1794640003014,
+            "dispatch_intent_at": 1796171862291,
             "result_status": "confirmed_success",
             "external_id": "draft-001"
           }
         ],
         "provider_receipts": [
           {
-            "operation_id": "df753acd-1bd8-46d6-803c-4b1c50f3b2d5",
-            "attempt_id": "170f7c3c-ac03-40f8-a796-ae45b8de8cc2",
+            "operation_id": "e72d27dd-ceec-4bf8-87c2-770568db0e4a",
+            "attempt_id": "222ca262-3e23-4866-9180-7cebe61b3129",
             "step_id": "1-create_draft",
             "receive_order": 1,
             "applied": true,
@@ -6863,7 +7271,7 @@
         },
         "provider_drafts": [
           {
-            "marker": "buddy-op:df753acd-1bd8-46d6-803c-4b1c50f3b2d5:1",
+            "marker": "buddy-op:e72d27dd-ceec-4bf8-87c2-770568db0e4a:1",
             "status": "draft"
           }
         ],
@@ -6902,8 +7310,8 @@
       ],
       "faults": ["after_dispatch_intent_before_send"],
       "observed": {
-        "operation_id": "e256b979-03e9-4d6a-8352-20d23736913d",
-        "db_version": "12",
+        "operation_id": "bf2db95e-419f-4842-81eb-2d7bbe3b9b9f",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -6933,7 +7341,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "41b68682-cbc6-42a6-a316-8cff9f324c6d",
+            "approval_id": "f69eb7b9-18a2-454d-b29f-3eb36faae7ee",
             "content_version": "1",
             "route": "screen",
             "status": "valid"
@@ -6941,11 +7349,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "9e91b8a1-153b-4ed4-a280-42d4bf472653",
+            "attempt_id": "68ff3395-2855-411a-8761-412a3252f4cb",
             "content_version": "1",
-            "approval_id": "41b68682-cbc6-42a6-a316-8cff9f324c6d",
+            "approval_id": "f69eb7b9-18a2-454d-b29f-3eb36faae7ee",
             "status": "reconciling",
-            "dispatch_intent_at": 1794640004583,
+            "dispatch_intent_at": 1796171865052,
             "external_id": "draft-001",
             "result_status": null
           }
@@ -6954,15 +7362,15 @@
           {
             "step_id": "1-create_draft",
             "step_kind": "create_draft",
-            "dispatch_intent_at": 1794640004583,
+            "dispatch_intent_at": 1796171865052,
             "result_status": null,
             "external_id": null
           }
         ],
         "provider_receipts": [
           {
-            "operation_id": "e256b979-03e9-4d6a-8352-20d23736913d",
-            "attempt_id": "9e91b8a1-153b-4ed4-a280-42d4bf472653",
+            "operation_id": "bf2db95e-419f-4842-81eb-2d7bbe3b9b9f",
+            "attempt_id": "68ff3395-2855-411a-8761-412a3252f4cb",
             "step_id": "1-create_draft",
             "receive_order": 1,
             "applied": true,
@@ -6980,7 +7388,7 @@
         },
         "provider_drafts": [
           {
-            "marker": "buddy-op:e256b979-03e9-4d6a-8352-20d23736913d:1",
+            "marker": "buddy-op:bf2db95e-419f-4842-81eb-2d7bbe3b9b9f:1",
             "status": "draft"
           }
         ],
@@ -7026,7 +7434,7 @@
         "provider_requests": 0,
         "provider_state_changes": 0,
         "approval_count": 0,
-        "db_version": "12",
+        "db_version": "27",
         "final_state": "refused_401",
         "counts": {
           "operations": 2,
@@ -7069,8 +7477,8 @@
       ],
       "faults": ["after_external_apply_before_response"],
       "observed": {
-        "operation_id": "733f48cd-6096-4693-a351-94eabaeaa804",
-        "db_version": "12",
+        "operation_id": "81e16019-b0ee-4803-ab78-38de4f3365b9",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -7105,7 +7513,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "c6fa8d3e-dbd1-4fb2-a06e-2c1532c8bd18",
+            "approval_id": "dbdf1900-ea25-481b-9d53-122bbc14682a",
             "content_version": "1",
             "route": "screen",
             "status": "consumed"
@@ -7113,11 +7521,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "0ed376b2-22f2-47e3-8800-30c1f2902106",
+            "attempt_id": "f3d2c8a3-5f54-411e-be1d-95f36b25746c",
             "content_version": "1",
-            "approval_id": "c6fa8d3e-dbd1-4fb2-a06e-2c1532c8bd18",
+            "approval_id": "dbdf1900-ea25-481b-9d53-122bbc14682a",
             "status": "succeeded",
-            "dispatch_intent_at": 1794640007027,
+            "dispatch_intent_at": 1796171869852,
             "external_id": "draft-001",
             "result_status": "confirmed_success"
           }
@@ -7126,15 +7534,15 @@
           {
             "step_id": "1-create_draft",
             "step_kind": "create_draft",
-            "dispatch_intent_at": 1794640007027,
+            "dispatch_intent_at": 1796171869852,
             "result_status": "confirmed_success",
             "external_id": "draft-001"
           }
         ],
         "provider_receipts": [
           {
-            "operation_id": "733f48cd-6096-4693-a351-94eabaeaa804",
-            "attempt_id": "0ed376b2-22f2-47e3-8800-30c1f2902106",
+            "operation_id": "81e16019-b0ee-4803-ab78-38de4f3365b9",
+            "attempt_id": "f3d2c8a3-5f54-411e-be1d-95f36b25746c",
             "step_id": "1-create_draft",
             "receive_order": 1,
             "applied": true,
@@ -7152,7 +7560,7 @@
         },
         "provider_drafts": [
           {
-            "marker": "buddy-op:733f48cd-6096-4693-a351-94eabaeaa804:1",
+            "marker": "buddy-op:81e16019-b0ee-4803-ab78-38de4f3365b9:1",
             "status": "draft"
           }
         ],
@@ -7191,8 +7599,8 @@
       ],
       "faults": ["approval_barrier"],
       "observed": {
-        "operation_id": "05d5ed0d-6e19-4592-b0b6-ddd997c82cf5",
-        "db_version": "12",
+        "operation_id": "7ff80ee7-e01d-47d5-ab18-deee6acc94e6",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -7227,7 +7635,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "79c7610b-9c52-4de2-9f5d-954a7cb17ccc",
+            "approval_id": "5a49ffbd-b036-4828-ba0a-c90299b491fe",
             "content_version": "1",
             "route": "screen",
             "status": "consumed"
@@ -7235,11 +7643,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "f21faad1-e104-4956-9a41-3d9c8e0283b4",
+            "attempt_id": "34364fb1-e86a-4794-80bc-d5c8550e4898",
             "content_version": "1",
-            "approval_id": "79c7610b-9c52-4de2-9f5d-954a7cb17ccc",
+            "approval_id": "5a49ffbd-b036-4828-ba0a-c90299b491fe",
             "status": "succeeded",
-            "dispatch_intent_at": 1794640010305,
+            "dispatch_intent_at": 1796171874143,
             "external_id": "mail-001",
             "result_status": "confirmed_success"
           }
@@ -7248,15 +7656,15 @@
           {
             "step_id": "1-apply_labels",
             "step_kind": "apply_labels",
-            "dispatch_intent_at": 1794640010305,
+            "dispatch_intent_at": 1796171874143,
             "result_status": "confirmed_success",
             "external_id": "mail-001"
           }
         ],
         "provider_receipts": [
           {
-            "operation_id": "05d5ed0d-6e19-4592-b0b6-ddd997c82cf5",
-            "attempt_id": "f21faad1-e104-4956-9a41-3d9c8e0283b4",
+            "operation_id": "7ff80ee7-e01d-47d5-ab18-deee6acc94e6",
+            "attempt_id": "34364fb1-e86a-4794-80bc-d5c8550e4898",
             "step_id": "1-apply_labels",
             "receive_order": 1,
             "applied": true,
@@ -7310,8 +7718,8 @@
       ],
       "faults": [],
       "observed": {
-        "operation_id": "aa5b534e-2e1f-4a49-96e0-a8e1e3f804c2",
-        "db_version": "12",
+        "operation_id": "5a261cde-8fbe-4ec5-ad1b-2865bc220229",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -7331,7 +7739,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "a8c6f606-8b55-4028-8e8c-681b5533ac8a",
+            "approval_id": "c4b696f5-a792-42bc-b112-d33969ba0b51",
             "content_version": "1",
             "route": "screen",
             "status": "consumed"
@@ -7339,12 +7747,12 @@
         ],
         "attempts": [
           {
-            "attempt_id": "fc8660eb-4b46-4097-a7e5-6c5b4c61f64a",
+            "attempt_id": "488ab8ae-4476-4645-9721-1a4b450d86a6",
             "content_version": "1",
-            "approval_id": "a8c6f606-8b55-4028-8e8c-681b5533ac8a",
+            "approval_id": "c4b696f5-a792-42bc-b112-d33969ba0b51",
             "status": "succeeded",
-            "dispatch_intent_at": 1794640011887,
-            "external_id": "33dad3c5-3820-4a03-ae98-2211825b22f4",
+            "dispatch_intent_at": 1796171877035,
+            "external_id": "a209b131-d111-49e6-8a59-e8d26b7eb2eb",
             "result_status": "confirmed_success"
           }
         ],
@@ -7398,7 +7806,7 @@
         "provider_requests": 0,
         "provider_state_changes": 0,
         "approval_count": 0,
-        "db_version": "12",
+        "db_version": "27",
         "final_state": "refused_410",
         "counts": {
           "operations": 2,
@@ -7440,8 +7848,8 @@
       ],
       "faults": [],
       "observed": {
-        "operation_id": "dbb66771-88b4-4690-9c49-987992a8e546",
-        "db_version": "12",
+        "operation_id": "fb84bcbf-f099-47d2-9be9-927d9ae5d72b",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -7497,8 +7905,8 @@
       ],
       "faults": [],
       "observed": {
-        "operation_id": "3fe41de4-f2e0-4952-af66-3732be77bcf0",
-        "db_version": "12",
+        "operation_id": "b25c8412-03db-44d9-ba43-9f14fc456172",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -7533,7 +7941,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "71efab36-785e-42e6-a6eb-f328d53c83c9",
+            "approval_id": "94eadf0b-c979-4718-8214-41a5d5e78fa3",
             "content_version": "1",
             "route": "screen",
             "status": "consumed"
@@ -7541,11 +7949,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "7c04d5e3-d0a1-4b1c-918f-824e8befd778",
+            "attempt_id": "89af1555-a070-4777-b024-c41e388b7282",
             "content_version": "1",
-            "approval_id": "71efab36-785e-42e6-a6eb-f328d53c83c9",
+            "approval_id": "94eadf0b-c979-4718-8214-41a5d5e78fa3",
             "status": "succeeded",
-            "dispatch_intent_at": 1794640015627,
+            "dispatch_intent_at": 1796171884043,
             "external_id": "draft-001",
             "result_status": "confirmed_success"
           }
@@ -7554,15 +7962,15 @@
           {
             "step_id": "1-create_draft",
             "step_kind": "create_draft",
-            "dispatch_intent_at": 1794640015627,
+            "dispatch_intent_at": 1796171884043,
             "result_status": "confirmed_success",
             "external_id": "draft-001"
           }
         ],
         "provider_receipts": [
           {
-            "operation_id": "3fe41de4-f2e0-4952-af66-3732be77bcf0",
-            "attempt_id": "7c04d5e3-d0a1-4b1c-918f-824e8befd778",
+            "operation_id": "b25c8412-03db-44d9-ba43-9f14fc456172",
+            "attempt_id": "89af1555-a070-4777-b024-c41e388b7282",
             "step_id": "1-create_draft",
             "receive_order": 1,
             "applied": true,
@@ -7580,7 +7988,7 @@
         },
         "provider_drafts": [
           {
-            "marker": "buddy-op:3fe41de4-f2e0-4952-af66-3732be77bcf0:1",
+            "marker": "buddy-op:b25c8412-03db-44d9-ba43-9f14fc456172:1",
             "status": "draft"
           }
         ],
@@ -7618,8 +8026,8 @@
       ],
       "faults": ["after_dispatch_intent_before_send", "core_restart"],
       "observed": {
-        "operation_id": "ff0e5cee-28fe-4776-b9de-a4947cf7ebd6",
-        "db_version": "12",
+        "operation_id": "8c58c1ce-b5cb-4393-90e0-253f0e89448c",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -7649,7 +8057,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "d224f4c0-a956-400c-bb1b-4976e778f151",
+            "approval_id": "a3bcbadd-6bac-4a4a-bf78-88ed0536d506",
             "content_version": "1",
             "route": "screen",
             "status": "valid"
@@ -7657,11 +8065,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "c18197b9-b2f3-4d55-a2b5-85666c9ee6f7",
+            "attempt_id": "d86dc715-34b8-4c8a-ad5c-d70baaea8420",
             "content_version": "1",
-            "approval_id": "d224f4c0-a956-400c-bb1b-4976e778f151",
+            "approval_id": "a3bcbadd-6bac-4a4a-bf78-88ed0536d506",
             "status": "unknown_held",
-            "dispatch_intent_at": 1794640016922,
+            "dispatch_intent_at": 1796171886811,
             "external_id": null,
             "result_status": "unknown"
           }
@@ -7670,7 +8078,7 @@
           {
             "step_id": "1-apply_labels",
             "step_kind": "apply_labels",
-            "dispatch_intent_at": 1794640016922,
+            "dispatch_intent_at": 1796171886811,
             "result_status": "unknown",
             "external_id": null
           }
@@ -7715,8 +8123,8 @@
       ],
       "faults": ["after_dispatch_intent_before_send", "core_restart"],
       "observed": {
-        "operation_id": "01807c4e-f1e6-41a5-bbaf-f766f62249cb",
-        "db_version": "12",
+        "operation_id": "a74c0d7d-2268-4cf4-8fa7-3a9ac27adb51",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -7746,7 +8154,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "ca2ec417-c0f6-4612-873c-042456688b5b",
+            "approval_id": "f22c4f5d-81ce-4c49-be78-c00d75c95339",
             "content_version": "1",
             "route": "screen",
             "status": "valid"
@@ -7754,11 +8162,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "1fb22fef-8111-434b-b66b-10a1ed4a778d",
+            "attempt_id": "60b95833-fdc0-4abb-8679-90f2b00385ba",
             "content_version": "1",
-            "approval_id": "ca2ec417-c0f6-4612-873c-042456688b5b",
+            "approval_id": "f22c4f5d-81ce-4c49-be78-c00d75c95339",
             "status": "unknown_held",
-            "dispatch_intent_at": 1794640019289,
+            "dispatch_intent_at": 1796171891334,
             "external_id": null,
             "result_status": "unknown"
           }
@@ -7767,7 +8175,7 @@
           {
             "step_id": "2-send",
             "step_kind": "send",
-            "dispatch_intent_at": 1794640019289,
+            "dispatch_intent_at": 1796171891334,
             "result_status": "unknown",
             "external_id": null
           }
@@ -7817,8 +8225,8 @@
       ],
       "faults": ["after_event_delivery_before_ack", "core_restart"],
       "observed": {
-        "operation_id": "5bc6fb5c-6887-42f9-95d0-ba0e3ed29e08",
-        "db_version": "12",
+        "operation_id": "2faff313-71d6-474a-8faa-c4aba4f99323",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -7853,7 +8261,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "4450892c-f361-4762-9d99-a24b209e65b8",
+            "approval_id": "80ec4bba-f99c-4ef7-b74f-fccd04335d14",
             "content_version": "1",
             "route": "screen",
             "status": "consumed"
@@ -7861,11 +8269,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "06b373e4-957f-4473-bbfc-42980212795c",
+            "attempt_id": "831cfc2f-07fa-495e-b194-d6eacbd573eb",
             "content_version": "1",
-            "approval_id": "4450892c-f361-4762-9d99-a24b209e65b8",
+            "approval_id": "80ec4bba-f99c-4ef7-b74f-fccd04335d14",
             "status": "succeeded",
-            "dispatch_intent_at": 1794640021894,
+            "dispatch_intent_at": 1796171895313,
             "external_id": "mail-001",
             "result_status": "confirmed_success"
           }
@@ -7874,15 +8282,15 @@
           {
             "step_id": "1-apply_labels",
             "step_kind": "apply_labels",
-            "dispatch_intent_at": 1794640021894,
+            "dispatch_intent_at": 1796171895313,
             "result_status": "confirmed_success",
             "external_id": "mail-001"
           }
         ],
         "provider_receipts": [
           {
-            "operation_id": "5bc6fb5c-6887-42f9-95d0-ba0e3ed29e08",
-            "attempt_id": "06b373e4-957f-4473-bbfc-42980212795c",
+            "operation_id": "2faff313-71d6-474a-8faa-c4aba4f99323",
+            "attempt_id": "831cfc2f-07fa-495e-b194-d6eacbd573eb",
             "step_id": "1-apply_labels",
             "receive_order": 1,
             "applied": true,
@@ -7936,8 +8344,8 @@
       ],
       "faults": ["after_dispatch_intent_before_send", "core_restart"],
       "observed": {
-        "operation_id": "958b1749-7b6f-4778-a49b-08b2f3a82e3d",
-        "db_version": "12",
+        "operation_id": "af0dfae5-ee22-4573-8461-8b02157753f2",
+        "db_version": "27",
         "state_history": [
           {
             "state": "awaiting_approval",
@@ -7967,7 +8375,7 @@
         ],
         "approvals": [
           {
-            "approval_id": "e589f4b0-5eb8-42d2-ba7f-b6b62cc31768",
+            "approval_id": "136caf90-1d60-428f-b284-f3c9f19d510f",
             "content_version": "1",
             "route": "screen",
             "status": "valid"
@@ -7975,11 +8383,11 @@
         ],
         "attempts": [
           {
-            "attempt_id": "f66b7a9c-3351-4c30-89c8-9ed45af2167e",
+            "attempt_id": "2077efcd-5dbf-433b-818f-1aa38333a7ad",
             "content_version": "1",
-            "approval_id": "e589f4b0-5eb8-42d2-ba7f-b6b62cc31768",
+            "approval_id": "136caf90-1d60-428f-b284-f3c9f19d510f",
             "status": "unknown_held",
-            "dispatch_intent_at": 1794640024910,
+            "dispatch_intent_at": 1796171899609,
             "external_id": null,
             "result_status": "unknown"
           }
@@ -7988,7 +8396,7 @@
           {
             "step_id": "1-create_draft",
             "step_kind": "create_draft",
-            "dispatch_intent_at": 1794640024910,
+            "dispatch_intent_at": 1796171899609,
             "result_status": "unknown",
             "external_id": null
           }

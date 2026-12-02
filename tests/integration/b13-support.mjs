@@ -43,6 +43,8 @@ export const ZONE = 'Asia/Tokyo';
 export const LABEL_ID = 'b13-follow-up';
 export const REPLY_BODY = '（合成）確認しました。後ほど連絡します。';
 export const SCREEN = { 'buddy-input-origin': 'screen' };
+// 試験の提供元の口の時間切れ（openWorld の説明を参照）。
+const PROVIDER_TIMEOUT_MS = 30_000;
 // 同期したメールの元情報の行が属する取得集合（状況づくり）。
 const CONNECTION_ID = '00000000-0000-4000-8000-0000000b1301';
 const SCOPE_ID = 'b13-scope-mail';
@@ -257,8 +259,18 @@ export async function openWorld(t, { automation = undefined, mails = 4 } = {}) {
   );
   const injector = new FaultInjector();
   const provider = await createMockProvider({ dir: providerDir, injector });
-  const read = createMockMailConnector({ baseUrl: provider.url });
-  const write = createMockMailConnector({ baseUrl: provider.url });
+  // 模擬の提供元は Core と同じプロセス（同じイベントループ）で動くので、遅い実行機では Core の処理の間に応答が遅れ、
+  // 既定の 5 秒で読み取りが時間切れになることがある（macOS の CI で、ラベルの操作が connection_unavailable で作られ
+  // なかった）。読み取りの失敗で作らないのは製品の安全側の動きで、このケースの観測の対象ではないので、試験の口の
+  // 時間切れを延ばす。時間切れを起こすケースは無い（応答を落とすのは提供元の故障の注入で、時計に依存しない）。
+  const read = createMockMailConnector({
+    baseUrl: provider.url,
+    timeoutMs: PROVIDER_TIMEOUT_MS,
+  });
+  const write = createMockMailConnector({
+    baseUrl: provider.url,
+    timeoutMs: PROVIDER_TIMEOUT_MS,
+  });
   const ports = mockMailPorts({ accountId: ACCOUNT, read, write });
   const logs = [];
   const w = {
@@ -267,7 +279,10 @@ export async function openWorld(t, { automation = undefined, mails = 4 } = {}) {
     injector,
     logs,
     // 本人の操作として提供元へ送る口（状況づくり。Core は使わない）。
-    userWrite: createMockMailConnector({ baseUrl: provider.url }),
+    userWrite: createMockMailConnector({
+      baseUrl: provider.url,
+      timeoutMs: PROVIDER_TIMEOUT_MS,
+    }),
     core: null,
     device: null,
     scope: null,

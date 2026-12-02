@@ -213,7 +213,8 @@ export const TABLE_POLICIES: Readonly<Record<string, TablePolicy>> = {
   // 公開 Web 調査（B12-05、ADR 0141）。URL は保存しない（本文の置き場所なし）。
   // 抜粋・要約は公開ページの引用とその要約（本人の私的な本文ではない）ので封筒には入れず、
   // 列名も excerpt_text / summary_text として本文の列（PLAINTEXT_COLUMN_NAMES）と区別する。
-  // 保持は workflow_result（終端から 7 日）で、research.recover が期限切れを消す。
+  // 保持は workflow_result（終端から 7 日）で、起動時の research.recover と定期の掃除の research.purge_expired が
+  // 期限切れを消す（ADR 0216）。
   research_jobs: {
     body: 'none',
     retention: 'workflow_result',

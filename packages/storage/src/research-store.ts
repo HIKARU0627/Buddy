@@ -10,6 +10,8 @@
 // - 検索結果（URL・タイトル・スニペット）と取得本文は保存しない。試行は件数と種類だけ、出典は抜粋・要約・
 //   取得時刻・本文の hash だけを持つ（ADR 0077・0126）。
 // - 受付は dedupe_key で冪等（同じ要求の再送・同時の重複でジョブは 1 つ。ADR 0135）。
+// - 保持（終端から 7 日）を過ぎた調査は、起動時の回復（research.recover）と、定期の掃除の job が呼ぶ
+//   research.purge_expired の両方で消す（ADR 0141・0216）。
 // - 結果の理由にはコードだけを入れ、SQL・パス・値を入れない。
 
 import Database from 'better-sqlite3';
@@ -110,6 +112,11 @@ export interface ResearchRecoverValue {
   readonly orphans_canceled: number;
 }
 
+// 保持を過ぎた終端の調査の削除（research.purge_expired）の結果。消した調査の件数だけ（ID・本文を返さない）。
+export interface ResearchPurgeValue {
+  readonly purged: number;
+}
+
 export type ResearchOp =
   | {
       readonly kind: 'research.accept';
@@ -147,7 +154,10 @@ export type ResearchOp =
       readonly workflow_id: string;
       readonly now: string;
     }
-  | { readonly kind: 'research.recover'; readonly now: string };
+  | { readonly kind: 'research.recover'; readonly now: string }
+  // 保持を過ぎた終端の調査だけを消す（ADR 0216）。定期の掃除の job（RetentionSweeper）が、時計の巻き戻りを確かめた時刻で
+  // 呼ぶ。回復（research.recover）の孤児の取消・一覧は行わない。
+  | { readonly kind: 'research.purge_expired'; readonly now: string };
 
 export type ResearchOpKind = ResearchOp['kind'];
 
@@ -158,6 +168,7 @@ export const RESEARCH_WRITE_OPS: ReadonlySet<ResearchOpKind> = new Set([
   'research.advance',
   'research.mark_notified',
   'research.recover',
+  'research.purge_expired',
 ]);
 
 export type ResearchOpValue =
@@ -165,6 +176,7 @@ export type ResearchOpValue =
   | ResearchJobRecord
   | readonly ResearchRunnableEntry[]
   | ResearchRecoverValue
+  | ResearchPurgeValue
   | null;
 
 export type ResearchOpResult =
@@ -188,6 +200,7 @@ const OP_KINDS: ReadonlySet<string> = new Set<ResearchOpKind>([
   'research.advance',
   'research.mark_notified',
   'research.recover',
+  'research.purge_expired',
 ]);
 
 class ResearchRejection extends Error {
@@ -367,6 +380,7 @@ export function researchOpShapeReasons(op: ResearchOp): string[] {
       if (!isIsoTime(op.now)) reasons.push('now_invalid');
       break;
     case 'research.recover':
+    case 'research.purge_expired':
       if (!isIsoTime(op.now)) reasons.push('now_invalid');
       break;
   }
@@ -813,12 +827,10 @@ function applyAdvance(
   return record;
 }
 
-function applyRecover(
-  db: SqliteDatabase,
-  op: Extract<ResearchOp, { kind: 'research.recover' }>,
-): ResearchRecoverValue {
-  const now = Date.parse(op.now);
-  // 保持を過ぎた終端の調査を消す（出典・試行・検査の記録も一緒に）。
+// 保持を過ぎた終端の調査を、出典・試行・検査の記録と一緒に消す。delete_at は終端にしたときだけ付く（完了・0 件・保留の
+// 終わり・失敗・取消から 7 日。workflow_result）ので、実行中・保留中の調査は消えない。期限ちょうど（delete_at = now）は消す
+// （domain の保持の規則と同じく、期限の時刻で保持が終わる）。消した件数を返す。
+function deleteExpiredResearch(db: SqliteDatabase, now: number): number {
   const expiredRows = db
     .prepare(
       'SELECT workflow_id FROM research_jobs WHERE delete_at IS NOT NULL AND delete_at <= ?',
@@ -838,6 +850,16 @@ function applyRecover(
       workflow_id,
     );
   }
+  return expiredRows.length;
+}
+
+function applyRecover(
+  db: SqliteDatabase,
+  op: Extract<ResearchOp, { kind: 'research.recover' }>,
+): ResearchRecoverValue {
+  const now = Date.parse(op.now);
+  // 保持を過ぎた終端の調査を消す（出典・試行・検査の記録も一緒に）。定期の掃除と同じ処理（ADR 0216）。
+  const expired = deleteExpiredResearch(db, now);
   // 受付だけが保存され、対応する依頼が無い調査は、本人の要求として成立していないので取り消す（ADR 0135・0141）。
   const orphans = db
     .prepare(
@@ -874,7 +896,7 @@ function applyRecover(
   return {
     runnable,
     unnotified: unnotified.map((row) => row.workflow_id),
-    expired: expiredRows.length,
+    expired,
     orphans_canceled: orphans.length,
   };
 }
@@ -950,6 +972,8 @@ export function executeResearchOp(
         }
         case 'research.recover':
           return applyRecover(db, op);
+        case 'research.purge_expired':
+          return { purged: deleteExpiredResearch(db, Date.parse(op.now)) };
         default:
           throw new ResearchRejection(['kind_invalid']);
       }

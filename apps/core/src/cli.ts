@@ -47,7 +47,11 @@ import { runRestoreLedgerRepair } from './restore-repair.js';
 import { runRestoreRun } from './restore-run.js';
 import { readRecoveryKeyFromTty, stderrPrompt } from './restore-tty.js';
 import { CoreStartError, startCore } from './core.js';
-import { householdOptionsFor, takeStartupSecrets } from './cli-secrets.js';
+import {
+  householdOptionsFor,
+  researchOptionsFor,
+  takeStartupSecrets,
+} from './cli-secrets.js';
 import type { StartupSecrets } from './cli-secrets.js';
 import type { CoreHandle, CoreHttpsOptions } from './core.js';
 import { parseLockRecord } from './lock.js';
@@ -650,6 +654,10 @@ async function start(
         // 同期の周期起動（B08-06）。対象とトークンの出所は OAuth サービス（B03-04）が既定で用意するので、
         // 接続があれば起動時の回復に続いて実スキャンが走る。
         sync: { scheduler: {} },
+        // 公開 Web 調査（ADR 0214）。検索の鍵 BUDDY_BRAVE_SEARCH_API_KEY と要約の鍵 BUDDY_GEMINI_API_KEY を起動の環境変数
+        // からだけ受け取り（読んだ直後に process.env から消す）、DB・KeyStore・ファイル・ログには出さない。模擬の起動では
+        // 渡さない。鍵と確認済みの単価の版がそろわなければ、調査は従来どおり「未対応」のまま。
+        ...researchOptionsFor(mode, secrets),
         ...(httpsOptions === undefined ? {} : { https: httpsOptions }),
       });
     } catch (error) {

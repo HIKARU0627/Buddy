@@ -15,7 +15,7 @@
 //   参照（URL）だけで、実行器はそれも保存しない。
 // - 鍵は起動の環境変数（BUDDY_BRAVE_SEARCH_API_KEY）から受け取り、X-Subscription-Token の見出しにだけ入れる。URL・ログ・
 //   例外・返す口のプロパティには入れない。鍵と確認済みの単価の版がそろったときだけ口を作る（ADR 0178 と同じ型）。
-// - 製品の Core の起動にはまだつながない（ADR 0141: 要約の口がそろうまで調査の口を渡さない。U800）。
+// - 製品の Core の起動へは research-ports.ts が、取得・要約の口とそろったときだけ渡す（ADR 0214。U800 の解消）。
 // - endpoint・見出し・応答の形は公開の資料の記憶に基づく暫定で、実 API では確かめていない（U790・U791）。
 
 import { createHash } from 'node:crypto';
@@ -682,7 +682,7 @@ export interface WebSearchPortSetupOptions {
 }
 
 // 検索の口を作る。鍵がない・形が違う・予算の設定に確認済みの単価の版がないときは null（調査は使えないまま）。
-// 製品の Core の起動にはまだ渡さない（U800）。
+// 製品の Core の起動では research-ports.ts が使う（ADR 0214）。
 export function webSearchPortSetup(
   options: WebSearchPortSetupOptions,
 ): ResearchSearchPort | null {

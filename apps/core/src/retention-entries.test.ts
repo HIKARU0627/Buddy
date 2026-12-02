@@ -15,9 +15,10 @@ const SOURCE_DIR = dirname(fileURLToPath(import.meta.url)).replace(
 );
 
 // 外部の読み取り・送出の口を使うモジュールの目印。
-// x-subscription-token は Brave の検索 API の鍵の見出し（公開 Web 調査の検索。ADR 0210）。
+// x-subscription-token は Brave の検索 API の鍵の見出し（公開 Web 調査の検索。ADR 0210）。x-goog-api-key は Gemini の
+// 鍵の見出し（レシートの読み取り・公開 Web 調査の要約。ADR 0178・0214）。
 const OUTBOUND =
-  /ProviderReader|ProviderWriter|LiveProvider|UsageReconciler|ReceiptImageReader|@buddy\/connectors|\bfetch\(|x-subscription-token/u;
+  /ProviderReader|ProviderWriter|LiveProvider|UsageReconciler|ReceiptImageReader|@buddy\/connectors|\bfetch\(|x-subscription-token|x-goog-api-key/u;
 
 type Entry =
   | {
@@ -170,14 +171,21 @@ const ENTRIES: Readonly<Record<string, readonly Entry[]>> = {
     {
       kind: 'wiring',
       reason:
-        '公開 Web 調査の取得の口（ResearchFetchPort）の実装（B12-04、ADR 0208）。呼ぶのは research-executor.ts で、掃除のゲートはそこで通す。製品の Core の起動にはまだつながない',
+        '公開 Web 調査の取得の口（ResearchFetchPort）の実装（B12-04、ADR 0208）。呼ぶのは research-executor.ts で、掃除のゲートはそこで通す。製品の Core の起動へは research-ports.ts が組み立てて渡す（ADR 0214）',
     },
   ],
   'web-search.ts': [
     {
       kind: 'wiring',
       reason:
-        '公開 Web 調査の検索の口（ResearchSearchPort）の実装（B12-03、ADR 0210）。呼ぶのは research-executor.ts で、掃除のゲートはそこで通す。製品の Core の起動にはまだつながない',
+        '公開 Web 調査の検索の口（ResearchSearchPort）の実装（B12-03、ADR 0210）。呼ぶのは research-executor.ts で、掃除のゲートはそこで通す。製品の Core の起動へは research-ports.ts が組み立てて渡す（ADR 0214）',
+    },
+  ],
+  'research-summary.ts': [
+    {
+      kind: 'wiring',
+      reason:
+        '公開 Web 調査の要約の口（ResearchSummarizePort）の Gemini の実装（ADR 0214）。呼ぶのは research-executor.ts で、掃除のゲートはそこで通す',
     },
   ],
   'graph-mail-attachments.ts': [

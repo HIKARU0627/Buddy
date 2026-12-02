@@ -76,6 +76,7 @@
 ## 残ること
 
 - 製品の配線（U800）。要約の口（`ResearchSummarizePort`）の実装がそろったときに、CLI の start で検索・取得・要約の口を渡し、調査の受付を開く。そのとき鍵の読み取り（`process.env` からの削除・模擬の起動で渡さない）も足す。
+  - **追記（2026-12-01、ADR 0214）**: 要約の口を実装し、製品の配線を作った。CLI の `takeStartupSecrets` が `BUDDY_BRAVE_SEARCH_API_KEY` を読んで直後に `process.env` から消し、`researchOptionsFor` が os の起動で検索の鍵があるときだけ `research: { provider }` を渡す（模擬の鍵保護の起動では渡さない）。中枢は予算の門を始めた後に `researchPortsSetup` で `webSearchPortSetup`（送信の口は `createWebSearchTransport()`）・取得・要約の口を組み立て、そろわなければ調査を開かない。
 - 実 API での確認（U802）: endpoint・見出し・応答の形（U790・U791）、失敗した検索が請求されるか（U792）、日本語の品質・遅延・429 の頻度。B15 と本人の承認の後。
 - 帰属表示（U184）・調査の画面は B12-05 の残り。
 - U790〜U803 の暫定の見直し。

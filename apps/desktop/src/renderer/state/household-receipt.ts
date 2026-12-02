@@ -11,10 +11,12 @@ import { yenText } from './household-state.js';
 
 export const RECEIPT_LABELS = {
   title: 'レシートの写真から読む',
-  stateOn: 'レシートの写真を外部のモデルへ送る設定: 入',
-  stateOff:
-    'レシートの写真を外部のモデルへ送る設定: 切（写真を外部へ送りません）',
-  stateUnavailable:
+  // 今の値（小さな名前と「記号＋短い語」。理由は「詳しく」。ADR 0216）。
+  stateName: '外部のモデルへ送る',
+  stateOn: '入',
+  stateOff: '切',
+  stateUnavailable: '使えません',
+  unavailableDetail:
     'この本体には写真の読み取りの口がないため、レシートの写真からは読めません。',
   turnOn: '送る設定にする',
   turnOff: '送らない設定にする',

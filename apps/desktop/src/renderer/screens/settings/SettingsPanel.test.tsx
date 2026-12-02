@@ -215,7 +215,7 @@ test('the fetch line shows only the time and a refresh icon when loaded, and a w
   );
   assert.match(
     reading,
-    /<button[^>]*aria-label="読み込んでいます…"[^>]*disabled/u,
+    /<button[^>]*disabled=""[^>]*aria-label="読み直す（読み込んでいます…）"/u,
   );
 });
 

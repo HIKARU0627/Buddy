@@ -104,6 +104,11 @@ const roles = (html: string, role: string) =>
 test('the conversation has a labelled field, one primary send button and its headings', () => {
   const html = render([]);
   assert.match(html, /<h2[^>]*>会話<\/h2>/u);
+  // 見出しはサイドバーの「会話」と重なるので見えなくし、読み上げには残す（ADR 0216）。
+  assert.match(
+    html,
+    /<h2 id="conversation-heading" class="sr-only">会話<\/h2>/u,
+  );
   // 確認が必要な操作がなければ、確認待ちの欄も履歴も出さない（会話が主役。ADR 0213 の 2 段目）。
   assert.doesNotMatch(html, /確認待ち|操作の履歴/u);
   // 会話がないときは記号と短い題だけ（理由の文は書かない。ADR 0215）。
@@ -250,11 +255,7 @@ test('a waiting operation shows its state with a symbol, the confirm button and 
   assert.match(html, /用事の登録/u);
   assert.match(html, /<span[^>]*>○<\/span><span>承認待ち<\/span>/u);
   // 行の主な操作は「内容を確認」1 つ。取り消すは「…」のメニュー（DOM の試験で開いて確かめる）。
-  assert.deepEqual(buttons(html), [
-    '送る',
-    '内容を確認',
-    '[ほかの操作（用事の登録）]',
-  ]);
+  assert.deepEqual(buttons(html), ['送る', '内容を確認', '操作']);
   // 見えるボタンは短く、読み上げの名前に対象（操作の内容）を含める。
   assert.match(html, /aria-label="内容を確認（用事の登録）"/u);
   assert.match(html, /aria-label="ほかの操作（用事の登録）"/u);
@@ -369,12 +370,7 @@ test('the confirmation shows kind, account, target, before and after, and impact
   assert.match(html, /取り消せるのは、実行の前だけです。/u);
   // 1 画面に primary は 1 つ: 確認を開いている間は「承認する」だけが primary で、「送る」は secondary。
   assert.equal([...html.matchAll(/button--primary/gu)].length, 1);
-  assert.deepEqual(buttons(html), [
-    '送る',
-    '[ほかの操作（メールのラベルの変更）]',
-    '閉じる',
-    '承認する',
-  ]);
+  assert.deepEqual(buttons(html), ['送る', '操作', '閉じる', '承認する']);
   assert.match(html, /<button[^>]*button--primary[^>]*>承認する<\/button>/u);
   // 承認の注記は承認のボタンの説明（aria-describedby）に入れる（いつも見える段落にはしない）。
   const approve = /<button([^>]*)>承認する<\/button>/u.exec(html);
@@ -449,7 +445,7 @@ test('while the input is stopped the field stays but is disabled with a short wo
   assert.match(html, /<button[^>]*type="submit"[^>]*disabled=""/u);
   // 承認の準備（内容を確認）は出さず、取り消すは「…」のメニューに残る（止まっていても取り消せる）。
   assert.doesNotMatch(html, /内容を確認/u);
-  assert.deepEqual(buttons(html), ['送る', '[ほかの操作（用事の登録）]']);
+  assert.deepEqual(buttons(html), ['送る', '操作']);
 });
 
 test('while not connected the field stays disabled with a short word and no operation is shown', () => {
@@ -520,7 +516,7 @@ test('a row is titled by its content and every button names its target for a scr
   assert.deepEqual(buttons(html), [
     '送る',
     '内容を確認',
-    '[ほかの操作（牛乳を買う）]',
+    '操作',
     '結果を確かめる',
     '詳しく',
   ]);
@@ -606,11 +602,7 @@ test('a confirmation that cannot identify the account or the mail offers no appr
   // 承認の操作がないので、primary は「送る」に戻る（1 画面に primary は 1 つ）。
   assert.equal([...html.matchAll(/button--primary/gu)].length, 1);
   assert.match(html, /<button[^>]*button--primary[^>]*>送る<\/button>/u);
-  assert.deepEqual(buttons(html), [
-    '送る',
-    '[ほかの操作（メールのラベルの変更）]',
-    '閉じる',
-  ]);
+  assert.deepEqual(buttons(html), ['送る', '操作', '閉じる']);
 });
 
 test('headings that receive focus are focusable but not in the tab order, and the latest answer is announced', () => {
@@ -737,11 +729,7 @@ test('storage boundaries appear as separator rows, not as replies, and the mode 
   assert(menu > html.indexOf('<textarea'));
   assert(menu < html.indexOf('>送る</button>'));
   assert.match(html, /aria-label="保存モード: 通常（7\u00a0日）（変える）"/u);
-  assert.deepEqual(buttons(html), [
-    '通常（7\u00a0日）',
-    '[会話のほかの操作]',
-    '送る',
-  ]);
+  assert.deepEqual(buttons(html), ['通常（7\u00a0日）', '操作', '送る']);
   assert.equal([...html.matchAll(/button--primary/gu)].length, 1);
   // 通常の間は記録しないの札も枠もない。
   assert.match(html, /data-composer="normal"/u);

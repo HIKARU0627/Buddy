@@ -6,14 +6,21 @@
 //   項目は名前で読まれる。取り消せない操作（削除）の項目は danger の色にし、選んでも画面の中の確認（FRAME_DANGER）を
 //   挟む（このメニューは確認の代わりにならない）。
 // - 押せない項目は理由を項目の補足に出す（無効な項目だけを黙って並べない。ADR 0024 の約束 7 の考え方）。
+import { createContext, useContext } from 'react';
 import { Button, Description, Dropdown, Label } from '@heroui/react';
 import { MoreIcon } from './NavIcons.js';
 
 export const ROW_MENU_LABELS = {
   more: 'ほかの操作',
+  // 開くボタンの見える短い名前（記号だけにしない。読み上げの名前「ほかの操作（…）」に含まれる語。ADR 0216）。
+  visible: '操作',
   // 対象を添えた読み上げの名前。
   moreOf: (target: string): string => `ほかの操作（${target}）`,
 } as const;
+
+// 開くボタンに見える名前（「操作」）を添えるか（ADR 0216）。従来の窓は添える。キャンバス表示の窓（状態のパネル）は
+// ADR 0215・0216 の範囲の外（キャンバス表示は変えない）なので、RoleWindow が false にして今までどおり記号だけにする。
+export const RowMenuVisibleLabel = createContext(true);
 
 export interface RowMenuItem {
   readonly id: string;
@@ -42,6 +49,7 @@ export function RowMenu({
   readonly triggerId?: string;
   readonly placement?: 'bottom end' | 'top start' | 'top end' | 'bottom start';
 }) {
+  const visibleLabel = useContext(RowMenuVisibleLabel);
   if (items.length === 0) return null;
   const disabledKeys = items
     .filter((item) => item.disabled === true)
@@ -49,15 +57,17 @@ export function RowMenu({
   return (
     <Dropdown>
       <Button
-        isIconOnly
+        isIconOnly={!visibleLabel}
         size="sm"
         variant="ghost"
         aria-label={label}
         isDisabled={isDisabled}
         data-row-menu=""
+        {...(visibleLabel ? { className: 'gap-1 px-2 text-xs' } : {})}
         {...(triggerId === undefined ? {} : { id: triggerId })}
       >
         <MoreIcon />
+        {visibleLabel ? <span>{ROW_MENU_LABELS.visible}</span> : null}
       </Button>
       <Dropdown.Popover placement={placement}>
         <Dropdown.Menu

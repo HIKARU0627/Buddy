@@ -2,7 +2,7 @@
 //
 // ページがあるとき（登録済みの端末の画面）:
 //   左: サイドバー（Buddy と画面の役割 → ページの一覧（会話・気づき・家計簿・記憶、区切りの線の下に設定。ADR 0213）→
-//       閉じる・終了）
+//       ウィンドウを閉じる。終了は設定のページの最後。ADR 0216）。幅は 12rem（ADR 0216。前は 14rem）
 //   右: 上に状態帯（内容の列に揃えた平らな帯。ADR 0215）と今やること（いつも見える。スクロールしない）→ 選んだページ
 //   幅が狭いとき（768px 未満）は、サイドバーを記号だけの細い列にする（名前は読み上げとツールチップの代わりの title が持つ）。
 //   選んでいないページも描いたまま隠す（入力の途中の内容・開いている欄を、ページを切り替えても失わない）。
@@ -88,11 +88,11 @@ export function AppShell({
       </div>
     );
   // ページの一覧は、右の列の上の段（状態帯・今やること）の高さに引かれないよう、左の列の上の 2 段にまたがって置く。
-  // 格子: 左の列がサイドバー（上から Buddy と役割・ページの一覧・閉じると終了）、右の列が状態帯と今やること・ページ。
+  // 格子: 左の列がサイドバー（上から Buddy と役割・ページの一覧・ウィンドウを閉じる）、右の列が状態帯と今やること・ページ。
   // Tabs は一覧とページだけを包み、格子の上では箱を持たない（contents）。Tabs の中身は、一覧を組み立てるために
   // 見えない所でもう一度描かれるので、状態帯・今やること・フッターは Tabs の外に置く（同じ物を 2 度描かない）。
   return (
-    <div className="grid h-screen grid-cols-[14rem_minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] bg-background text-foreground antialiased max-md:grid-cols-[3.5rem_minmax(0,1fr)]">
+    <div className="grid h-screen grid-cols-[12rem_minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] bg-background text-foreground antialiased max-md:grid-cols-[3.5rem_minmax(0,1fr)]">
       <div className="app-drag ps-titlebar z-10 col-start-1 row-start-1 flex h-12 items-center self-start pe-5">
         <div className="max-md:sr-only">
           <Brand role={role} />

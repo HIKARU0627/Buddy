@@ -48,6 +48,8 @@ import type {
   MemoryViewState,
 } from '../../state/memory-state.js';
 import { elapsedText } from '../../state/auto-action-state.js';
+import { EmptyState } from '../../components/EmptyState.js';
+import { MemoryIcon } from '../../components/NavIcons.js';
 
 const NB = ' ';
 const GATE_NOTE_ID = 'memory-forget-gate-note';
@@ -206,7 +208,13 @@ function MemoryList({
   const view = state.view;
   if (view === null || view.fetch === 'unavailable') return null;
   if (view.entries.length === 0)
-    return <p className="text-sm text-muted">{MEMORY_LABELS.empty}</p>;
+    return (
+      <EmptyState
+        name="memory"
+        icon={<MemoryIcon />}
+        title={MEMORY_LABELS.empty}
+      />
+    );
   const inPlan = new Set(plan?.removed.memory_refs ?? []);
   return (
     <div className="flex flex-col gap-4">
@@ -507,6 +515,8 @@ export function MemoryPanel({
     <Section
       id="memory-heading"
       title={MEMORY_LABELS.section}
+      // サイドバーの「記憶」と重なるので見えなくする（読み上げには残す。ADR 0216）。
+      headingHidden
       action={
         <FetchAction
           fetch={fetch}

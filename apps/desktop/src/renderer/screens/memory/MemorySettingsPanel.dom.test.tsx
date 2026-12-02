@@ -112,10 +112,7 @@ test('ADR 0191: settings that were not read show no choices and say so', async (
       screen.container.textContent ?? '',
       /保存してよい記憶の種類を、まだ本体から読めていません。/u,
     );
-    assert.doesNotMatch(
-      screen.container.textContent ?? '',
-      /今は何も選んでいない/u,
-    );
+    assert.doesNotMatch(screen.container.textContent ?? '', /保存しない/u);
     assert.deepEqual(
       sent.map((request) => request.channel),
       ['desktop.memories_list'],
@@ -153,7 +150,7 @@ test('ADR 0191: the default is nothing allowed; checking a kind sends every allo
   const screen = await render(api);
   try {
     const text = () => screen.container.textContent ?? '';
-    assert.match(text(), /今は何も選んでいないので、記憶は保存しません。/u);
+    assert.match(text(), /○保存しない/u);
     assert.match(
       text(),
       /選ぶのをやめても、保存済みの記憶は消えません。忘れるときは、記憶のページで記憶の「忘れる…」を使います。/u,
@@ -195,7 +192,7 @@ test('ADR 0191: the default is nothing allowed; checking a kind sends every allo
       boxes(screen.container).map((box) => box.checked),
       [false, true, false, false, false, false],
     );
-    assert.match(text(), /今は\u00a01\u00a0種類を保存します。/u);
+    assert.match(text(), /●1\u00a0種類を保存/u);
     assert(boxes(screen.container).every((box) => !box.disabled));
   } finally {
     await screen.close();

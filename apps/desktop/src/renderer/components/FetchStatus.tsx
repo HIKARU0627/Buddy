@@ -33,7 +33,10 @@ export function FetchAction({
   readonly refreshLabel?: string;
   readonly isDisabled?: boolean;
 }) {
-  const label = reading ? FETCH_STATUS_LABELS.reading : refreshLabel;
+  // 読み上げの名前は見える名前（「読み直す」）を含める（WCAG 2.5.3）。読んでいる間はその旨を添える。
+  const label = reading
+    ? `${refreshLabel}（${FETCH_STATUS_LABELS.reading}）`
+    : refreshLabel;
   return (
     <div className="flex items-center gap-1.5" data-fetch={fetch}>
       {reading ? (
@@ -49,19 +52,22 @@ export function FetchAction({
         </span>
       ) : null}
       <Tooltip delay={400} closeDelay={0}>
+        {/* 記号だけにせず、見える名前を添える（ADR 0216）。読んでいる間の文言は左の小さな文字が出すので、ボタンは
+            「読み直す」のまま押せない形にする。 */}
         <Button
-          isIconOnly
           size="sm"
           variant="ghost"
           aria-label={label}
           isDisabled={reading || isDisabled}
           onPress={onRefresh}
+          className="gap-1 px-2 text-xs"
         >
           {reading ? (
             <Spinner size="sm" color="current" aria-hidden="true" />
           ) : (
             <RefreshIcon />
           )}
+          <span aria-hidden="true">{refreshLabel}</span>
         </Button>
         <Tooltip.Content placement="bottom">
           <span className="text-xs">{label}</span>

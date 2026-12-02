@@ -144,10 +144,7 @@ test('the candidate text and the input use no-break spaces and stay an uncategor
     manualEntryFromInput(inputFromReceipt({ ...CANDIDATE, occurred_on: null })),
     null,
   );
-  assert.equal(
-    receiptStateText('unavailable'),
-    'この本体には写真の読み取りの口がないため、レシートの写真からは読めません。',
-  );
+  assert.equal(receiptStateText('unavailable'), '使えません');
 });
 
 test('messages say why nothing was sent or why it is not a candidate', () => {

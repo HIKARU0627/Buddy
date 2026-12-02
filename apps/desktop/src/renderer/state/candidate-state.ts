@@ -68,7 +68,8 @@ export const CANDIDATE_LABELS = {
   unknown: '結果を確認できませんでした',
   dateOnly: '日付のみの期限',
   noDeadline: '期限なし',
-  empty: '今は気づきはありません。',
+  // 空の状態の短い題（記号と並べる。ADR 0216）。
+  empty: '今は気づきはありません',
   truncated:
     '件数が多いため、一部だけを表示しています。対応した気づきが減ると、残りが表示されます。',
   zoneMissing:

@@ -1,5 +1,7 @@
-// 閉じる・終了（ADR 0024 の骨格の 5、ADR 0204・0213）。ウィンドウを閉じる・Buddy を終了は、軽い操作（ghost・sm）として置く。
-// ナビゲーションのある画面ではサイドバーの下（縦に並べる。細い列では記号だけ）、1 列の画面では下端（横に並べる）。
+// 閉じる・終了（ADR 0024 の骨格の 5、ADR 0204・0213・0216）。ウィンドウを閉じる・Buddy を終了は、軽い操作（ghost・sm）として置く。
+// ナビゲーションのある画面では、サイドバーの下に「ウィンドウを閉じる」だけを小さく置き（細い列では記号だけ）、「Buddy を
+// 終了」は設定のページの最後のまとまり「アプリ」に置く（QuitButton。誤って押しにくくする。ADR 0216）。1 列の画面（登録の
+// 画面・ロック中・不明）では下端に 2 つを横に並べる（ページが無いので、終了はここからだけ届く）。
 // 記号と名前はいつも出し、「閉じてもトレイに残る」「終了しても本体は止まらない」の注記は、ポインターを載せたとき・
 // フォーカスを置いたときのツールチップと読み上げの説明に出す（ADR 0213。いつも出す 2 行の注記をやめた）。
 import { Button, Tooltip } from '@heroui/react';
@@ -15,7 +17,7 @@ export const FOOTER_LABELS = {
 } as const;
 
 const SIDE_CLASS =
-  'h-8 w-full justify-start gap-2.5 px-3 max-md:justify-center max-md:px-0';
+  'h-7 w-full justify-start gap-2 px-3 text-xs text-muted max-md:justify-center max-md:px-0';
 
 function FooterButton({
   icon,
@@ -81,13 +83,31 @@ export function AppFooter({
         onPress={onHide}
         side={side}
       />
+      {side ? null : (
+        <FooterButton
+          icon={<QuitIcon />}
+          label={FOOTER_LABELS.quit}
+          note={FOOTER_LABELS.quitNote}
+          onPress={onQuit}
+          side={false}
+        />
+      )}
+    </footer>
+  );
+}
+
+// 設定のページの「アプリ」のまとまりに置く終了のボタン（ADR 0216）。終了しても本体は止まらないことは、ツールチップと
+// 読み上げの説明に出す（いつも出す文にしない）。
+export function QuitButton({ onQuit }: { readonly onQuit: () => void }) {
+  return (
+    <div className="flex">
       <FooterButton
         icon={<QuitIcon />}
         label={FOOTER_LABELS.quit}
         note={FOOTER_LABELS.quitNote}
         onPress={onQuit}
-        side={side}
+        side={false}
       />
-    </footer>
+    </div>
   );
 }

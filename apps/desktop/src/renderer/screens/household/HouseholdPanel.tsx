@@ -32,6 +32,7 @@ import {
   BackIcon,
   ChevronDownIcon,
   ForwardIcon,
+  LedgerIcon,
 } from '../../components/NavIcons.js';
 import { RowMenu } from '../../components/RowMenu.js';
 import { Section } from '../../components/Section.js';
@@ -89,6 +90,7 @@ import {
   receiptStateText,
 } from '../../state/household-receipt.js';
 import type { StatusLine } from '../../tones.js';
+import { EmptyState } from '../../components/EmptyState.js';
 
 const L = HOUSEHOLD_PAGE_LABELS;
 
@@ -133,14 +135,15 @@ function MonthSwitcher({
         <span aria-hidden="true" className="size-8" />
       ) : (
         <Button
-          isIconOnly
           size="sm"
           variant="ghost"
           isDisabled={state.reading}
           aria-label={`${L.previousMonth}（${monthText(previous)}）`}
           onPress={() => actions.selectMonth(previous)}
+          className="gap-1 px-2 text-xs"
         >
           <BackIcon />
+          <span>{L.previousMonth}</span>
         </Button>
       )}
       <Dropdown>
@@ -187,13 +190,14 @@ function MonthSwitcher({
         <span aria-hidden="true" className="size-8" />
       ) : (
         <Button
-          isIconOnly
           size="sm"
           variant="ghost"
           isDisabled={state.reading}
           aria-label={`${L.nextMonth}（${monthText(next)}）`}
           onPress={() => actions.selectMonth(next)}
+          className="gap-1 px-2 text-xs"
         >
+          <span>{L.nextMonth}</span>
           <ForwardIcon />
         </Button>
       )}
@@ -602,22 +606,26 @@ export function IntakeSetting({
   return (
     <div className="flex flex-col gap-1.5" data-intake={intake}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <StatusText
-          className="text-sm"
-          line={
-            intake === 'on'
-              ? {
-                  tone: 'success',
-                  mark: 'dot',
-                  text: HOUSEHOLD_LABELS.intakeOn,
-                }
-              : {
-                  tone: 'neutral',
-                  mark: 'circle',
-                  text: HOUSEHOLD_LABELS.intakeOff,
-                }
-          }
-        />
+        <p className="flex items-center gap-2 text-sm">
+          <span className="text-xs text-muted">
+            {HOUSEHOLD_LABELS.intakeName}
+          </span>
+          <StatusText
+            line={
+              intake === 'on'
+                ? {
+                    tone: 'success',
+                    mark: 'dot',
+                    text: HOUSEHOLD_LABELS.intakeOn,
+                  }
+                : {
+                    tone: 'neutral',
+                    mark: 'circle',
+                    text: HOUSEHOLD_LABELS.intakeOff,
+                  }
+            }
+          />
+        </p>
         <Button
           size="sm"
           variant="secondary"
@@ -879,22 +887,24 @@ export function ReceiptSetting({
     <div className="flex flex-col gap-1.5" data-receipt-reading={reading}>
       <h3 className="text-sm font-semibold">{RECEIPT_LABELS.title}</h3>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <StatusText
-          className="text-sm"
-          line={
-            reading === 'on'
-              ? {
-                  tone: 'warning',
-                  mark: 'dot',
-                  text: receiptStateText(reading),
-                }
-              : {
-                  tone: 'neutral',
-                  mark: 'circle',
-                  text: receiptStateText(reading),
-                }
-          }
-        />
+        <p className="flex items-center gap-2 text-sm">
+          <span className="text-xs text-muted">{RECEIPT_LABELS.stateName}</span>
+          <StatusText
+            line={
+              reading === 'on'
+                ? {
+                    tone: 'warning',
+                    mark: 'dot',
+                    text: receiptStateText(reading),
+                  }
+                : {
+                    tone: 'neutral',
+                    mark: 'circle',
+                    text: receiptStateText(reading),
+                  }
+            }
+          />
+        </p>
         {reading === 'unavailable' ? null : (
           <Button
             size="sm"
@@ -914,7 +924,9 @@ export function ReceiptSetting({
       </div>
       {/* 何を外部へ送るかの説明は「詳しく」に入れる。入にするときは main の OS の確認ダイアログが同じことを示す
           （ADR 0177・0215）。 */}
-      {reading === 'unavailable' ? null : (
+      {reading === 'unavailable' ? (
+        <MoreText detail={RECEIPT_LABELS.unavailableDetail} />
+      ) : (
         <MoreText
           detail={
             reading === 'on'
@@ -1527,6 +1539,8 @@ export function HouseholdPanel({
     <Section
       id="household-heading"
       title={HOUSEHOLD_LABELS.section}
+      // サイドバーの「家計簿」と重なるので見えなくする（読み上げには残す。ADR 0216）。
+      headingHidden
       action={
         <div className="flex items-center gap-1">
           <FetchAction
@@ -1619,7 +1633,11 @@ export function HouseholdPanel({
               />
             ) : null}
             {entries.length === 0 ? (
-              <p className="text-sm text-muted">{HOUSEHOLD_LABELS.empty}</p>
+              <EmptyState
+                name="household"
+                icon={<LedgerIcon />}
+                title={HOUSEHOLD_LABELS.empty}
+              />
             ) : (
               <ul
                 aria-label={HOUSEHOLD_LABELS.entries}

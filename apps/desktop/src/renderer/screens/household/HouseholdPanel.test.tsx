@@ -272,7 +272,7 @@ test('an empty month says there are no entries only after it was read', () => {
       seq: 2,
     }),
   );
-  assert.match(html, /この月の記録はありません。/u);
+  assert.match(html, /この月の記録はありません(?!。)/u);
   assert.match(html, /2030\u00a0年\u00a010\u00a0月/u);
   assert.doesNotMatch(html, /分類ごとの支出/u);
 });
@@ -326,14 +326,15 @@ test('the intake line lives in the settings: it says whether card notices are re
     /取り込みを止める/u,
   );
   const on = settings({ view: view([entry(0)]), seq: 2 });
-  assert.match(text(on), /カードの利用通知メールを取り込んでいます。/u);
+  // 小さな名前と「記号＋短い語」（ADR 0216）。
+  assert.match(text(on), /利用通知メール\s*●\s*取り込み中/u);
   assert(buttons(on).includes('取り込みを止める'));
   assert.doesNotMatch(text(on), /止めていた間に届いた通知は読みません/u);
   const off = settings({
     view: view([entry(0)], { mail_intake: 'off' }),
     seq: 2,
   });
-  assert.match(text(off), /取り込みを止めています。/u);
+  assert.match(text(off), /利用通知メール\s*○\s*停止中/u);
   assert(buttons(off).includes('取り込みを再開する'));
   assert.match(text(off), /止めていた間に届いた通知は読みません/u);
   // 読めていなければ入・切を出さない。
@@ -927,10 +928,7 @@ const RECEIPT_CANDIDATE = {
 
 test('the receipt setting lives in the settings; while off it offers only to turn it on, and nothing when unavailable', () => {
   const off = settings({ view: view([entry(0)]), seq: 2 });
-  assert.match(
-    text(off),
-    /レシートの写真を外部のモデルへ送る設定: 切（写真を外部へ送りません）/u,
-  );
+  assert.match(text(off), /外部のモデルへ送る\s*○\s*切/u);
   assert(buttons(off).includes('送る設定にする'));
   assert.equal(buttons(off).includes('写真を選んで読む'), false);
   // 切のときの説明は要点の 1 文と「詳しく」（ADR 0213）。
@@ -945,7 +943,7 @@ test('the receipt setting lives in the settings; while off it offers only to tur
     view: view([entry(0)], { receipt_reading: 'on' }),
     seq: 2,
   });
-  assert.match(text(on), /レシートの写真を外部のモデルへ送る設定: 入/u);
+  assert.match(text(on), /外部のモデルへ送る\s*●\s*入/u);
   assert.match(text(on), /選んだ写真 1\s枚だけを外部のモデルへ送ります/u);
   assert(buttons(on).includes('送らない設定にする'));
   // 読み取りは家計簿の欄の操作（設定ではない）。「記録を足す」のメニューから読み、読んでいる間は外部のモデルで読んで
@@ -969,7 +967,9 @@ test('the receipt setting lives in the settings; while off it offers only to tur
     view: view([entry(0)], { receipt_reading: 'unavailable' }),
     seq: 2,
   });
-  assert.match(text(unavailable), /写真の読み取りの口がないため/u);
+  // 使えないことは短い語で、理由は「詳しく」の中（ADR 0216）。
+  assert.match(text(unavailable), /外部のモデルへ送る\s*○\s*使えません/u);
+  assert.match(text(unavailable), /詳しく.*写真の読み取りの口がないため/su);
   assert.equal(buttons(unavailable).includes('送る設定にする'), false);
   assert.equal(buttons(unavailable).includes('写真を選んで読む'), false);
 });

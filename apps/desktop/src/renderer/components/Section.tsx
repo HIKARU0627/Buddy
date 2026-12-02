@@ -9,6 +9,7 @@ export function Section({
   action,
   focusable = false,
   level = 2,
+  headingHidden = false,
   children,
 }: {
   readonly id: string;
@@ -19,16 +20,29 @@ export function Section({
   readonly focusable?: boolean;
   // 見出しの段（設定のページのまとまりの中に置くときは 3。ADR 0213）。見た目は同じ。
   readonly level?: 2 | 3;
+  // 見出しを見えなくする（読み上げと見出しの移動には残す）。ページの名前と同じ見出しが、選んだサイドバーの項目と
+  // 重なるとき（会話・家計簿・記憶。ADR 0216）。右の操作（action）は見えるまま残す。
+  readonly headingHidden?: boolean;
   readonly children: ReactNode;
 }) {
   const Heading = level === 3 ? 'h3' : 'h2';
   return (
     <section aria-labelledby={id} className="flex flex-col gap-2">
-      <div className="flex min-h-8 flex-wrap items-center justify-between gap-2 px-1">
+      <div
+        className={
+          headingHidden
+            ? action === undefined
+              ? 'contents'
+              : 'flex min-h-8 flex-wrap items-center justify-end gap-2 px-1'
+            : 'flex min-h-8 flex-wrap items-center justify-between gap-2 px-1'
+        }
+      >
         <Heading
           id={id}
           tabIndex={focusable ? -1 : undefined}
-          className="rounded-part text-sm font-semibold"
+          className={
+            headingHidden ? 'sr-only' : 'rounded-part text-sm font-semibold'
+          }
         >
           {title}
         </Heading>

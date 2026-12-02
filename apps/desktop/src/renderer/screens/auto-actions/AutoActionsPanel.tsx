@@ -25,6 +25,8 @@ import type {
   AutoActionViewState,
 } from '../../state/auto-action-state.js';
 import { FRAME_DANGER_CLASS } from '../../shapes.js';
+import { EmptyState } from '../../components/EmptyState.js';
+import { AutoIcon } from '../../components/NavIcons.js';
 
 function noticeAt(state: AutoActionViewState, place: string | null) {
   return state.notice !== null && state.notice.place === place
@@ -255,7 +257,11 @@ export function AutoActionsPanel({
       ) : null}
       {view === null || view.fetch === 'unavailable' ? null : entries.length ===
         0 ? (
-        <p className="text-sm text-muted">{AUTO_ACTION_LABELS.empty}</p>
+        <EmptyState
+          name="auto-actions"
+          icon={<AutoIcon />}
+          title={AUTO_ACTION_LABELS.empty}
+        />
       ) : (
         <ul
           aria-label={AUTO_ACTION_LABELS.section}

@@ -10,7 +10,7 @@ import type { ReactNode } from 'react';
 export const SETTINGS_PAGE_ID = 'settings';
 
 export type SettingsGroupId =
-  'records' | 'notify' | 'household' | 'device' | 'diagnostics';
+  'records' | 'notify' | 'household' | 'device' | 'diagnostics' | 'app';
 
 export const SETTINGS_LABELS = {
   page: '設定',
@@ -21,6 +21,8 @@ export const SETTINGS_LABELS = {
     household: '家計簿',
     device: '端末と接続',
     diagnostics: '診断',
+    // Buddy を終了（サイドバーの下から移した。ADR 0216）。
+    app: 'アプリ',
   },
   notifyUnread:
     '通知の設定をまだ読めていません。本体に接続してから、気づきのページで読み直してください。',

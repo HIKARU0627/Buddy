@@ -31,6 +31,7 @@ import { statusSummaryView } from '../../state/window-role-state.js';
 import { WorkOperations } from '../work/WorkPanel.js';
 import { CanvasBoard } from './CanvasBoard.js';
 import { StatusPanel } from './StatusPanel.js';
+import { RowMenuVisibleLabel } from '../../components/RowMenu.js';
 
 const id = (n: number) =>
   `00000000-0000-4000-8000-${n.toString(16).padStart(12, '0')}`;
@@ -110,8 +111,15 @@ const actions: WorkActions = {
   markBoundary: noop,
 };
 
+// 製品では RoleWindow がキャンバス表示の窓の行の「…」を記号だけにする（ADR 0216 の見える名前は従来の窓だけ）。
 const render = (node: ReactNode) =>
-  renderToStaticMarkup(<AppProviders>{node}</AppProviders>);
+  renderToStaticMarkup(
+    <AppProviders>
+      <RowMenuVisibleLabel.Provider value={false}>
+        {node}
+      </RowMenuVisibleLabel.Provider>
+    </AppProviders>,
+  );
 
 // ボタンの見える文字（読み上げの名前ではなく、押す面に出る文字）。
 const buttonTexts = (html: string) =>

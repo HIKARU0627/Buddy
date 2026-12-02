@@ -2,7 +2,7 @@
 // 左のサイドバーでページを切り替え、右の上に状態帯（内容の列に揃えた平らな帯。ADR 0215）と今やること（登録の知らせ・停止中の帯）を
 // いつも出す。ページは、呼び出し側が渡す機能のページ（会話・気づき・家計簿・記憶）と、この部品が足す「設定」（区切りの
 // 線の下。呼び出し側が渡す設定のまとまりに、「端末と接続」（中枢との接続。中枢の画面なら申請・端末の管理）と「診断」
-// （電源とロックの記録）を足す。ADR 0213）。閉じる・終了はサイドバーの下。
+// （電源とロックの記録）と「アプリ」（Buddy を終了。ADR 0216）を足す。ADR 0213）。ウィンドウを閉じるはサイドバーの下。
 // 状態と操作は引数で受け取り、限定 API を直接呼ばない。
 // ロック中・ロック状態不明では、ページを出さず、状態帯（内容を隠した表示と停止）とフッターだけを 1 列に出す。
 import type { ReactNode } from 'react';
@@ -11,7 +11,7 @@ import type { DesktopConnectionView } from '@buddy/contracts';
 import { AppShell } from '../../app/AppShell.js';
 import type { ShellPage } from '../../app/AppShell.js';
 import { SettingsIcon } from '../../components/NavIcons.js';
-import { AppFooter } from '../../components/AppFooter.js';
+import { AppFooter, QuitButton } from '../../components/AppFooter.js';
 import { StatusBand } from '../../components/StatusBand.js';
 import type { StopShortcut } from '../../components/StatusBand.js';
 import {
@@ -86,7 +86,12 @@ export function DeviceScreen({
   const shown = shownStatus(state.status);
   const connection: ShownConnection | null =
     state.connection?.visibility === 'shown' ? state.connection : null;
-  const other = messageFor(state, [...FOOTER_CHANNELS]);
+  // ページがあるときは、終了は設定のページの「アプリ」にあるので、終了の断りはそのボタンの下に出す（ADR 0216）。
+  const quitMessage = messageFor(state, ['desktop.client_quit']);
+  const other =
+    shown === null
+      ? messageFor(state, [...FOOTER_CHANNELS])
+      : messageFor(state, ['desktop.window_hide']);
   const devicePage: ShellPage = {
     id: DEVICE_PAGE_ID,
     label: DEVICE_PAGE_LABEL,
@@ -114,6 +119,23 @@ export function DeviceScreen({
           {
             id: 'diagnostics',
             content: <PowerLogDetails entries={state.powerLog} now={now} />,
+          },
+          // Buddy を終了（サイドバーの下から移した。誤って押しにくくする。ADR 0216）。
+          {
+            id: 'app',
+            content: (
+              <div className="flex flex-col gap-1.5">
+                <QuitButton onQuit={actions.quit} />
+                {quitMessage === null ? null : (
+                  <p
+                    role="alert"
+                    className="text-sm text-warning-soft-foreground"
+                  >
+                    {quitMessage}
+                  </p>
+                )}
+              </div>
+            ),
           },
         ]}
       />

@@ -37,7 +37,8 @@ export const AUTO_ACTION_LABELS = {
   undo: '取り消す',
   undoing: '取り消しています…',
   unknown: '取り消しの結果を確認できませんでした',
-  empty: '自動で行った操作はありません。',
+  // 空の状態の短い題（記号と並べる。ADR 0216）。
+  empty: '自動で行った操作はありません',
   completed: '実行',
   running: '自動実行中',
   stoppedTitle: '自動実行を止めています（安全停止）',

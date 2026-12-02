@@ -69,6 +69,7 @@ import {
   householdCandidateText,
 } from '../../state/household-candidate.js';
 import { FRAME_CLASS } from '../../shapes.js';
+import { EmptyState } from '../../components/EmptyState.js';
 
 export const WORK_LABELS = {
   conversation: '会話',
@@ -291,18 +292,19 @@ function Conversation({
   const menuItems = conversationMenuItems(segment);
   const canSend = composer === 'ready';
   const busy = state.sending || state.segmenting;
+  // 見出しはサイドバーの「会話」と重なるので見えなくする（読み上げには残す。ADR 0216）。
   return (
-    <Section id="conversation-heading" title={WORK_LABELS.conversation}>
+    <Section
+      id="conversation-heading"
+      title={WORK_LABELS.conversation}
+      headingHidden
+    >
       {state.messages.length === 0 ? (
-        <p
-          data-empty="conversation"
-          className="flex items-center gap-2 text-sm text-muted"
-        >
-          <span aria-hidden="true" className="inline-flex">
-            <TalkIcon />
-          </span>
-          <span>{WORK_LABELS.empty}</span>
-        </p>
+        <EmptyState
+          name="conversation"
+          icon={<TalkIcon />}
+          title={WORK_LABELS.empty}
+        />
       ) : (
         <ol
           aria-label="会話の履歴"

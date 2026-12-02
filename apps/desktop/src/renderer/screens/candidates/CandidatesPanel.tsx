@@ -28,7 +28,7 @@ import type { ReactNode } from 'react';
 import { FetchAction, FetchWarning } from '../../components/FetchStatus.js';
 import { InlineNotice } from '../../components/InlineNotice.js';
 import { MoreText } from '../../components/MoreText.js';
-import { ChevronDownIcon } from '../../components/NavIcons.js';
+import { ChevronDownIcon, InsightIcon } from '../../components/NavIcons.js';
 import { ROW_MENU_LABELS, RowMenu } from '../../components/RowMenu.js';
 import { Section } from '../../components/Section.js';
 import { StatusText } from '../../components/StatusText.js';
@@ -62,6 +62,7 @@ import type {
   CandidateViewState,
 } from '../../state/candidate-state.js';
 import { FRAME_CLASS } from '../../shapes.js';
+import { EmptyState } from '../../components/EmptyState.js';
 
 // OS の通知の入・切（ADR 0073・0196）。選んだらすぐ中枢へ送る（版は main が持つ）。送っている間・断られて読み直している間は
 // 押させない。
@@ -608,7 +609,11 @@ export function CandidatesPanel({
       )}
       {view === null || grouped === null ? null : view.fetch ===
         'unavailable' ? null : grouped.sections.length === 0 ? (
-        <p className="text-sm text-muted">{CANDIDATE_LABELS.empty}</p>
+        <EmptyState
+          name="candidates"
+          icon={<InsightIcon />}
+          title={CANDIDATE_LABELS.empty}
+        />
       ) : (
         <div className="flex flex-col gap-4">
           {grouped.headed ? null : (

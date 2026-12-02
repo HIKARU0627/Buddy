@@ -40,7 +40,8 @@ export const MEMORY_LABELS = {
   planTitle: 'この記憶を忘れる計画',
   resultTitle: '忘れた結果',
   bandTitle: '忘れる前の確認',
-  empty: '保存している記憶はありません。',
+  // 空の状態の短い題（記号と並べる。ADR 0216）。
+  empty: '保存している記憶はありません',
   // 行のボタン（押すと計画を作って出す。まだ何も消えない）。ADR 0213 の 2 段目で「忘却の計画を作る」から改めた。
   makePlan: '忘れる…',
   planning: '計画を作っています…',
@@ -77,8 +78,9 @@ export const MEMORY_LABELS = {
 export const MEMORY_SETTINGS_LABELS = {
   section: '保存してよい記憶の種類',
   lead: 'ここで選んだ種類だけを、記憶として保存します。「〇〇を覚えて」と頼んだときも、選んでいない種類は保存しません。',
-  none: '今は何も選んでいないので、記憶は保存しません。',
-  some: (n: number) => `今は${NB}${n}${NB}種類を保存します。`,
+  // 今の値（「記号＋短い語」。ADR 0216）。
+  none: '保存しない',
+  some: (n: number) => `${n}${NB}種類を保存`,
   keep: '選ぶのをやめても、保存済みの記憶は消えません。忘れるときは、記憶のページで記憶の「忘れる…」を使います。',
   changing: '変えています…',
   unread:

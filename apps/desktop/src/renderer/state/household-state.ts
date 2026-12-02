@@ -44,7 +44,8 @@ export const HOUSEHOLD_LABELS = {
   count: '件',
   byCategory: '分類ごとの支出',
   entries: '記録',
-  empty: 'この月の記録はありません。',
+  // 空の状態の短い題（記号と並べる。ADR 0216）。
+  empty: 'この月の記録はありません',
   category: '分類',
   delete: '削除する',
   deleting: '削除しています…',
@@ -57,8 +58,10 @@ export const HOUSEHOLD_LABELS = {
   thisMonth: '今月',
   truncated:
     '記録が多いため、一部の記録を読み込めていません。合計は読み込めた記録だけのものです。',
-  intakeOn: 'カードの利用通知メールを取り込んでいます。',
-  intakeOff: 'カードの利用通知メールの取り込みを止めています。',
+  // 取り込みの今の値（小さな名前と「記号＋短い語」。ADR 0216）。
+  intakeName: '利用通知メール',
+  intakeOn: '取り込み中',
+  intakeOff: '停止中',
   intakeStop: '取り込みを止める',
   intakeResume: '取り込みを再開する',
   intakeResumeNote:

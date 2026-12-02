@@ -316,7 +316,7 @@ test('the evidence of the open row shows the quotes it was given, and an unconfi
 test('an empty loaded list says there are none; a cut list says it is partial', () => {
   assert.match(
     text(panel({ view: view([]), seq: 2 })),
-    /今は気づきはありません。/u,
+    /今は気づきはありません(?!。)/u,
   );
   assert.match(
     text(panel({ view: view(ENTRIES, { truncated: true }), seq: 2 })),

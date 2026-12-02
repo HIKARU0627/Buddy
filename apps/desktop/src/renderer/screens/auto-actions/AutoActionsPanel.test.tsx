@@ -112,7 +112,8 @@ test('a loaded empty list says there is nothing and that auto execution is runni
   assert.match(html, /5\u00a0分前に取得/u);
   assert.doesNotMatch(html, /取得できています|最新の取得に失敗/u);
   assert.match(html, /自動実行中/u);
-  assert.match(html, /自動で行った操作はありません。/u);
+  // 空の状態は記号と短い題（ADR 0216）。
+  assert.match(html, /自動で行った操作はありません(?!。)/u);
 });
 
 test('rows show the kind, how long ago, the undo state, and the undo button only when it can be undone', () => {

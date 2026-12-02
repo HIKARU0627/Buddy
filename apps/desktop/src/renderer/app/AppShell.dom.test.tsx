@@ -99,6 +99,9 @@ test('with pages, the shell lists them as tabs and keeps every page mounted whil
   // 状態帯・今やること・フッターは 1 つずつ（Tabs の外に置き、2 度描かない）。
   for (const name of ['band', 'todo', 'footer'])
     assert.equal(shell.container.querySelectorAll(`[data-${name}]`).length, 1);
+  // サイドバーの幅は 12rem（項目は 5 つと「ウィンドウを閉じる」だけ。ADR 0216。前は 14rem）。
+  const grid = shell.container.firstElementChild;
+  assert.match(grid?.className ?? '', /grid-cols-\[12rem_minmax\(0,1fr\)\]/u);
   await shell.close();
 });
 

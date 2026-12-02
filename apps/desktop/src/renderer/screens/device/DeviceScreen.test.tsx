@@ -188,7 +188,7 @@ test('when accepting, the band shows the state without the five-item row (ADR 02
   assert.doesNotMatch(html, /data-unusual=/u);
   assert.doesNotMatch(html, /この端末の声と入力を止めています/u);
   assert.doesNotMatch(html, /世代|B0\d/u);
-  assert.deepEqual(buttonLabels(html), [STOP, HIDE, QUIT]);
+  assert.deepEqual(buttonLabels(html), [STOP, QUIT, HIDE]);
 });
 
 test('unusual states are always marked on the band, usual ones are not (ADR 0213)', () => {
@@ -240,7 +240,7 @@ test('unusual states are always marked on the band, usual ones are not (ADR 0213
     /aria-label="状態を確かめています。予算の保留・安全停止を本体からまだ受け取っていません。"/u,
   );
   // 停止のボタンは札があっても 1 回で押せるまま（確認を挟まない）。
-  assert.deepEqual(buttonLabels(html), [STOP, HIDE, QUIT]);
+  assert.deepEqual(buttonLabels(html), [STOP, QUIT, HIDE]);
 });
 
 test('when this device is stopped, the banner gives the cause, time and resume', () => {
@@ -254,7 +254,7 @@ test('when this device is stopped, the banner gives the cause, time and resume',
   assert.match(html, /10:02:03 に画面のロックで止まりました。/u);
   assert.match(html, /ウィンドウが前面にあるときだけ再開できます。/u);
   // main が止まっていることを確かめた後は、状態帯の停止のボタンを出さない（再開は帯の中）。
-  assert.deepEqual(buttonLabels(html), [RESUME, HIDE, QUIT]);
+  assert.deepEqual(buttonLabels(html), [RESUME, QUIT, HIDE]);
   assert.match(html, /電源とロックの記録（1\u00a0件）/u);
   const button = render(
     view(shown('local'), { stopCause: { kind: 'button', at: AT } }),
@@ -270,7 +270,7 @@ test('guest and global stops are shown as needing the hub, without resume', () =
     const html = render(view(shown(scope)));
     assert.match(html, new RegExp(label, 'u'));
     assert.match(html, new RegExp(`${reason}解除は本体で行います。`, 'u'));
-    assert.deepEqual(buttonLabels(html), [HIDE, QUIT]);
+    assert.deepEqual(buttonLabels(html), [QUIT, HIDE]);
     // 要対応の帯には ⚠ の記号を付ける。
     assert.match(html, /alert--warning.*alert__indicator/su);
   }
@@ -509,7 +509,7 @@ test('a new attention count shows a polite news line and a way to the list', () 
     /<div role="status" data-band-live="status"><p data-band-line="attention"[^>]*>(?:<[^>]+>|○)*確認が必要な操作が2\u00a0件あります。/u,
   );
   // 帯には一覧へ移るボタンだけを置き、承認・取消のボタンは置かない（確認は一覧の行から OS の確認ダイアログで行う）。
-  assert.deepEqual(buttonLabels(html), [STOP, OPEN_ATTENTION, HIDE, QUIT]);
+  assert.deepEqual(buttonLabels(html), [STOP, OPEN_ATTENTION, QUIT, HIDE]);
 });
 
 test('a failed result is an alert on the band; a result read beside its row is not read again', () => {
@@ -584,7 +584,7 @@ test('when stopped the band has no stop button and the banner keeps resume', () 
   const html = renderIsland(view(shown('local')), island({}));
   assert.match(html, /data-status-band="quiet"/u);
   assert.match(html, /停止中/u);
-  assert.deepEqual(buttonLabels(html), [RESUME, HIDE, QUIT]);
+  assert.deepEqual(buttonLabels(html), [RESUME, QUIT, HIDE]);
 });
 
 // ADR 0204: 機能をページに分け、左のサイドバーで切り替える。期待値は手で書いた。
@@ -649,8 +649,20 @@ test('the device screen lists the given pages and then its own device page, each
     html.indexOf('id="connection-heading"') > html.indexOf(panels[1] ?? ''),
   );
   // 状態帯・閉じる・終了は、どのページでも 1 つずつ。設定のページの目次のボタンは、まとまりの名前。
+  // 終了は設定のページの最後のまとまり「アプリ」にあり、サイドバーの下は「ウィンドウを閉じる」だけ（ADR 0216）。
   assert.equal(html.match(/aria-label="状態"/gu)?.length, 1);
-  assert.deepEqual(buttonLabels(html), [STOP, HIDE, QUIT]);
+  assert.deepEqual(buttonLabels(html), [STOP, QUIT, HIDE]);
+  assert.match(
+    html,
+    /<section aria-labelledby="settings-app-heading" data-settings-group="app"[^>]*>.*<h2[^>]*>アプリ<\/h2>.*Buddy を終了.*<\/section>/su,
+  );
+  const footer = html.slice(html.lastIndexOf('<footer'));
+  assert.match(footer, /ウィンドウを閉じる/u);
+  assert.doesNotMatch(footer, /Buddy を終了/u);
+  assert.match(
+    html,
+    /<nav aria-label="設定のまとまり"[^>]*>.*>診断<\/button>.*>アプリ<\/button>.*<\/nav>/su,
+  );
   assert.match(
     html,
     /<nav aria-label="設定のまとまり"[^>]*>.*>端末と接続<\/button>.*>診断<\/button>.*<\/nav>/su,

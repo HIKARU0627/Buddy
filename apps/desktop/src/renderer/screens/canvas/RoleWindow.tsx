@@ -76,6 +76,7 @@ import { CanvasWithheld } from './CanvasWithheld.js';
 import { InputBar } from './InputBar.js';
 import { StatusPanel } from './StatusPanel.js';
 import { VoiceStrip } from './VoiceStrip.js';
+import { RowMenuVisibleLabel } from '../../components/RowMenu.js';
 
 function CanvasWindow({ api }: { readonly api: BuddyDesktopApi }) {
   const { state, canvasUserOp, canvasContent } = useRoleWindowState(
@@ -388,8 +389,18 @@ export function RoleWindow({
       root.dataset['windowSurface'] = 'transparent';
     else delete root.dataset['windowSurface'];
   }, [role]);
-  if (role === 'canvas') return <CanvasWindow api={api} />;
-  if (role === 'status') return <StatusWindow api={api} />;
-  if (role === 'island') return <IslandWindow api={api} />;
-  return <InputWindow api={api} />;
+  // キャンバス表示の窓は、行の「…」を今までどおり記号だけにする（ADR 0216 の見える名前は従来の窓だけ）。
+  return (
+    <RowMenuVisibleLabel.Provider value={false}>
+      {role === 'canvas' ? (
+        <CanvasWindow api={api} />
+      ) : role === 'status' ? (
+        <StatusWindow api={api} />
+      ) : role === 'island' ? (
+        <IslandWindow api={api} />
+      ) : (
+        <InputWindow api={api} />
+      )}
+    </RowMenuVisibleLabel.Provider>
+  );
 }

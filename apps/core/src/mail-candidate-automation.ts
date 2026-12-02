@@ -161,8 +161,10 @@ export async function intakeMailWithAutomation(
   const settings = ports.settings;
   const policy = settings.policy ?? DEFAULT_AUTO_EXECUTION_POLICY;
   const label = settings.labelFor?.(extraction.source_account_id) ?? null;
-  // 今の許可の版。読めなければ現在の版とはしない（保留）。
-  const permissionCurrent = await (async (): Promise<boolean> => {
+  // 今の許可の版。読めなければ現在の版とはしない（保留）。判定する候補があるときだけ、1 回だけ提供元から読む（再同期で
+  // 新しい候補が無い取り込みでは読まない）。
+  let permissionRead: Promise<boolean> | null = null;
+  const readPermissionCurrent = async (): Promise<boolean> => {
     const provider = ports.automation.provider;
     if (provider === null || input.permission_revision === null) return false;
     try {
@@ -175,7 +177,9 @@ export async function intakeMailWithAutomation(
     } catch {
       return false;
     }
-  })();
+  };
+  const permissionCurrent = (): Promise<boolean> =>
+    (permissionRead ??= readPermissionCurrent());
   const local = receivedAtLocal(input.context.received_at, input.context.zone);
   // 保存の照合と同じ区切り（記録しない会話に入った・区切りが変わったら、残りを判定しない）。
   const current = (): boolean => {
@@ -250,7 +254,7 @@ export async function intakeMailWithAutomation(
         label_id: label?.label_id ?? null,
         // 方針は Core が今持つ 1 つだけで、判定のたびに読む。
         policy_current: true,
-        permission_current: permissionCurrent,
+        permission_current: await permissionCurrent(),
       },
     );
     if (result.kind === 'skipped') skip(result.reasons);

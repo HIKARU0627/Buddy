@@ -7,6 +7,7 @@ import { b06SourceSha256 } from './b06-evidence-sources.mjs';
 import { b07SourceSha256 } from './b07-evidence-sources.mjs';
 import { b11SourceSha256 } from './b11-evidence-sources.mjs';
 import { b12SourceSha256 } from './b12-evidence-sources.mjs';
+import { b13SourceSha256 } from './b13-evidence-sources.mjs';
 import { root } from './contract-tools.mjs';
 import {
   checkEvidenceSources,
@@ -20,6 +21,7 @@ const B06 = 'tests/integration/evidence-b06-simulated.json';
 const B07 = 'tests/integration/evidence-b07-simulated.json';
 const B11 = 'tests/integration/evidence-b11-simulated.json';
 const B12 = 'tests/integration/evidence-b12-simulated.json';
+const B13 = 'tests/integration/evidence-b13-simulated.json';
 
 const defaultRead = (path) => readFileSync(new URL(path, root), 'utf8');
 const readOverridden = (overrides) => (path) =>
@@ -48,14 +50,15 @@ function consistentTree(overrides = {}) {
     [B07]: evidenceFor(b07SourceSha256(readBase)),
     [B11]: evidenceFor(b11SourceSha256(readBase)),
     [B12]: evidenceFor(b12SourceSha256(readBase)),
+    [B13]: evidenceFor(b13SourceSha256(readBase)),
   };
   return { files, read: readOverridden(files) };
 }
 
-test('証拠の対象は B04・B05・B06・B07・B11・B12 の模擬証拠の 6 つだけ', () => {
+test('証拠の対象は B04・B05・B06・B07・B11・B12・B13 の模擬証拠の 7 つだけ', () => {
   assert.deepEqual(
     EVIDENCE_TARGETS.map((target) => target.path),
-    [B04, B05, B06, B07, B11, B12],
+    [B04, B05, B06, B07, B11, B12, B13],
   );
 });
 
@@ -75,7 +78,8 @@ test('対象のファイルが変わると、古い証拠は B04 の不一致と
   const tree = consistentTree();
   const changed = readOverridden({
     ...tree.files,
-    'apps/core/src/mock-mail-ports.ts': `${defaultRead('apps/core/src/mock-mail-ports.ts')}\n// 合成の変更\n`,
+    // B04 の実行器だけが読むファイル（mock-mail-ports.ts は B13 の実行器も読む）。
+    'apps/core/src/operation-runner-test-support.ts': `${defaultRead('apps/core/src/operation-runner-test-support.ts')}\n// 合成の変更\n`,
   });
   const failures = checkEvidenceSources(changed);
   assert.equal(failures.length, 1);
@@ -83,7 +87,7 @@ test('対象のファイルが変わると、古い証拠は B04 の不一致と
   assert.match(failures[0], /不一致/u);
 });
 
-test('B04・B05・B06・B07・B11・B12 の証拠の古い hash・欠落・余分なファイルを拒否する', () => {
+test('B04・B05・B06・B07・B11・B12・B13 の証拠の古い hash・欠落・余分なファイルを拒否する', () => {
   for (const [path, label] of [
     [B04, 'B04'],
     [B05, 'B05'],
@@ -91,6 +95,7 @@ test('B04・B05・B06・B07・B11・B12 の証拠の古い hash・欠落・余�
     [B07, 'B07'],
     [B11, 'B11'],
     [B12, 'B12'],
+    [B13, 'B13'],
   ]) {
     for (const mutate of [
       (sources) => {

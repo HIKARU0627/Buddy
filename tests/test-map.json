@@ -765,8 +765,12 @@
         "packages/contracts/fixtures/readiness-cases.json#evidence-unverified"
       ],
       "status": "contract_fixture",
-      "product_test": "not_run",
-      "t": ["T10"]
+      "product_test": "simulated_partial",
+      "t": ["T10"],
+      "product_evidence": [
+        "tests/integration/evidence-b13-simulated.json#B13-evidence-insufficient-no-change"
+      ],
+      "product_scope": "B13（ADR 0218）の模擬の統合（evidence-b13-simulated.json）: 本物の Core に模擬の提供元をつなぎ、固定 seed 3 回で、抽出の結果の入口に要約の根拠が無い依頼（evidence_missing:summary）と引用の中の過去の依頼（in_quoted_text で候補にしない）を入れ、方針で用事・ラベル・下書きを有効にしても操作を作らず、提供元へ送らないことを確かめた。期限の引用の食い違い・引用が見つからない（deadline-quote-conflict・quote-not-found）は抽出の照合（B10）の担当で、ここでは観測していない。実 API（Gmail・Google Calendar・Microsoft）・実機・Electron の画面・実データは未実施で、製品の抽出の流れ・メールの同期・依頼 ID と関連解析の保存（U546・U283）は無く、抽出の結果・依頼・関連解析の行は試験が入れた。"
     },
     {
       "id": "X40",
@@ -783,8 +787,12 @@
         "packages/contracts/fixtures/extraction-cases.json#cc-only"
       ],
       "status": "contract_fixture",
-      "product_test": "not_run",
-      "t": ["T10"]
+      "product_test": "simulated_partial",
+      "t": ["T10"],
+      "product_evidence": [
+        "tests/integration/evidence-b13-simulated.json#B13-evidence-insufficient-no-change"
+      ],
+      "product_scope": "B13（ADR 0218）の模擬の統合（evidence-b13-simulated.json）: CC だけの依頼（addressed_to_me が偽）は候補にせず（not_addressed_to_me）、方針で用事・ラベル・下書きを有効にしても操作を作らないことを固定 seed 3 回で確かめた。宛先の判定（ヘッダーから Core が決める）は試験が値を入れ、実メールのヘッダーからは確かめていない。実 API（Gmail・Google Calendar・Microsoft）・実機・Electron の画面・実データは未実施で、製品の抽出の流れ・メールの同期・依頼 ID と関連解析の保存（U546・U283）は無く、抽出の結果・依頼・関連解析の行は試験が入れた。"
     },
     {
       "id": "X42",
@@ -1083,8 +1091,12 @@
         "packages/contracts/fixtures/extraction-cases.json#unread-attachment"
       ],
       "status": "contract_fixture",
-      "product_test": "not_run",
-      "t": ["T05", "T10"]
+      "product_test": "simulated_partial",
+      "t": ["T05", "T10"],
+      "product_evidence": [
+        "tests/integration/evidence-b13-simulated.json#B13-evidence-insufficient-no-change"
+      ],
+      "product_scope": "B13（ADR 0218）の模擬の統合（evidence-b13-simulated.json）: 本文が切り詰められた抽出（truncated_sources）の候補から、方針で用事・ラベル・下書きを有効にしても操作を作らないことを固定 seed 3 回で確かめた。添付の未読（unread-attachment）は観測していない。実 API（Gmail・Google Calendar・Microsoft）・実機・Electron の画面・実データは未実施で、製品の抽出の流れ・メールの同期・依頼 ID と関連解析の保存（U546・U283）は無く、抽出の結果・依頼・関連解析の行は試験が入れた。"
     },
     {
       "id": "X63",
@@ -1094,8 +1106,12 @@
         "packages/contracts/fixtures/extraction-cases.json#year-unknown"
       ],
       "status": "contract_fixture",
-      "product_test": "not_run",
-      "t": ["T05", "T10"]
+      "product_test": "simulated_partial",
+      "t": ["T05", "T10"],
+      "product_evidence": [
+        "tests/integration/evidence-b13-simulated.json#B13-evidence-insufficient-no-change"
+      ],
+      "product_scope": "B13（ADR 0218）の模擬の統合（evidence-b13-simulated.json）: 受信より前の日付の期限（deadline_past）の候補から、方針で用事・ラベル・下書きを有効にしても操作を作らないことを固定 seed 3 回で確かめた。年の不明な期限（year-unknown）は観測していない。実 API（Gmail・Google Calendar・Microsoft）・実機・Electron の画面・実データは未実施で、製品の抽出の流れ・メールの同期・依頼 ID と関連解析の保存（U546・U283）は無く、抽出の結果・依頼・関連解析の行は試験が入れた。"
     },
     {
       "id": "X64",
@@ -1104,8 +1120,12 @@
         "packages/contracts/fixtures/analysis-cases.json#same-version-reanalysis"
       ],
       "status": "contract_fixture",
-      "product_test": "not_run",
-      "t": ["T05", "T10"]
+      "product_test": "simulated_partial",
+      "t": ["T05", "T10"],
+      "product_evidence": [
+        "tests/integration/evidence-b13-simulated.json#B13-undo-once"
+      ],
+      "product_scope": "B13（ADR 0218）の模擬の統合（evidence-b13-simulated.json）: 自動で作った後の同じメールの取り込み直し（同じ版）は既存の候補（duplicate）で判定し直さず、同じ依頼の次の版は作成済み（already_created）で気づきだけにすることを固定 seed 3 回で確かめた。実 API（Gmail・Google Calendar・Microsoft）・実機・Electron の画面・実データは未実施で、製品の抽出の流れ・メールの同期・依頼 ID と関連解析の保存（U546・U283）は無く、抽出の結果・依頼・関連解析の行は試験が入れた。"
     },
     {
       "id": "X65",
@@ -1115,8 +1135,13 @@
         "tests/fixtures/storage-cases.json#x65-auto-creation-once-per-entity-kind-and-target"
       ],
       "status": "contract_fixture",
-      "product_test": "not_run",
-      "t": ["T02", "T10"]
+      "product_test": "simulated_partial",
+      "t": ["T02", "T10"],
+      "product_evidence": [
+        "tests/integration/evidence-b13-simulated.json#B13-undo-once",
+        "tests/integration/evidence-b13-simulated.json#B13-auto-execute-and-list"
+      ],
+      "product_scope": "B13（ADR 0218）の模擬の統合（evidence-b13-simulated.json）: 1 つの依頼から用事・ラベル・下書きをそれぞれ 1 回だけ作り（一度だけの記録が 1 件ずつ）、本人が用事とラベルを取り消した後の再解析（同じ依頼の次の版）からも作り直さないことを固定 seed 3 回で確かめた。作り直さない理由は一度だけの記録（already_created）で、契約例（user-undo-then-reanalysis）の recreation_suppressed は取り消しで立たない（U966）。実 API（Gmail・Google Calendar・Microsoft）・実機・Electron の画面・実データは未実施で、製品の抽出の流れ・メールの同期・依頼 ID と関連解析の保存（U546・U283）は無く、抽出の結果・依頼・関連解析の行は試験が入れた。"
     },
     {
       "id": "X66",
@@ -1812,9 +1837,14 @@
         "packages/contracts/fixtures/analysis-cases.json#target-unknown"
       ],
       "status": "contract_fixture",
-      "product_test": "not_run",
+      "product_test": "simulated_partial",
       "targets": ["F05"],
-      "related": ["QA32", "X64", "X65"]
+      "related": ["QA32", "X64", "X65"],
+      "product_evidence": [
+        "tests/integration/evidence-b13-simulated.json#B13-analysis-incomplete-no-change",
+        "tests/integration/evidence-b13-simulated.json#B13-cancelled-no-change"
+      ],
+      "product_scope": "B13（ADR 0218）の模擬の統合（evidence-b13-simulated.json）: 関連解析の列挙が途中（plan_incomplete・source_pending で保留）・計画が無い（判定しない）・判定の後に同じ集合の新しい版（未完了）が公開された（保存層の最終ガードが analysis_revision_changed・analysis_not_ready で断る）候補と、後のメールで取消が確定した・依頼の行が取消済みの候補（entity_cancelled）から、方針で用事・ラベル・下書きを有効にしても操作を作らないことを固定 seed 3 回で確かめた。B の未読・失敗・予算待ち・対象の不明（b-unread・b-failed・b-waiting-budget・target-unknown）は観測していない。実 API（Gmail・Google Calendar・Microsoft）・実機・Electron の画面・実データは未実施で、製品の抽出の流れ・メールの同期・依頼 ID と関連解析の保存（U546・U283）は無く、抽出の結果・依頼・関連解析の行は試験が入れた。"
     },
     {
       "id": "MA01",

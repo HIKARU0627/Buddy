@@ -261,7 +261,7 @@ async function initialImportNoChange(t) {
   }
 }
 
-// 根拠が足りない（要約の根拠が無い・本文の切り詰め・過ぎた期限・CC だけ）の候補からは自動変更しない。
+// 根拠が足りない（要約の根拠が無い・本文の切り詰め・過ぎた期限・CC だけ・引用の中の過去の依頼）の候補からは自動変更しない。
 async function evidenceInsufficientNoChange(t) {
   const w = await openWorld(t, { automation: automation(ALL_RULES) });
   try {
@@ -298,18 +298,32 @@ async function evidenceInsufficientNoChange(t) {
         },
       ],
     });
+    const quotedEntity = randomUUID();
+    const quoted = await oneMail(w, 5, {
+      entity: quotedEntity,
+      requests: [
+        extractedRequest({
+          entity: quotedEntity,
+          kind: 'reply_required',
+          deadline: nextWeek(),
+          inQuoted: true,
+        }),
+      ],
+    });
+    const skippedOnly = (r) => ({
+      intake: intakeOutcomes(r.result),
+      skipped:
+        r.result.intake.status === 'persisted'
+          ? r.result.intake.skipped.map((s) => s.reason)
+          : null,
+      automation: summarizeAutomation(r.result),
+    });
     return {
       missing: summarizeAutomation(missing.result),
       truncated: summarizeAutomation(truncated.result),
       past: summarizeAutomation(past.result),
-      cc_only: {
-        intake: intakeOutcomes(ccOnly.result),
-        skipped:
-          ccOnly.result.intake.status === 'persisted'
-            ? ccOnly.result.intake.skipped.map((s) => s.reason)
-            : null,
-        automation: summarizeAutomation(ccOnly.result),
-      },
+      cc_only: skippedOnly(ccOnly),
+      quoted: skippedOnly(quoted),
       list: await listView(w),
       ...common(w),
     };

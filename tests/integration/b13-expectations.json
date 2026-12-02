@@ -1,6 +1,7 @@
 {
   "description": "B13（許可済みの自動操作・取り消し・安全停止、Issue #24、ADR 0218）の模擬の統合試験の手書きの期待値。ADR 0146〜0157・0194・0198・0218 の規則から手で導いた値で、実装の関数から作らない。automation は抽出の結果の入口の戻り値で、新しく作った候補ごとに [操作, 判定, 理由, 結果の種類, (保存層・作る前の理由)] を判定表の順（用事・予定・ラベル・下書き）に並べる。db は SQL で直接読んだ行で、operations は [操作の種類, 状態, 承認の経路]、once_records は一度だけの記録の操作、auto_actions は自動実行の一覧の種類、undo_records は取り消しの記録の状態、tasks は用事の状態、policy_window は方針による自動承認の全体の時間窓の件数、target_windows は同じ対象の窓の件数。list は GET /v1/auto-actions の [安全停止の状態, 理由] と [種類, 取り消しの状態]。provider は模擬の提供元の真の結果（書込みの経路に届いた要求の数・適用の数・経路と適用の有無・ラベル・下書き）。notices は端末の購読（WSS）が受けた安全停止の知らせの数。log_residue は Core のログに出た合成の目印（無いこと）。",
   "seeds": [13, 1301, 2213],
+  "db_version": "27",
   "cases": [
     {
       "id": "B13-default-policy-off",
@@ -361,7 +362,7 @@
     },
     {
       "id": "B13-evidence-insufficient-no-change",
-      "condition": "3 種類を方針で有効にし、要約の根拠が無い・本文の切り詰め・過ぎた期限・CC だけの依頼を入れる",
+      "condition": "3 種類を方針で有効にし、要約の根拠が無い・本文の切り詰め・過ぎた期限・CC だけ・引用の中の過去の依頼を入れる",
       "faults": [],
       "expected": {
         "missing": [
@@ -463,6 +464,11 @@
         "cc_only": {
           "intake": [],
           "skipped": ["not_addressed_to_me"],
+          "automation": []
+        },
+        "quoted": {
+          "intake": [],
+          "skipped": ["in_quoted_text"],
           "automation": []
         },
         "list": {

@@ -1,4 +1,4 @@
-// B04・B05・B06・B07・B11・B12 の模擬証拠（G1: 記録の同一性 / G4: 無言のドリフト防止）を、現行ソースと厳密に照合する。
+// B04・B05・B06・B07・B11・B12・B13 の模擬証拠（G1: 記録の同一性 / G4: 無言のドリフト防止）を、現行ソースと厳密に照合する。
 //
 // これは PR の必須チェックではない（ADR 0085）。PR の CI は実行器が期待値と一致すること（G5）を検査し、
 // 記録の現在性は工程の完了時・main の freshness・手動の確認で担保する。同期間、main の記録は一時的に
@@ -13,6 +13,7 @@ import { assertB06EvidenceSources } from './b06-evidence-sources.mjs';
 import { assertB07EvidenceSources } from './b07-evidence-sources.mjs';
 import { assertB11EvidenceSources } from './b11-evidence-sources.mjs';
 import { assertB12EvidenceSources } from './b12-evidence-sources.mjs';
+import { assertB13EvidenceSources } from './b13-evidence-sources.mjs';
 import { root } from './contract-tools.mjs';
 
 const defaultRead = (path) => readFileSync(new URL(path, root), 'utf8');
@@ -49,6 +50,11 @@ export const EVIDENCE_TARGETS = [
     path: 'tests/integration/evidence-b12-simulated.json',
     assertSources: assertB12EvidenceSources,
   },
+  {
+    label: 'B13',
+    path: 'tests/integration/evidence-b13-simulated.json',
+    assertSources: assertB13EvidenceSources,
+  },
 ];
 
 // 不一致の説明を配列で返す（空なら一致）。試験から readFile を差し替えられるようにする。
@@ -80,12 +86,12 @@ export function runEvidenceCheck({
   const failures = checkEvidenceSources(readFile);
   if (failures.length === 0) {
     log(
-      'B04・B05・B06・B07・B11・B12 の証拠は、現行ソースの対象ファイルと一致します（記録の現在性 G1/G4）。',
+      'B04・B05・B06・B07・B11・B12・B13 の証拠は、現行ソースの対象ファイルと一致します（記録の現在性 G1/G4）。',
     );
     return 0;
   }
   error(
-    'B04・B05・B06・B07・B11・B12 の証拠と現行ソースが一致しません。記録の現在性（G1/G4）が崩れています。',
+    'B04・B05・B06・B07・B11・B12・B13 の証拠と現行ソースが一致しません。記録の現在性（G1/G4）が崩れています。',
   );
   for (const failure of failures) error(`- ${failure}`);
   error(

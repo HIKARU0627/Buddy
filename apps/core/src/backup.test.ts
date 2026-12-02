@@ -34,7 +34,11 @@ import {
   unwrapBackupKey,
 } from '@buddy/storage';
 import type { BackupKeyWrapValue } from '@buddy/storage';
-import { onCleanup, sharedApiContract } from './api-test-support.js';
+import {
+  onCleanup,
+  seedMigratedCoreDatabase,
+  sharedApiContract,
+} from './api-test-support.js';
 import { BACKUP_CONFIG_FILE } from './backup-config.js';
 import {
   BACKUP_KEY_FILE,
@@ -115,6 +119,8 @@ async function rig(
   const keys = createMockBackupKeyStore();
   const logs: string[] = [];
   const clock = { value: T0 };
+  // DB がまだ無いので、移行済みの雛形を写す（ADR 0219。Core の起動の照合・結び付けは新しい DB と同じ）。
+  seedMigratedCoreDatabase(dataDir);
   const handle = await startCore({
     dataDir,
     keyStore: createMockKeyStore({ stored: DATA_KEY.toString('base64') }),

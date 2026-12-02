@@ -3,11 +3,17 @@
 // 試験ごとに別のファイルになること、既にある DB を上書きしないことを確かめる。期待値の store_generation は手で書いた値。
 // マイグレーションだけの雛形は、新しいファイルに applyMigrations した DB と同じ表・版で、store_generation を持たず、
 // 写した DB への applyMigrations が何も適用しない（書込みをしない）ことを確かめる。
+// seedMigratedCoreDatabase（ADR 0219）は、雛形を写したデータディレクトリで起動した Core が、新しいデータディレクトリで
+// 起動した Core と同じ扱い（世代は新規作成・鍵の照合値は保存・同じ表と schema_meta の鍵・同じファイル）になること、
+// 起動し直しは DB の値・照合値の一致になること、DB の名前で始まるファイルや復元の差し替えの記録があれば写さないことを
+// 確かめる。期待値の扱い（created・stored など）は手で書いた。
 
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import test from 'node:test';
+import { createMockKeyStore } from '@buddy/platform';
 import {
   DbWorkerClient,
   applyMigrations,
@@ -15,11 +21,18 @@ import {
 } from '@buddy/storage';
 import type { SqliteDatabase } from '@buddy/storage';
 import {
+  CORE_DB_FILE,
+  CORE_RESTORE_INSTALL_JOURNAL,
   copyMigratedDatabase,
   copyMigrationsOnlyDatabase,
   onCleanup,
+  seedMigratedCoreDatabase,
   tempDir,
 } from './api-test-support.js';
+import { startCore } from './core.js';
+import type { CoreHandle } from './core.js';
+import { DB_FILE } from './paths.js';
+import { RESTORE_INSTALL_JOURNAL } from './restore-install.js';
 
 const GENERATION = '00000000-0000-4000-8000-0000000000cc';
 
@@ -171,4 +184,115 @@ test('マイグレーションだけの雛形の写しは試験ごとに別の�
   // 既にあるファイル（同じ DB を開き直す試験）は写さずにそのまま返す。
   assert.equal(copyMigrationsOnlyDatabase(first), first);
   assert.equal(count(first), 1);
+});
+
+// 合成のデータ鍵（値に意味はない）。
+const CORE_KEY = Buffer.alloc(32, 0x5a).toString('base64');
+
+async function startPlainCore(
+  t: test.TestContext,
+  dataDir: string,
+  logs: string[],
+): Promise<CoreHandle> {
+  const handle = await startCore({
+    dataDir,
+    keyStore: createMockKeyStore({ stored: CORE_KEY }),
+    shutdownGraceMs: 200,
+    probeTimeoutMs: 300,
+    log: (message) => logs.push(message),
+  });
+  onCleanup(t, () => handle.stop('test').catch(() => undefined));
+  return handle;
+}
+
+// schema_meta の鍵（値は世代の UUID が起動ごとに違うので比べない）。
+const metaKeysOf = (db: SqliteDatabase) =>
+  (metaOf(db) as { key: string }[]).map((row) => row.key);
+const storeLog = (logs: string[]) =>
+  logs.filter((line) => line.startsWith('DB を開きました'));
+
+test('雛形を写したデータディレクトリで起動した Core は、新しいデータディレクトリで起動した Core と同じ扱いになる（ADR 0219）', async (t) => {
+  const dir = await tempDir(t, 'bcs-');
+  // macOS の一時ディレクトリは長く、制御の socket のパスの上限（socket_path_too_long）に当たるので、名前を短くする。
+  const freshDir = join(dir, 'f', 'd');
+  const seededDir = join(dir, 's', 'd');
+  assert.equal(seedMigratedCoreDatabase(seededDir), true);
+  if (process.platform !== 'win32')
+    assert.equal(statSync(seededDir).mode & 0o777, 0o700);
+
+  const freshLogs: string[] = [];
+  const seededLogs: string[] = [];
+  const fresh = await startPlainCore(t, freshDir, freshLogs);
+  const seeded = await startPlainCore(t, seededDir, seededLogs);
+  for (const handle of [fresh, seeded]) {
+    assert.equal(handle.storeGenerationSource, 'created');
+    assert.equal(handle.dataKeyCheck, 'stored');
+  }
+  assert.equal(seeded.schemaVersion, fresh.schemaVersion);
+  assert.notEqual(seeded.storeGeneration, fresh.storeGeneration);
+  assert.deepEqual(storeLog(seededLogs), storeLog(freshLogs));
+  assert.match(
+    storeLog(seededLogs)[0] ?? '',
+    /世代: 新規作成、鍵の照合値: 保存/u,
+  );
+  await fresh.stop('test');
+  await seeded.stop('test');
+
+  // 停止の後のデータディレクトリ: 同じファイル（時計の状態・忘却台帳など）、同じ表・schema_meta の鍵。
+  assert.deepEqual(readdirSync(seededDir).sort(), readdirSync(freshDir).sort());
+  const dbOf = (dataDir: string) => join(dataDir, 'buddy.sqlite');
+  const [freshSchema, freshKeys] = read(dbOf(freshDir), (db) => [
+    schemaOf(db),
+    metaKeysOf(db),
+  ]);
+  const [seededSchema, seededKeys] = read(dbOf(seededDir), (db) => [
+    schemaOf(db),
+    metaKeysOf(db),
+  ]);
+  assert.ok(freshSchema.length > 0);
+  assert.deepEqual(seededSchema, freshSchema);
+  assert.deepEqual(seededKeys, freshKeys);
+  assert.ok(seededKeys.includes('store_generation'));
+
+  // 起動し直しは写さず、DB の値と照合値の一致で起動する。
+  assert.equal(seedMigratedCoreDatabase(seededDir), false);
+  const restartLogs: string[] = [];
+  const restarted = await startPlainCore(t, seededDir, restartLogs);
+  assert.equal(restarted.storeGenerationSource, 'database');
+  assert.equal(restarted.dataKeyCheck, 'matched');
+  assert.equal(restarted.storeGeneration, seeded.storeGeneration);
+});
+
+test('DB の名前で始まるファイルや復元の差し替えの記録があるデータディレクトリには写さない（ADR 0219）', async (t) => {
+  // 道具の持つ名前が、製品の DB・復元の差し替えの記録の名前と同じであること。
+  assert.equal(CORE_DB_FILE, DB_FILE);
+  assert.equal(CORE_RESTORE_INSTALL_JOURNAL, RESTORE_INSTALL_JOURNAL);
+  const dir = await tempDir(t, 'buddy-core-seed-skip-');
+  const cases: readonly (readonly [string, string])[] = [
+    ['db', 'buddy.sqlite'],
+    ['wal', 'buddy.sqlite-wal'],
+    ['aside', 'buddy.sqlite.pre-restore-00000000-0000-4000-8000-0000000000dd'],
+    ['journal', 'restore-install.json'],
+  ];
+  for (const [name, file] of cases) {
+    const dataDir = join(dir, name);
+    await mkdir(dataDir, { recursive: true, mode: 0o700 });
+    await writeFile(join(dataDir, file), `synthetic-${name}`, { mode: 0o600 });
+    assert.equal(seedMigratedCoreDatabase(dataDir), false, name);
+    assert.deepEqual(readdirSync(dataDir), [file], name);
+    assert.equal(
+      readFileSync(join(dataDir, file), 'utf8'),
+      `synthetic-${name}`,
+      name,
+    );
+  }
+  // DB と関係のない設定ファイルだけなら写す（予算の設定を先に置く試験）。
+  const withConfig = join(dir, 'config');
+  await mkdir(withConfig, { recursive: true, mode: 0o700 });
+  await writeFile(join(withConfig, 'budget.json'), '{}', { mode: 0o600 });
+  assert.equal(seedMigratedCoreDatabase(withConfig), true);
+  assert.deepEqual(readdirSync(withConfig).sort(), [
+    'buddy.sqlite',
+    'budget.json',
+  ]);
 });

@@ -30,7 +30,11 @@ import {
   writeLedgerFileAtomic,
 } from '@buddy/storage';
 import type { LedgerChainEntry } from '@buddy/storage';
-import { onCleanup, sharedApiContract } from './api-test-support.js';
+import {
+  onCleanup,
+  seedMigratedCoreDatabase,
+  sharedApiContract,
+} from './api-test-support.js';
 import { BACKUP_CONFIG_FILE } from './backup-config.js';
 import {
   inspectBackupSetup,
@@ -67,6 +71,8 @@ async function rig(t: test.TestContext): Promise<Rig> {
   await mkdir(backupDir, { recursive: true });
   const keys = createMockBackupKeyStore();
   const dataKeys = createMockKeyStore({ stored: DATA_KEY.toString('base64') });
+  // DB がまだ無いので、移行済みの雛形を写す（ADR 0219。Core の起動の照合・結び付けは新しい DB と同じ）。
+  seedMigratedCoreDatabase(dataDir);
   const handle = await startCore({
     dataDir,
     keyStore: dataKeys,

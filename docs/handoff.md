@@ -146,6 +146,11 @@
 - B12 の統合試験に 4 ケースを足した（ADR 0215 の追補。22 ケース × seed 3 個）: 保持の 7 日を過ぎた調査の定期の掃除での削除（ADR 0216）、Core が途中で止まった調査（孤児）の次の起動での取消（U919、ADR 0141）、同じ要求の送り直しでの孤児の引き取り、同じデータディレクトリでの 2 つ目の Core の起動の拒否（U918）。製品のコードは変えていない。本人に確かめる点: U972（延長の会話では、調査を消した後も完了の気づきの抄録が発言の期限まで残りうる。設計からの推論で未観測）。
 - PR #379 の CI で、B13 を B04 と同じ macOS の shard 3 に置くと並行に動いて B04 が親の時間切れ（300 秒）を越えたので、shard の実行器（`scripts/run-tests.mjs`）が重みの `pinned` の統合試験を残りの後に 1 つずつ実行するようにした（ADR 0218 の追補）。B13 の試験の提供元の口の時間切れも 30 秒に延ばした。
 
+## 2026-12-02 の作業（Core を起動する試験のマイグレーション済みの雛形、ADR 0219、Issue #348）
+
+- ADR 0219: 新しいデータディレクトリで Core を起動する試験の準備で、全マイグレーションだけを適用した DB の雛形を写す（`seedMigratedCoreDatabase`。DB・WAL・退避した旧 DB・`restore-install.json` があれば写さない）。製品のコードは変えていない（起動は雛形でも新しい DB と同じ扱いになることを試験で確かめた）。新しいファイルからの起動・復元・マイグレーションを確かめる試験は従来どおり。Linux の模擬の計測で、全試験のマイグレーションは 816 → 271 回、fsync は約 27% 減った。
+- Issue #348 は開けたまま。ADR 0206 の後も Windows の shard 1 で 2 回時間切れがあった（`household-receipt-core` の 30 秒、`live-conversation` の QA41/X59 の 20 秒）。この変更を含む Windows の CI を 10 回ほど見て時間切れが無いことを確かめてから閉じるかを決める。続く場合に、上限の短い試験と fsync の多い試験を別の shard に分けるかを本人に確かめる。
+
 ## 作業中の PR
 
 - 本人の決定（2026-11-27、U431）: 忘却の公開ゲートは閉じたままにする。開くのは、記憶を保存する経路と保存してよい種類の設定ができ、U385・U383 を決め、実機（合成データ）で計画から実行まで確かめた後に、改めて本人が決める。
@@ -234,5 +239,5 @@ CI が通ればマージしてよいと本人から許可を受けている。�
 - コミットの前に `pnpm run security:staged`、push の前に `pnpm run security:scan`。
 - 公開物の検査は、`example.com`・`example.org`・`example.net`・`example.invalid` 以外のメールアドレスの形を拒む。試験の送り主は合成の一覧を引数で渡している（`checkHouseholdNoticeSender` の第 2 引数、`createHouseholdMailIntake` の `issuers`）。検査を避ける書き方はしない。
 - マイグレーションを足すときは、`packages/storage/src/migrations.test.ts` の一覧・hash・表の数、`packages/domain/src/backup-plan.ts` の表の分類、`packages/storage/src/policy.ts`、`tests/fixtures/backup-restore-cases.json`、`packages/storage/migrations/README.md` をそろえ、試験の中の DB の版（`store-binding`・`db-worker`・`backup-ops`・`backup-store`・`operation-retention`・`voice-store`・`restore-aftermath-store`・`apps/core` の `backup`・`restore`・`forget-ledger` の試験、`tests/integration/b05-expectations.json`・`b06-expectations.json`・`b07-expectations.json`（b06 は模擬の証拠 `evidence-b06-simulated.json` も作り直す）、`packages/storage/src/household-store.test.ts` の版の試験）を上げる。除外する表なら `backup-store.test.ts` と `apps/core/src/backup.test.ts` の除外の一覧も直す。
-- 次の ADR の番号は 0219（0209 は空き）、次の未決事項の番号は U973（U951〜U956・U921〜U924・U903〜U909・U827〜U829・U848〜U859・U750〜U754・U779〜U789・U804〜U809・U411〜U429・U441〜U459・U509〜U519・U535〜U539・U551〜U559・U566〜U579・U598〜U599・U613〜U619・U631〜U639・U644〜U659・U677〜U679・U690〜U699・U706〜U719・U729〜U739 は空き）。記憶の保存の経路は ADR 0191（自動の抽出からの保存は未作成）、記録しない会話の独立した確認は ADR 0192（製品では口を閉じたまま。画面の経路は U503）。
+- 次の ADR の番号は 0220（0209 は空き）、次の未決事項の番号は U973（U951〜U956・U921〜U924・U903〜U909・U827〜U829・U848〜U859・U750〜U754・U779〜U789・U804〜U809・U411〜U429・U441〜U459・U509〜U519・U535〜U539・U551〜U559・U566〜U579・U598〜U599・U613〜U619・U631〜U639・U644〜U659・U677〜U679・U690〜U699・U706〜U719・U729〜U739 は空き）。記憶の保存の経路は ADR 0191（自動の抽出からの保存は未作成）、記録しない会話の独立した確認は ADR 0192（製品では口を閉じたまま。画面の経路は U503）。
 - この環境の既定の Node.js が 22 のときは、24 系を PATH の先頭に置いてから pnpm を使う（`pnpm install` が版の違いで止まる）。clone の履歴が浅いと push の前の検査（`pnpm run security:scan`）が止まるので、`git fetch --unshallow` で全履歴を取ってから検査する。

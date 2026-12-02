@@ -16,6 +16,7 @@ import { judgeAutoExecution } from '@buddy/domain';
 import type {
   AnalysisState,
   AutoExecutionDecision,
+  AutoExecutionFacts,
   AutoExecutionPolicy,
   AutoOperation,
   AutoOperationContext,
@@ -246,7 +247,7 @@ export async function runCandidateAutoExecution(
   if (!usable.ok) return { kind: 'skipped', reasons: usable.reasons };
   const results: CandidateOperationResult[] = [];
   for (const operation of CANDIDATE_AUTO_OPERATIONS) {
-    const judgment = judgeAutoExecution({
+    const facts: AutoExecutionFacts = {
       operation,
       policy: ports.policy,
       policy_current: input.policy_current,
@@ -275,13 +276,24 @@ export async function runCandidateAutoExecution(
         account_id: input.account_id,
         calendar_id: operation === 'create_event' ? input.calendar_id : null,
       },
-    });
+    };
+    const judgment = judgeAutoExecution(facts);
+    // 時間窓（10 分・20 件）が埋まったことだけで保留になった操作は、窓を除けば資格があるときだけ保存層へ送る。保存層が
+    // 同じ transaction で件数を数え直し、上限を越えていれば断って安全停止を記録する（ADR 0147。承認・一度だけの記録・
+    // 件数は書かない）。判定表が保留にするだけだと、大量反復が保存層へ届かず安全停止にならない（ADR 0218 で見つけた）。
+    // 窓が過ぎていれば保存層は通常どおり承認する。結果の判定は保留のまま返す。
+    const rateTrip =
+      judgment.decision === 'hold' &&
+      judgment.reason_codes.length === 1 &&
+      judgment.reason_codes[0] === 'rate_exceeded' &&
+      judgeAutoExecution({ ...facts, auto_approvals: null }).decision ===
+        'auto_eligible';
     const base = {
       operation,
       decision: judgment.decision,
       reason_codes: judgment.reason_codes,
     };
-    if (judgment.decision !== 'auto_eligible') {
+    if (judgment.decision !== 'auto_eligible' && !rateTrip) {
       results.push({ ...base, outcome: { kind: 'not_eligible' } });
       continue;
     }

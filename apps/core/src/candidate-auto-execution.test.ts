@@ -439,6 +439,102 @@ test('安全停止中は保留にし、操作を作らない', async () => {
   });
 });
 
+// ADR 0218 で見つけた不具合の試験。判定表は時間窓（10 分・20 件）が埋まると rate_exceeded で保留にする（ADR 0146）ので、
+// 修正の前は 21 件目が保存層に届かず、安全停止（ADR 0147 の rate_exceeded）にならなかった（大量反復が止まらず、知らせも
+// 出ない）。時間窓の理由だけで保留にした候補は、窓を除けば資格がある操作だけ保存層へ送り、保存層が件数を数え直して
+// 断り、安全停止を記録する（承認・一度だけの記録・件数は書かない）。
+test('時間窓が埋まった後の候補は、保存層が件数を数え直して断り、安全停止にする（操作も件数も増やさない）', async () => {
+  await withHarness(POLICY_TASK_ON, async ({ db, ports, started }) => {
+    db.prepare(
+      "INSERT INTO safety_window_counts (window_start, scope_key, count) VALUES (?, 'policy_auto', 20)",
+    ).run(T0 - 60_000);
+    const result = await runCandidateAutoExecution(ports, input());
+    assert.deepEqual(summary(result)[0], [
+      'create_task',
+      'hold',
+      ['rate_exceeded'],
+      'rejected',
+    ]);
+    const created = judged(result)[0]?.outcome;
+    assert.deepEqual(created?.kind === 'rejected' ? created.reasons : [], [
+      'rate_exceeded',
+    ]);
+    assert.deepEqual(
+      db.prepare('SELECT state, stop_reason FROM safety_breaker').get(),
+      { state: 'stopped', stop_reason: 'rate_exceeded' },
+    );
+    assert.deepEqual(started, []);
+    assert.equal(count(db, 'SELECT count(*) AS n FROM operations'), 0);
+    assert.equal(count(db, 'SELECT count(*) AS n FROM approvals'), 0);
+    assert.equal(
+      count(db, 'SELECT count(*) AS n FROM request_entity_operations'),
+      0,
+    );
+    assert.equal(
+      count(
+        db,
+        "SELECT sum(count) AS n FROM safety_window_counts WHERE scope_key = 'policy_auto'",
+      ),
+      20,
+    );
+    // 停止の後は、時間窓の理由ではなく安全停止で保留にし、保存層へ送らない。
+    const after = await runCandidateAutoExecution(ports, input());
+    assert.deepEqual(summary(after)[0], [
+      'create_task',
+      'hold',
+      ['safety_stopped'],
+      'not_eligible',
+    ]);
+  });
+});
+
+test('時間窓が埋まっていても、ほかの保留の理由がある・資格の無い操作は保存層へ送らず、安全停止にしない', async () => {
+  await withHarness(POLICY_TASK_ON, async ({ db, ports, started }) => {
+    db.prepare(
+      "INSERT INTO safety_window_counts (window_start, scope_key, count) VALUES (?, 'policy_auto', 20)",
+    ).run(T0 - 60_000);
+    const pending = await runCandidateAutoExecution(
+      ports,
+      input({ analysis: { ...ANALYSIS, plan_complete: false } }),
+    );
+    assert.deepEqual(summary(pending)[0], [
+      'create_task',
+      'hold',
+      ['rate_exceeded', 'plan_incomplete'],
+      'not_eligible',
+    ]);
+    const initial = await runCandidateAutoExecution(
+      ports,
+      input({ initial_import: true }),
+    );
+    assert.deepEqual(summary(initial)[0], [
+      'create_task',
+      'notice_only',
+      ['initial_import'],
+      'not_eligible',
+    ]);
+    db.prepare(
+      "UPDATE request_entities SET state = 'cancelled' WHERE request_entity_id = ?",
+    ).run(REQ);
+    const cancelled = await runCandidateAutoExecution(ports, input());
+    assert.deepEqual(summary(cancelled)[0], [
+      'create_task',
+      'hold',
+      ['rate_exceeded'],
+      'not_eligible',
+    ]);
+    assert.deepEqual(started, []);
+    assert.equal(
+      count(
+        db,
+        "SELECT count(*) AS n FROM safety_breaker WHERE state = 'stopped'",
+      ),
+      0,
+    );
+    assert.equal(count(db, 'SELECT count(*) AS n FROM operations'), 0);
+  });
+});
+
 test('初回取り込み・関連解析の未完了の候補からは作らない', async () => {
   await withHarness(POLICY_TASK_ON, async ({ ports, started }) => {
     const initial = await runCandidateAutoExecution(

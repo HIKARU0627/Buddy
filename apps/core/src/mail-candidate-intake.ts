@@ -9,6 +9,7 @@
 // 製品では抽出の入口そのものがまだ動いていない（LLM の抽出は実 API の承認の後。U546）。この入口は、抽出を配線するときに
 // そのまま呼ぶ。
 import type {
+  CandidateDraft,
   CandidatePersistPorts,
   DraftSkip,
   MailCandidateContext,
@@ -48,6 +49,8 @@ export type MailCandidateIntakeResult =
       readonly skipped: readonly DraftSkip[];
       // 下書きごとの結果。途中で区切りが変わったら、残りは held（送っていない）。
       readonly results: readonly PersistedCandidate[];
+      // 保存に渡した下書き（results と同じ順）。候補起点の自動実行が、作った候補の依頼を引くのに使う（ADR 0218）。
+      readonly drafts: readonly CandidateDraft[];
     };
 
 export async function intakeMailExtraction(
@@ -85,5 +88,5 @@ export async function intakeMailExtraction(
     drafts.length === 0
       ? []
       : await persistCandidateDrafts({ ...ports, precommit: current }, drafts);
-  return { status: 'persisted', skipped, results };
+  return { status: 'persisted', skipped, results, drafts };
 }

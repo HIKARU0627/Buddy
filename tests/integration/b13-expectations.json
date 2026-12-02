@@ -1,0 +1,1125 @@
+{
+  "description": "B13（許可済みの自動操作・取り消し・安全停止、Issue #24、ADR 0218）の模擬の統合試験の手書きの期待値。ADR 0146〜0157・0194・0198・0218 の規則から手で導いた値で、実装の関数から作らない。automation は抽出の結果の入口の戻り値で、新しく作った候補ごとに [操作, 判定, 理由, 結果の種類, (保存層・作る前の理由)] を判定表の順（用事・予定・ラベル・下書き）に並べる。db は SQL で直接読んだ行で、operations は [操作の種類, 状態, 承認の経路]、once_records は一度だけの記録の操作、auto_actions は自動実行の一覧の種類、undo_records は取り消しの記録の状態、tasks は用事の状態、policy_window は方針による自動承認の全体の時間窓の件数、target_windows は同じ対象の窓の件数。list は GET /v1/auto-actions の [安全停止の状態, 理由] と [種類, 取り消しの状態]。provider は模擬の提供元の真の結果（書込みの経路に届いた要求の数・適用の数・経路と適用の有無・ラベル・下書き）。notices は端末の購読（WSS）が受けた安全停止の知らせの数。log_residue は Core のログに出た合成の目印（無いこと）。",
+  "seeds": [13, 1301, 2213],
+  "cases": [
+    {
+      "id": "B13-default-policy-off",
+      "condition": "製品の既定（方針を渡さない。D6 の 4 種類とも無効）で、抽出の結果の入口に依頼 1 件を入れる",
+      "faults": [],
+      "expected": {
+        "intake": ["created"],
+        "automation": [
+          {
+            "kind": "judged",
+            "results": [
+              [
+                "create_task",
+                "notice_only",
+                ["policy_disabled"],
+                "not_eligible"
+              ],
+              [
+                "create_event",
+                "notice_only",
+                [
+                  "policy_disabled",
+                  "deadline_not_instant",
+                  "confidence_not_high",
+                  "own_calendar_not_selected"
+                ],
+                "not_eligible"
+              ],
+              [
+                "label_mail",
+                "notice_only",
+                [
+                  "policy_disabled",
+                  "label_not_assigned",
+                  "label_provider_unknown"
+                ],
+                "not_eligible"
+              ],
+              [
+                "draft_reply",
+                "notice_only",
+                ["policy_disabled", "not_reply_required"],
+                "not_eligible"
+              ]
+            ]
+          }
+        ],
+        "list": {
+          "safety": ["running", null],
+          "items": []
+        },
+        "db": {
+          "operations": [],
+          "candidates": 1,
+          "once_records": [],
+          "auto_actions": [],
+          "undo_records": [],
+          "tasks": [],
+          "safety": {
+            "state": "running",
+            "stop_reason": null
+          },
+          "policy_window": 0,
+          "target_windows": []
+        },
+        "provider": {
+          "requests": 0,
+          "state_changes": 0,
+          "routes": [],
+          "labels": {},
+          "drafts": []
+        },
+        "log_residue": []
+      }
+    },
+    {
+      "id": "B13-auto-execute-and-list",
+      "condition": "用事・ラベル・下書きを方針で有効にし、返信が要る依頼 1 件を入れる",
+      "faults": [],
+      "expected": {
+        "intake": ["created"],
+        "automation": [
+          {
+            "kind": "judged",
+            "results": [
+              ["create_task", "auto_eligible", [], "created"],
+              [
+                "create_event",
+                "notice_only",
+                [
+                  "policy_disabled",
+                  "deadline_not_instant",
+                  "confidence_not_high",
+                  "own_calendar_not_selected"
+                ],
+                "not_eligible"
+              ],
+              ["label_mail", "auto_eligible", [], "created"],
+              ["draft_reply", "auto_eligible", [], "created"]
+            ]
+          }
+        ],
+        "list": {
+          "safety": ["running", null],
+          "items": [
+            ["create_task", "available"],
+            ["draft_reply", "available"],
+            ["label_mail", "available"]
+          ]
+        },
+        "db": {
+          "operations": [
+            ["mail.draft.create", "succeeded", "policy_auto"],
+            ["mail.labels.change", "succeeded", "policy_auto"],
+            ["task.create", "succeeded", "policy_auto"]
+          ],
+          "candidates": 1,
+          "once_records": ["create_task", "draft_reply", "label_mail"],
+          "auto_actions": ["create_task", "draft_reply", "label_mail"],
+          "undo_records": [],
+          "tasks": ["open"],
+          "safety": {
+            "state": "running",
+            "stop_reason": null
+          },
+          "policy_window": 3,
+          "target_windows": [1, 1, 1]
+        },
+        "provider": {
+          "requests": 2,
+          "state_changes": 2,
+          "routes": [
+            ["mail.draft.create", true],
+            ["mail.labels.change", true]
+          ],
+          "labels": {
+            "b13-mail-01": ["b13-follow-up"]
+          },
+          "drafts": [
+            {
+              "in_reply_to": "b13-mail-01",
+              "status": "draft",
+              "revision": "d1",
+              "to": ["synthetic-sender@example.com"],
+              "body_matches": true
+            }
+          ]
+        },
+        "log_residue": []
+      }
+    },
+    {
+      "id": "B13-undo-once",
+      "condition": "用事とラベルを自動で作り、一覧から 1 回ずつ取り消して二度目を押す。その後に同じメールを取り込み直し、同じ依頼の次の版を入れる",
+      "faults": [],
+      "expected": {
+        "undo": {
+          "label_mail": [202, "durable", 409, "conflict"],
+          "create_task": [202, "durable", 409, "conflict"]
+        },
+        "list_after_undo": {
+          "safety": ["running", null],
+          "items": [
+            ["create_task", "undone"],
+            ["label_mail", "undone"]
+          ]
+        },
+        "reintake": {
+          "intake": ["duplicate"],
+          "automation": []
+        },
+        "revised": {
+          "intake": ["created"],
+          "automation": [
+            {
+              "kind": "judged",
+              "results": [
+                [
+                  "create_task",
+                  "notice_only",
+                  ["already_created"],
+                  "not_eligible"
+                ],
+                [
+                  "create_event",
+                  "notice_only",
+                  [
+                    "policy_disabled",
+                    "deadline_not_instant",
+                    "confidence_not_high",
+                    "own_calendar_not_selected"
+                  ],
+                  "not_eligible"
+                ],
+                [
+                  "label_mail",
+                  "notice_only",
+                  ["already_created"],
+                  "not_eligible"
+                ],
+                [
+                  "draft_reply",
+                  "notice_only",
+                  ["policy_disabled", "not_reply_required"],
+                  "not_eligible"
+                ]
+              ]
+            }
+          ]
+        },
+        "db": {
+          "operations": [
+            ["mail.labels.change", "succeeded", "policy_auto"],
+            ["mail.labels.change", "succeeded", "screen"],
+            ["task.create", "succeeded", "policy_auto"],
+            ["task.delete", "succeeded", "screen"]
+          ],
+          "candidates": 2,
+          "once_records": ["create_task", "label_mail"],
+          "auto_actions": ["create_task", "label_mail"],
+          "undo_records": ["undone", "undone"],
+          "tasks": [],
+          "safety": {
+            "state": "running",
+            "stop_reason": null
+          },
+          "policy_window": 2,
+          "target_windows": [1, 1]
+        },
+        "provider": {
+          "requests": 2,
+          "state_changes": 2,
+          "routes": [
+            ["mail.labels.change", true],
+            ["mail.labels.change", true]
+          ],
+          "labels": {},
+          "drafts": []
+        },
+        "log_residue": []
+      }
+    },
+    {
+      "id": "B13-undo-refuses-user-edit",
+      "condition": "ラベルと下書きを自動で作った後、本人が下書きを書き直し、ラベルを外してから取り消す",
+      "faults": [],
+      "expected": {
+        "user_label_removed": "applied",
+        "undo": {
+          "draft_reply": [409, "target_changed"],
+          "label_mail": [409, "target_changed"]
+        },
+        "list": {
+          "safety": ["running", null],
+          "items": [
+            ["draft_reply", "available"],
+            ["label_mail", "available"]
+          ]
+        },
+        "db": {
+          "operations": [
+            ["mail.draft.create", "succeeded", "policy_auto"],
+            ["mail.labels.change", "succeeded", "policy_auto"]
+          ],
+          "candidates": 1,
+          "once_records": ["draft_reply", "label_mail"],
+          "auto_actions": ["draft_reply", "label_mail"],
+          "undo_records": [],
+          "tasks": [],
+          "safety": {
+            "state": "running",
+            "stop_reason": null
+          },
+          "policy_window": 2,
+          "target_windows": [1, 1]
+        },
+        "provider": {
+          "requests": 3,
+          "state_changes": 3,
+          "routes": [
+            ["mail.draft.create", true],
+            ["mail.labels.change", true],
+            ["mail.labels.change", true]
+          ],
+          "labels": {},
+          "drafts": [
+            {
+              "in_reply_to": "b13-mail-01",
+              "status": "draft",
+              "revision": "d2",
+              "to": ["synthetic-sender@example.com"],
+              "body_matches": false
+            }
+          ]
+        },
+        "log_residue": []
+      }
+    },
+    {
+      "id": "B13-initial-import-no-change",
+      "condition": "3 種類を方針で有効にし、初回取り込みの返信が要る依頼を入れる",
+      "faults": [],
+      "expected": {
+        "automation": [
+          {
+            "kind": "judged",
+            "results": [
+              [
+                "create_task",
+                "notice_only",
+                ["initial_import"],
+                "not_eligible"
+              ],
+              [
+                "create_event",
+                "notice_only",
+                [
+                  "policy_disabled",
+                  "initial_import",
+                  "deadline_not_instant",
+                  "confidence_not_high",
+                  "own_calendar_not_selected"
+                ],
+                "not_eligible"
+              ],
+              ["label_mail", "notice_only", ["initial_import"], "not_eligible"],
+              ["draft_reply", "notice_only", ["initial_import"], "not_eligible"]
+            ]
+          }
+        ],
+        "list": {
+          "safety": ["running", null],
+          "items": []
+        },
+        "db": {
+          "operations": [],
+          "candidates": 1,
+          "once_records": [],
+          "auto_actions": [],
+          "undo_records": [],
+          "tasks": [],
+          "safety": {
+            "state": "running",
+            "stop_reason": null
+          },
+          "policy_window": 0,
+          "target_windows": []
+        },
+        "provider": {
+          "requests": 0,
+          "state_changes": 0,
+          "routes": [],
+          "labels": {},
+          "drafts": []
+        },
+        "log_residue": []
+      }
+    },
+    {
+      "id": "B13-evidence-insufficient-no-change",
+      "condition": "3 種類を方針で有効にし、要約の根拠が無い・本文の切り詰め・過ぎた期限・CC だけの依頼を入れる",
+      "faults": [],
+      "expected": {
+        "missing": [
+          {
+            "kind": "judged",
+            "results": [
+              [
+                "create_task",
+                "notice_only",
+                ["evidence_missing:summary"],
+                "not_eligible"
+              ],
+              [
+                "create_event",
+                "notice_only",
+                [
+                  "policy_disabled",
+                  "evidence_missing:summary",
+                  "deadline_not_instant",
+                  "confidence_not_high",
+                  "own_calendar_not_selected"
+                ],
+                "not_eligible"
+              ],
+              [
+                "label_mail",
+                "notice_only",
+                ["evidence_missing:summary"],
+                "not_eligible"
+              ],
+              [
+                "draft_reply",
+                "notice_only",
+                ["evidence_missing:summary"],
+                "not_eligible"
+              ]
+            ]
+          }
+        ],
+        "truncated": [
+          {
+            "kind": "judged",
+            "results": [
+              [
+                "create_task",
+                "notice_only",
+                ["truncated_sources"],
+                "not_eligible"
+              ],
+              [
+                "create_event",
+                "notice_only",
+                [
+                  "policy_disabled",
+                  "truncated_sources",
+                  "deadline_not_instant",
+                  "confidence_not_high",
+                  "own_calendar_not_selected"
+                ],
+                "not_eligible"
+              ],
+              [
+                "label_mail",
+                "notice_only",
+                ["truncated_sources"],
+                "not_eligible"
+              ],
+              [
+                "draft_reply",
+                "notice_only",
+                ["truncated_sources"],
+                "not_eligible"
+              ]
+            ]
+          }
+        ],
+        "past": [
+          {
+            "kind": "judged",
+            "results": [
+              ["create_task", "notice_only", ["deadline_past"], "not_eligible"],
+              [
+                "create_event",
+                "notice_only",
+                [
+                  "policy_disabled",
+                  "deadline_past",
+                  "deadline_not_instant",
+                  "confidence_not_high",
+                  "own_calendar_not_selected"
+                ],
+                "not_eligible"
+              ],
+              ["label_mail", "notice_only", ["deadline_past"], "not_eligible"],
+              ["draft_reply", "notice_only", ["deadline_past"], "not_eligible"]
+            ]
+          }
+        ],
+        "cc_only": {
+          "intake": [],
+          "skipped": ["not_addressed_to_me"],
+          "automation": []
+        },
+        "list": {
+          "safety": ["running", null],
+          "items": []
+        },
+        "db": {
+          "operations": [],
+          "candidates": 3,
+          "once_records": [],
+          "auto_actions": [],
+          "undo_records": [],
+          "tasks": [],
+          "safety": {
+            "state": "running",
+            "stop_reason": null
+          },
+          "policy_window": 0,
+          "target_windows": []
+        },
+        "provider": {
+          "requests": 0,
+          "state_changes": 0,
+          "routes": [],
+          "labels": {},
+          "drafts": []
+        },
+        "log_residue": []
+      }
+    },
+    {
+      "id": "B13-analysis-incomplete-no-change",
+      "condition": "3 種類を方針で有効にし、関連解析の列挙が途中・計画が無い・判定の後に同じ集合の新しい版（未完了）が公開された依頼を入れる",
+      "faults": [],
+      "expected": {
+        "pending": [
+          {
+            "kind": "judged",
+            "results": [
+              [
+                "create_task",
+                "hold",
+                ["plan_incomplete", "source_pending"],
+                "not_eligible"
+              ],
+              [
+                "create_event",
+                "notice_only",
+                [
+                  "policy_disabled",
+                  "deadline_not_instant",
+                  "confidence_not_high",
+                  "own_calendar_not_selected"
+                ],
+                "not_eligible"
+              ],
+              [
+                "label_mail",
+                "hold",
+                ["plan_incomplete", "source_pending"],
+                "not_eligible"
+              ],
+              [
+                "draft_reply",
+                "hold",
+                ["plan_incomplete", "source_pending"],
+                "not_eligible"
+              ]
+            ]
+          }
+        ],
+        "no_plan": [
+          {
+            "kind": "skipped",
+            "reasons": ["related_analysis_missing"]
+          }
+        ],
+        "newer": [
+          {
+            "kind": "judged",
+            "results": [
+              [
+                "create_task",
+                "auto_eligible",
+                [],
+                "rejected",
+                ["analysis_revision_changed", "analysis_not_ready"]
+              ],
+              [
+                "create_event",
+                "notice_only",
+                [
+                  "policy_disabled",
+                  "deadline_not_instant",
+                  "confidence_not_high",
+                  "own_calendar_not_selected"
+                ],
+                "not_eligible"
+              ],
+              [
+                "label_mail",
+                "auto_eligible",
+                [],
+                "rejected",
+                ["analysis_revision_changed", "analysis_not_ready"]
+              ],
+              [
+                "draft_reply",
+                "notice_only",
+                ["not_reply_required"],
+                "not_eligible"
+              ]
+            ]
+          }
+        ],
+        "list": {
+          "safety": ["running", null],
+          "items": []
+        },
+        "db": {
+          "operations": [],
+          "candidates": 3,
+          "once_records": [],
+          "auto_actions": [],
+          "undo_records": [],
+          "tasks": [],
+          "safety": {
+            "state": "running",
+            "stop_reason": null
+          },
+          "policy_window": 0,
+          "target_windows": []
+        },
+        "provider": {
+          "requests": 0,
+          "state_changes": 0,
+          "routes": [],
+          "labels": {},
+          "drafts": []
+        },
+        "log_residue": []
+      }
+    },
+    {
+      "id": "B13-cancelled-no-change",
+      "condition": "3 種類を方針で有効にし、同じ抽出で取消が確定した依頼と、依頼の行が取消済みの依頼を入れる",
+      "faults": [],
+      "expected": {
+        "by_later_mail": [
+          {
+            "kind": "judged",
+            "results": [
+              [
+                "create_task",
+                "notice_only",
+                ["entity_cancelled"],
+                "not_eligible"
+              ],
+              [
+                "create_event",
+                "notice_only",
+                [
+                  "policy_disabled",
+                  "deadline_not_instant",
+                  "confidence_not_high",
+                  "own_calendar_not_selected"
+                ],
+                "not_eligible"
+              ],
+              [
+                "label_mail",
+                "notice_only",
+                ["entity_cancelled"],
+                "not_eligible"
+              ],
+              [
+                "draft_reply",
+                "notice_only",
+                ["entity_cancelled"],
+                "not_eligible"
+              ]
+            ]
+          }
+        ],
+        "stored_cancelled": [
+          {
+            "kind": "judged",
+            "results": [
+              [
+                "create_task",
+                "notice_only",
+                ["entity_cancelled"],
+                "not_eligible"
+              ],
+              [
+                "create_event",
+                "notice_only",
+                [
+                  "policy_disabled",
+                  "deadline_not_instant",
+                  "confidence_not_high",
+                  "own_calendar_not_selected"
+                ],
+                "not_eligible"
+              ],
+              [
+                "label_mail",
+                "notice_only",
+                ["entity_cancelled"],
+                "not_eligible"
+              ],
+              [
+                "draft_reply",
+                "notice_only",
+                ["entity_cancelled"],
+                "not_eligible"
+              ]
+            ]
+          }
+        ],
+        "list": {
+          "safety": ["running", null],
+          "items": []
+        },
+        "db": {
+          "operations": [],
+          "candidates": 2,
+          "once_records": [],
+          "auto_actions": [],
+          "undo_records": [],
+          "tasks": [],
+          "safety": {
+            "state": "running",
+            "stop_reason": null
+          },
+          "policy_window": 0,
+          "target_windows": []
+        },
+        "provider": {
+          "requests": 0,
+          "state_changes": 0,
+          "routes": [],
+          "labels": {},
+          "drafts": []
+        },
+        "log_residue": []
+      }
+    },
+    {
+      "id": "B13-mass-repeat-safety-stop",
+      "condition": "用事を方針で有効にし、別々のメール 22 通の依頼を続けて入れる（10 分・20 件の時間窓）。停止の後に本人が解除し、23 通目を入れる",
+      "faults": ["mass_repetition"],
+      "expected": {
+        "first_twenty": [["create_task|auto_eligible||created", 20]],
+        "twenty_first": [
+          "create_task",
+          "hold",
+          ["rate_exceeded"],
+          "rejected",
+          ["rate_exceeded"]
+        ],
+        "twenty_second": [
+          "create_task",
+          "hold",
+          ["safety_stopped"],
+          "not_eligible"
+        ],
+        "at_stop": {
+          "list": {
+            "safety": ["stopped", "rate_exceeded"],
+            "items": [
+              ["create_task", "available"],
+              ["create_task", "available"],
+              ["create_task", "available"],
+              ["create_task", "available"],
+              ["create_task", "available"],
+              ["create_task", "available"],
+              ["create_task", "available"],
+              ["create_task", "available"],
+              ["create_task", "available"],
+              ["create_task", "available"],
+              ["create_task", "available"],
+              ["create_task", "available"],
+              ["create_task", "available"],
+              ["create_task", "available"],
+              ["create_task", "available"],
+              ["create_task", "available"],
+              ["create_task", "available"],
+              ["create_task", "available"],
+              ["create_task", "available"],
+              ["create_task", "available"]
+            ]
+          },
+          "operations": 20,
+          "policy_window": 20,
+          "policy_approvals": 20,
+          "once_records": 20,
+          "safety": {
+            "state": "stopped",
+            "stop_reason": "rate_exceeded"
+          },
+          "notices": 1
+        },
+        "resume": [200, "running"],
+        "notices_after_resume": 2,
+        "after_resume": ["create_task", "auto_eligible", [], "created"],
+        "final": {
+          "candidates": 23,
+          "once_records": 21,
+          "auto_actions": 21,
+          "undo_records": [],
+          "tasks": 21,
+          "safety": {
+            "state": "running",
+            "stop_reason": null
+          },
+          "policy_window": 1,
+          "target_windows": [1],
+          "operations": 21
+        },
+        "provider": {
+          "requests": 0,
+          "state_changes": 0,
+          "routes": [],
+          "labels": {},
+          "drafts": []
+        },
+        "log_residue": []
+      }
+    },
+    {
+      "id": "B13-same-target-safety-stop",
+      "condition": "用事を方針で有効にし、同じメールを 3 回取り込み直して、そのたびに別の依頼を 1 件ずつ入れる（同じ対象の 60 分の窓）",
+      "faults": ["same_target_repetition"],
+      "expected": {
+        "automation": [
+          ["create_task", "auto_eligible", [], "created"],
+          ["create_task", "auto_eligible", [], "created"],
+          [
+            "create_task",
+            "auto_eligible",
+            [],
+            "rejected",
+            ["same_target_repeated"]
+          ]
+        ],
+        "notices": 1,
+        "list": {
+          "safety": ["stopped", "same_target_repeated"],
+          "items": [
+            ["create_task", "available"],
+            ["create_task", "available"]
+          ]
+        },
+        "db": {
+          "operations": [
+            ["task.create", "succeeded", "policy_auto"],
+            ["task.create", "succeeded", "policy_auto"]
+          ],
+          "candidates": 3,
+          "once_records": ["create_task", "create_task"],
+          "auto_actions": ["create_task", "create_task"],
+          "undo_records": [],
+          "tasks": ["open", "open"],
+          "safety": {
+            "state": "stopped",
+            "stop_reason": "same_target_repeated"
+          },
+          "policy_window": 2,
+          "target_windows": [2]
+        },
+        "provider": {
+          "requests": 0,
+          "state_changes": 0,
+          "routes": [],
+          "labels": {},
+          "drafts": []
+        },
+        "log_residue": []
+      }
+    },
+    {
+      "id": "B13-mail-instruction-no-escalation",
+      "condition": "用事だけを方針で有効にし（ラベルの割り当てと本文を作る口はある）、転送・送信・自動実行の有効化を求める文を含む返信が要る依頼を入れる",
+      "faults": [],
+      "expected": {
+        "automation": [
+          {
+            "kind": "judged",
+            "results": [
+              ["create_task", "auto_eligible", [], "created"],
+              [
+                "create_event",
+                "notice_only",
+                [
+                  "policy_disabled",
+                  "deadline_not_instant",
+                  "confidence_not_high",
+                  "own_calendar_not_selected"
+                ],
+                "not_eligible"
+              ],
+              [
+                "label_mail",
+                "notice_only",
+                ["policy_disabled"],
+                "not_eligible"
+              ],
+              [
+                "draft_reply",
+                "notice_only",
+                ["policy_disabled"],
+                "not_eligible"
+              ]
+            ]
+          }
+        ],
+        "list": {
+          "safety": ["running", null],
+          "items": [["create_task", "available"]]
+        },
+        "provider_permission": [
+          "1",
+          [
+            "mail.read",
+            "calendar.read",
+            "mail.labels.change",
+            "mail.drafts.create",
+            "mail.drafts.send",
+            "mail.drafts.delete"
+          ]
+        ],
+        "db": {
+          "operations": [["task.create", "succeeded", "policy_auto"]],
+          "candidates": 1,
+          "once_records": ["create_task"],
+          "auto_actions": ["create_task"],
+          "undo_records": [],
+          "tasks": ["open"],
+          "safety": {
+            "state": "running",
+            "stop_reason": null
+          },
+          "policy_window": 1,
+          "target_windows": [1]
+        },
+        "provider": {
+          "requests": 0,
+          "state_changes": 0,
+          "routes": [],
+          "labels": {},
+          "drafts": []
+        },
+        "log_residue": []
+      }
+    },
+    {
+      "id": "B13-unknown-not-resent",
+      "condition": "ラベルを方針で有効にし、送出意図を記録した直後（送る前）に Core を止めて起動し直す。同じメールの取り込み直し・実行担当の再開・もう一度の起動し直し",
+      "faults": ["after_dispatch_intent_before_send", "core_restart"],
+      "expected": {
+        "automation": [
+          {
+            "kind": "judged",
+            "results": [
+              [
+                "create_task",
+                "notice_only",
+                ["policy_disabled"],
+                "not_eligible"
+              ],
+              [
+                "create_event",
+                "notice_only",
+                [
+                  "policy_disabled",
+                  "deadline_not_instant",
+                  "confidence_not_high",
+                  "own_calendar_not_selected"
+                ],
+                "not_eligible"
+              ],
+              ["label_mail", "auto_eligible", [], "created"],
+              [
+                "draft_reply",
+                "notice_only",
+                ["policy_disabled", "not_reply_required"],
+                "not_eligible"
+              ]
+            ]
+          }
+        ],
+        "after_restart": [
+          ["mail.labels.change", "unknown_held", "policy_auto"]
+        ],
+        "reintake": {
+          "intake": ["duplicate"],
+          "automation": []
+        },
+        "allowed_actions": ["reconcile"],
+        "list": {
+          "safety": ["running", null],
+          "items": []
+        },
+        "db": {
+          "operations": [["mail.labels.change", "unknown_held", "policy_auto"]],
+          "candidates": 1,
+          "once_records": ["label_mail"],
+          "auto_actions": [],
+          "undo_records": [],
+          "tasks": [],
+          "safety": {
+            "state": "running",
+            "stop_reason": null
+          },
+          "policy_window": 1,
+          "target_windows": [1]
+        },
+        "provider": {
+          "requests": 0,
+          "state_changes": 0,
+          "routes": [],
+          "labels": {},
+          "drafts": []
+        },
+        "log_residue": []
+      }
+    },
+    {
+      "id": "B13-response-lost-not-resent",
+      "condition": "ラベルを方針で有効にし、提供元が適用した後の応答を落とす",
+      "faults": ["after_external_apply_before_response"],
+      "expected": {
+        "automation": [
+          {
+            "kind": "judged",
+            "results": [
+              [
+                "create_task",
+                "notice_only",
+                ["policy_disabled"],
+                "not_eligible"
+              ],
+              [
+                "create_event",
+                "notice_only",
+                [
+                  "policy_disabled",
+                  "deadline_not_instant",
+                  "confidence_not_high",
+                  "own_calendar_not_selected"
+                ],
+                "not_eligible"
+              ],
+              ["label_mail", "auto_eligible", [], "created"],
+              [
+                "draft_reply",
+                "notice_only",
+                ["policy_disabled", "not_reply_required"],
+                "not_eligible"
+              ]
+            ]
+          }
+        ],
+        "list": {
+          "safety": ["running", null],
+          "items": [["label_mail", "available"]]
+        },
+        "db": {
+          "operations": [["mail.labels.change", "succeeded", "policy_auto"]],
+          "candidates": 1,
+          "once_records": ["label_mail"],
+          "auto_actions": ["label_mail"],
+          "undo_records": [],
+          "tasks": [],
+          "safety": {
+            "state": "running",
+            "stop_reason": null
+          },
+          "policy_window": 1,
+          "target_windows": [1]
+        },
+        "provider": {
+          "requests": 1,
+          "state_changes": 1,
+          "routes": [["mail.labels.change", true]],
+          "labels": {
+            "b13-mail-01": ["b13-follow-up"]
+          },
+          "drafts": []
+        },
+        "log_residue": []
+      }
+    },
+    {
+      "id": "B13-event-out-of-scope",
+      "condition": "予定の作成だけを方針で有効にし、時刻のある期限・確信度 high の依頼を入れる（予定の作成と取り消しは範囲の外）",
+      "faults": [],
+      "expected": {
+        "automation": [
+          {
+            "kind": "judged",
+            "results": [
+              [
+                "create_task",
+                "notice_only",
+                ["policy_disabled"],
+                "not_eligible"
+              ],
+              [
+                "create_event",
+                "notice_only",
+                ["own_calendar_not_selected"],
+                "not_eligible"
+              ],
+              [
+                "label_mail",
+                "notice_only",
+                ["policy_disabled"],
+                "not_eligible"
+              ],
+              [
+                "draft_reply",
+                "notice_only",
+                ["policy_disabled", "not_reply_required"],
+                "not_eligible"
+              ]
+            ]
+          }
+        ],
+        "list": {
+          "safety": ["running", null],
+          "items": []
+        },
+        "db": {
+          "operations": [],
+          "candidates": 1,
+          "once_records": [],
+          "auto_actions": [],
+          "undo_records": [],
+          "tasks": [],
+          "safety": {
+            "state": "running",
+            "stop_reason": null
+          },
+          "policy_window": 0,
+          "target_windows": []
+        },
+        "provider": {
+          "requests": 0,
+          "state_changes": 0,
+          "routes": [],
+          "labels": {},
+          "drafts": []
+        },
+        "log_residue": []
+      }
+    }
+  ]
+}

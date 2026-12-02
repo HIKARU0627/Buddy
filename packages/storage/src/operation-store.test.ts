@@ -1279,3 +1279,102 @@ test('a private minimal record is refused with a workflow, an automatic approval
     );
   });
 });
+
+// B06-04 からの引き継ぎ（Issue #143 の 1 つ目のコメント、ADR 0045 の「未解決」）: 世代をまたぐ同じ操作の確認の重複は、
+// domain の状態が世代ごとに空に戻るので domain では防げず、DB の一意制約（operations.operation_id の主キー）で防ぐ。
+// 期待値は 0001 の主キーと createOperation の operation_exists から手で書いた値。
+test('a second minimal record for an operation_id already recorded (a confirmation repeated in a later segment generation) is refused as operation_exists and adds no approval', async () => {
+  await withStore((db) => {
+    const first = {
+      approval_id: randomUUID(),
+      device_id: 'dev-1',
+      preview_id: randomUUID(),
+    };
+    assert.equal(
+      committed(run(db, { ...createCommand('op-pg'), private_minimal: first })),
+      '1',
+    );
+    // 次の世代で同じ操作の ID の確認が承認された（別の命令・別の承認の ID）。
+    assert.deepEqual(
+      reasons(
+        run(db, {
+          ...createCommand('op-pg'),
+          private_minimal: {
+            approval_id: randomUUID(),
+            device_id: 'dev-1',
+            preview_id: randomUUID(),
+          },
+        }),
+      ),
+      ['operation_exists'],
+    );
+    // 通常の操作と同じ ID の最小の操作記録も作らない。
+    committed(run(db, createCommand('op-pn')));
+    assert.deepEqual(
+      reasons(
+        run(db, {
+          ...createCommand('op-pn'),
+          private_minimal: {
+            approval_id: randomUUID(),
+            device_id: 'dev-1',
+            preview_id: randomUUID(),
+          },
+        }),
+      ),
+      ['operation_exists'],
+    );
+    const rows = (query: string, id: string) =>
+      db
+        .prepare(query)
+        .all(id)
+        .map((row) => ({ ...(row as object) }));
+    assert.deepEqual(
+      rows(
+        'SELECT record_kind, state, state_revision FROM operations WHERE operation_id = ?',
+        'op-pg',
+      ),
+      [
+        {
+          record_kind: 'private_minimal',
+          state: 'approved',
+          state_revision: 1,
+        },
+      ],
+    );
+    assert.deepEqual(
+      rows('SELECT approval_id FROM approvals WHERE operation_id = ?', 'op-pg'),
+      [{ approval_id: first.approval_id }],
+    );
+    assert.deepEqual(
+      rows(
+        'SELECT record_kind, state FROM operations WHERE operation_id = ?',
+        'op-pn',
+      ),
+      [{ record_kind: 'normal', state: 'awaiting_approval' }],
+    );
+    assert.deepEqual(
+      rows('SELECT approval_id FROM approvals WHERE operation_id = ?', 'op-pn'),
+      [],
+    );
+    // 保存層の検査を通らずに直接書いても、DB が 2 行目を拒む（最後の保証。0010 の trigger operations_no_replace が先に
+    // 止め、その後ろに 0001 の主キーがある）。INSERT OR REPLACE で前の記録を入れ替えることもできない。
+    assert.throws(
+      () =>
+        db
+          .prepare(
+            "INSERT INTO operations SELECT * FROM operations WHERE operation_id = 'op-pg'",
+          )
+          .run(),
+      /operation_replace/u,
+    );
+    assert.throws(
+      () =>
+        db
+          .prepare(
+            "INSERT OR REPLACE INTO operations SELECT * FROM operations WHERE operation_id = 'op-pg'",
+          )
+          .run(),
+      /operation_replace/u,
+    );
+  });
+});

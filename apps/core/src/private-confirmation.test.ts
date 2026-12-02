@@ -58,6 +58,8 @@ interface FakeMail {
   // 許可の版（試験の途中で変える）。
   permission: string;
   readonly changes: { add: readonly string[]; remove: readonly string[] }[];
+  // 読み取りが返すメールの ID（既定は MAIL）。候補と違う ID を返す提供元を作るときだけ変える。
+  readAs?: string;
 }
 
 function fakeProvider(mail: FakeMail): {
@@ -92,7 +94,11 @@ function fakeProvider(mail: FakeMail): {
             : null,
         ),
       readTarget: (remoteId) =>
-        Promise.resolve(remoteId === MAIL ? target() : null),
+        Promise.resolve(
+          remoteId === MAIL
+            ? { ...target(), remote_id: mail.readAs ?? MAIL }
+            : null,
+        ),
       listEvents: () => Promise.resolve([]),
     },
     writer: {
@@ -646,6 +652,50 @@ test('with the confirmation open, a label change in a normal segment stays a nor
     })),
     { state: 'awaiting_approval', record_kind: 'normal', has_workflow: 1 },
   );
+});
+
+// B06-04 からの引き継ぎ（Issue #143 の 1 つ目のコメント、ADR 0045 の「未解決」）: 確認の自由な文字列の欄（target.remote_id・
+// source_revision）は、Core が元サービスの読み取りと突き合わせた値だけにする。domain は形だけを検査する。
+test('the confirmation carries only the target the Core read from the provider: a read naming another message makes no confirmation, and the version is the one just read', async (t) => {
+  const rig = await startRig(t);
+  await switchMode(rig, 'private');
+  const before = countRows(rig);
+
+  // 提供元の読み取りが、候補とは別のメールの ID を返した: 対象を確かめられないので確認にしない。
+  rig.mail.readAs = 'mail-002';
+  const mismatched = await say(rig, `${MAIL} に ${marker()} を付けて`);
+  assert.equal(mismatched.status, 'clarification');
+  assert.equal(mismatched.result_view?.kind, 'clarification');
+  assert.deepEqual(rig.desk.list(), []);
+  assert.deepEqual(rig.desk.held(), { pending: 0, decided: 0 });
+  assert.deepEqual(grown(before, countRows(rig)), {});
+  assert.deepEqual(rig.mail.changes, []);
+
+  // 同じ ID を読み、版が進んでいれば、確認の対象はいま読んだ ID と版（候補の同期の時点の値ではない）。
+  delete rig.mail.readAs;
+  rig.mail.revision = 5;
+  const label = marker();
+  const asked = await say(rig, `${MAIL} に ${label} を付けて`);
+  assert.equal(asked.reply_text, PRIVATE_CONFIRMATION);
+  const listed = rig.desk.list();
+  assert.equal(listed.length, 1);
+  const entry = listed[0];
+  assert(entry !== undefined);
+  const operation = {
+    schema: 'buddy.operation.v1',
+    operation_id: entry.view.operation.operation_id,
+    content_version: '1',
+    permission_revision: '1',
+    provider: 'mock',
+    account_id: ACCOUNT,
+    target: { remote_id: MAIL, source_revision: 'r5' },
+    action: { kind: 'mail.labels.change', add: [label], remove: [] },
+    effects: { external_recipients: [], reconcile_scope: 'exact_target' },
+  };
+  assert.deepEqual(entry.view.operation, operation);
+  assert.equal(entry.view.content_hash, sha256(canonical(operation)));
+  assert.deepEqual(countRows(rig), before);
+  assert.deepEqual(rig.mail.changes, []);
 });
 
 test('two approvals of the same confirmation arriving at once write one minimal record and both get the same result', async (t) => {

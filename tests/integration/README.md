@@ -20,11 +20,11 @@ B00 では期待遷移と故障点（`fault-points.json`）、証拠の形式（
 
 - PR の CI は、実行器を回して手書きの期待値と一致すること（G2/G5）と、`tests/test-map.json` の構造・参照・期待値の整合を検査します。コミット済み証拠の hash が現在の木と一致すること（G1/G4）は必須にしません。
 - `pnpm run evidence:check` が、コミット済み証拠の `source_sha256` と現行ソースの対象一覧・hash の完全一致を検査します。これは工程の完了時と main の freshness の確認で実行し、PR の必須チェック（`Verify (<os>)`・`Public content / secrets`）とは分けます。
-- 通常の PR の CI の macOS の既存 shard 1（B06）・shard 2（B07・B12）・shard 3（B04）・shard 4（B05・B11）が証拠を生成して artifact に残します（追加の macOS job は作りません）。工程の完了時など明示的に作り直すときは `Simulated evidence (macOS)` を手動で実行します。main の記録の更新は、artifact を人が取り込む PR または定期の作業で行います（[開発手順](../../docs/development.md)）。
+- 通常の PR の CI の macOS の既存 shard 1（B06）・shard 2（B07・B12）・shard 3（B04・B13）・shard 4（B05・B11）が証拠を生成して artifact に残します（追加の macOS job は作りません）。工程の完了時など明示的に作り直すときは `Simulated evidence (macOS)` を手動で実行します。main の記録の更新は、artifact を人が取り込む PR または定期の作業で行います（[開発手順](../../docs/development.md)）。
 
 main への push・週 1 回の schedule・手動の `evidence-freshness.yml` が、読み取りだけで `pnpm run evidence:check` を実行し、不一致を job summary に出します。更新は次の順で行います。
 
-1. その commit の CI の macOS shard 1〜4 の artifact（`simulated-evidence-b04-<sha>`・`simulated-evidence-b05-<sha>`・`simulated-evidence-b06-<sha>`・`simulated-evidence-b07-<sha>`・`simulated-evidence-b11-<sha>`・`simulated-evidence-b12-<sha>`）を取得します。schedule・手動のときは、直近の main の CI の artifact を使うか、`Simulated evidence (macOS)` を実行して作り直します。
+1. その commit の CI の macOS shard 1〜4 の artifact（`simulated-evidence-b04-<sha>`・`simulated-evidence-b05-<sha>`・`simulated-evidence-b06-<sha>`・`simulated-evidence-b07-<sha>`・`simulated-evidence-b11-<sha>`・`simulated-evidence-b12-<sha>`・`simulated-evidence-b13-<sha>`）を取得します。schedule・手動のときは、直近の main の CI の artifact を使うか、`Simulated evidence (macOS)` を実行して作り直します。
 2. ワーカーが `tests/integration/` へ取り込み、`pnpm run evidence:check` を通す PR を作ります。
 3. 手動で作り直すときは `Simulated evidence (macOS)` を実行します。
 
@@ -69,3 +69,11 @@ bot PR・`contents: write` は作りません。freshness は必須チェック�
 `b11-support.mjs` が模擬の Google（受信の記録・同期の走査と取り込みの読み直しの区別・`events.get` の失敗・取り込みの応答の保留）・OAuth の提供元の口・時計（実時刻に試験が進める差を足す。掃除の job の単調な時計にも同じ差）・Core の組み立て・目印の探し方、`b11-world.mjs` が世界（Core の起動し直し・OAuth の経路・取得対象の選択・購読・OS 通知の設定）、`b11-cases.mjs` がケース、`b11-expectations.json` が手書きの期待値です。Core の中の Google の connector は製品の送信の口のまま、接続先と信頼する証明書だけを模擬のサーバーへ向けます（`CoreSyncOptions.google.transport`）。合成の目印（予定の題・本文・場所・参加者・トークン・口座のアドレス・口座の ID・予定の ID）を、データディレクトリ（DB・WAL・状態ファイル。実行中と停止の後）・Core のログ・一覧の応答から探します。保存してよい値（予定の ID・口座の ID）が見つかることを陽性の対照にします。期待値は実装の処理から作りません。実行器は失敗や未登録のケースを無視しません。
 
 `evidence-b11-simulated.json` は `kind: simulated` の観測結果で、`source_sha256` の対象は実行器が読み込むファイルだけです（`scripts/b11-evidence-sources.mjs`。集め方は共通の `scripts/evidence-sources.mjs`）。通常の CI では macOS の shard 4 が生成して artifact に残します。記録方法・完了条件・未実施の一覧は [B11 の完了判定](../../docs/b11/README.md) を参照してください。実 API・実 OAuth・実機（Electron の OS 通知の表示）・実データは未実施です。
+
+## B13 の実行器（許可済みの自動操作・取り消し・安全停止、ADR 0218）
+
+`pnpm run build` の後、`node --test tests/integration/b13.test.mjs` で、本物の Core（`startCore`。HTTPS・WSS の購読・実行担当・保存期限の掃除・安全停止の知らせ・抽出の結果の入口・DB worker）に、`packages/connectors` の模擬の提供元（127.0.0.1 の HTTP、状態は Core と別のディレクトリ）を製品のアダプター（`mockMailPorts`）でつなぎ、抽出の結果の入口（`CoreHandle.candidateIntake.mail`）から、判定表 → 方針による自動承認 → 最終ガード → 実行 → 自動実行の一覧 → 取り消しを 1 回 → 利用者の編集を上書きしない取り消しの拒否 → 大量反復・同じ対象の反復での安全停止とその知らせ → 1 つの対象に 1 回だけ → メールの中の指示で権限が増えない → 結果不明を自動で再送しない、を通します。初回取り込み・根拠不足・関連解析未完了・取消済みの候補から自動変更しないことも確かめます。14 ケースを固定 seed 3 個で並べ替えて 42 回実行し、手書きの期待値（`b13-expectations.json`）と照合します。
+
+`b13-support.mjs` が Core と模擬の提供元の組み立て（方針・本人が割り当てたラベル・下書きの本文を作る口は試験の組み立てだけが渡す）・状況づくり（同期したメールの元情報・依頼・関連解析の行を SQL で置く。製品の口が無い。U970）・観測（判定の結果・DB の行・経路の応答・安全停止の知らせ・模擬の提供元の真の結果・ログの目印）、`b13-cases.mjs` がケースです。故障注入は B04 と同じ `FaultInjector`（送出意図の後の停止・応答の喪失）です。
+
+`evidence-b13-simulated.json` は `kind: simulated` の観測結果で、`source_sha256` の対象は実行器が読み込むファイルだけです（`scripts/b13-evidence-sources.mjs`。集め方は共通の `scripts/evidence-sources.mjs`）。通常の CI では macOS の shard 3 が生成して artifact に残します。記録方法・完了条件・未実施の一覧は [B13 の完了判定](../../docs/b13/README.md) を参照してください。実 API（Gmail・Google Calendar・Microsoft）・実機（Electron の画面・状態欄の安全停止の表示）・実データは未実施です。

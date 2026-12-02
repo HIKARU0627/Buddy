@@ -48,10 +48,12 @@ test('1 つの job がコミット済みの証拠を照合し、macOS の生成 
     /BUDDY_B07_EVIDENCE_PATH/u,
     /BUDDY_B11_EVIDENCE_PATH/u,
     /BUDDY_B12_EVIDENCE_PATH/u,
+    /BUDDY_B13_EVIDENCE_PATH/u,
     /b04\.test\.mjs/u,
     /b07\.test\.mjs/u,
     /b11\.test\.mjs/u,
     /b12\.test\.mjs/u,
+    /b13\.test\.mjs/u,
   ])
     assert(!forbidden.test(text), String(forbidden));
 });

@@ -72,6 +72,12 @@ import type {
   CandidateSnoozeWakeOptions,
 } from './candidate-snooze-wake.js';
 import { createCalendarCandidateIntake } from './calendar-candidate-intake.js';
+import { intakeMailWithAutomation } from './mail-candidate-automation.js';
+import type {
+  CandidateAutomationSettings,
+  MailCandidateAutomationInput,
+  MailCandidateAutomationResult,
+} from './mail-candidate-automation.js';
 import { createCandidateEvidenceSource } from './candidate-evidence.js';
 import type { CandidateEvidenceSource } from './candidate-evidence.js';
 import {
@@ -412,6 +418,18 @@ export interface CoreTurnOptions {
   // 自動で作った予定の取り消し（予定の削除、ADR 0198）を開くか。試験の組み立てだけが渡す。既定は
   // CALENDAR_EVENT_UNDO_OPEN（false。U310 の予定は本人の決定待ち）。
   readonly calendarEventUndo?: boolean;
+  // 候補起点の自動実行の設定（方針・本人が割り当てたラベル・下書きの本文を作る口。ADR 0218）。試験の組み立てだけが渡す。
+  // 既定は D6 の 4 種類とも無効（DEFAULT_AUTO_EXECUTION_POLICY）・ラベルなし・本文を作る口なしで、抽出の結果の入口を
+  // 呼んでも操作は作らない。
+  readonly candidateAutomation?: CandidateAutomationSettings;
+}
+
+// 抽出の結果の入口（ADR 0194・0218）。候補を保存し、新しく作った候補を判定表と最終ガードへ渡す。製品の抽出の流れは
+// まだ無く（U546）、製品ではどこからも呼ばれない。
+export interface CoreCandidateIntake {
+  mail(
+    input: MailCandidateAutomationInput,
+  ): Promise<MailCandidateAutomationResult>;
 }
 
 export interface CoreHttpsInfo {
@@ -624,6 +642,8 @@ export interface CoreHandle {
   // 記録しない会話の独立した確認（B06-07a-2 の 2d、ADR 0192）。画面の経路（ADR 0197）も同じ確認を使う。試験・診断が直接
   // 呼ぶ口。HTTPS を設定しなければ null。
   readonly privateConfirmations: PrivateConfirmationHandle | null;
+  // 抽出の結果の入口（ADR 0218）。HTTPS を設定したときだけ（実行担当があるとき）。製品ではどこからも呼ばれない（U546）。
+  readonly candidateIntake: CoreCandidateIntake | null;
   // 知らせの中継（UI-05 の段階 3、ADR 0187）。掃除の job・保存境界の保持者・忘却の経路が知らせを渡す口で、流れの表示の
   // 後始末と WSS の購読へ運ぶ。試験は保存層の命令で直接忘れた後の台帳の知らせをここへ渡す（忘却の公開ゲートは閉じたまま）。
   readonly notices: NoticeSink;
@@ -894,6 +914,7 @@ export async function startCore(
   let api: ApiServer | null = null;
   let streams: EventStreamManager | null = null;
   let runner: OperationRunner | null = null;
+  let candidateIntake: CoreCandidateIntake | null = null;
   let feed: EventFeed | null = null;
   const deviceConnections = new DeviceConnections();
   let httpsInfo: CoreHttpsInfo | null = null;
@@ -1697,6 +1718,7 @@ export async function startCore(
       api = started.api;
       streams = started.streams;
       runner = started.runner;
+      candidateIntake = started.candidateIntake;
       voice = started.voice;
       privateHooks = started.privateConversation;
       httpsCandidateRefresh = started.candidateRefresh;
@@ -1853,6 +1875,7 @@ export async function startCore(
       privateHooks === null
         ? null
         : (privateHooks as PrivateConversationHooks).confirmations,
+    candidateIntake,
     notices,
     pairing,
     get state() {
@@ -2011,6 +2034,7 @@ async function startHttps(
   readonly privateConversation: PrivateConversationHooks;
   readonly snoozeWake: CandidateSnoozeWake;
   readonly candidateRefresh: CandidateListRefresh;
+  readonly candidateIntake: CoreCandidateIntake;
 }> {
   const store = opened.store;
   let identity;
@@ -2565,6 +2589,78 @@ async function startHttps(
           },
         }),
   });
+  // 抽出の結果の入口（ADR 0194・0218）。候補を保存し、新しく作った候補を判定表と最終ガード（ADR 0146〜0151）へ渡す。
+  // 作成は発言と同じ流れ（watched: 端末へ操作の更新を配る）で送り、保存できたら実行担当へ渡す。方針などの設定は
+  // turns.candidateAutomation（既定は D6 の 4 種類とも無効）。製品の抽出の流れはまだ無く、どこからも呼ばれない（U546）。
+  const turnPolicy = turnOptions.policy ?? TEST_TURN_POLICY;
+  const candidateIntake: CoreCandidateIntake = {
+    mail: (input) =>
+      intakeMailWithAutomation(
+        {
+          intake: {
+            client: store,
+            sha256Hex: (material) =>
+              createHash('sha256').update(material, 'utf8').digest('hex'),
+            newId: () => randomUUID(),
+            now: () => now().toISOString(),
+            storage: {
+              privateConversation: () => storage.privateConversation(),
+              origin: () => {
+                const origin = storage.origin();
+                return {
+                  segment_id: origin.segment_id,
+                  segment_generation: origin.segment_generation,
+                };
+              },
+            },
+          },
+          automation: {
+            store: {
+              query: (query) => store.query(query),
+              submit: (command) => watched.submit(command),
+            },
+            contract: createApiContract(),
+            task: {
+              list_id: turnPolicy.task_list_id,
+              permission_revision: turnPolicy.task_permission_revision,
+            },
+            sha256Hex: (material) =>
+              createHash('sha256').update(material, 'utf8').digest('hex'),
+            newId: () => randomUUID(),
+            now: () => now().toISOString(),
+            provider: turnOptions.provider ?? null,
+            // 掃除のゲート（ADR 0053）。掃除の仕組みが無い組み立てでは閉じたまま（provider を読まない）。
+            retention:
+              retention === null
+                ? {
+                    ready: async () => {},
+                    gate: () => ({
+                      search: false,
+                      cloud_send: false,
+                      auto_use: false,
+                      reasons: ['sweep_pending'],
+                      use_blocked: [],
+                    }),
+                    lease: () => null,
+                  }
+                : {
+                    ready: async () => {
+                      await retention.idle();
+                    },
+                    gate: () => retention.gate(),
+                    lease: () => retention.lease(),
+                  },
+            afterApproval: (operationId) => runner.afterApproval(operationId),
+          },
+          dataKey: async () => {
+            const result = await keyStore.loadDataKey();
+            return result.ok ? result.dataKey : null;
+          },
+          settings: turnOptions.candidateAutomation ?? {},
+        },
+        input,
+      ),
+  };
   routes = createOperationRoutes({
     store: watched,
     feed,
@@ -2722,6 +2818,7 @@ async function startHttps(
     privateConversation,
     snoozeWake,
     candidateRefresh,
+    candidateIntake,
     info: {
       host: api.host,
       port: api.port,

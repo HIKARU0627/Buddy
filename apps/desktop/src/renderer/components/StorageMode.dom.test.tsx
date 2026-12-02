@@ -223,7 +223,7 @@ test('the canvas island shows the private mark with a symbol and words only whil
   }
 });
 
-test('the legacy island shows the private mark among the unusual marks only while private', async () => {
+test('the legacy status band shows the private mark among the unusual marks only while private', async () => {
   const view = mount();
   const band = (status: DesktopStatusBar) => (
     <StatusBand
@@ -238,8 +238,8 @@ test('the legacy island shows the private mark among the unusual marks only whil
     const mark = view.mark();
     assert.ok(mark);
     assert.equal(mark.textContent, '記録しない');
-    // 島の中（状態の島の領域）にある。
-    assert.ok(mark.closest('section[aria-label="状態の島"]'));
+    // 状態帯の中（「状態」の領域）にある（ADR 0215）。
+    assert.ok(mark.closest('section[aria-label="状態"]'));
     // 普段と違う状態の札のライブ領域の中にある（ADR 0213）。5 項目の行（保存モード 記録しない）はもう出さない。
     assert.ok(mark.closest('[role="status"][aria-label="普段と違う状態"]'));
     assert.doesNotMatch(view.host.textContent ?? '', /保存モード記録しない/u);

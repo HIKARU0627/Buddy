@@ -14,7 +14,6 @@ import {
   Button,
   Checkbox,
   Chip,
-  Description,
   Disclosure,
   FieldError,
   Input,
@@ -104,11 +103,11 @@ export function CandidateAlertSetting({
               : CANDIDATE_LABELS.alert}
           </Label>
         </Checkbox.Content>
-        <Description className="text-xs leading-5 text-muted">
-          {CANDIDATE_LABELS.alertDescription}
-        </Description>
       </Checkbox>
-      <MoreText detail={CANDIDATE_LABELS.alertDetail} />
+      {/* 何を知らせるかの説明は「詳しく」に入れる（いつも出す説明文にしない。ADR 0215）。 */}
+      <MoreText
+        detail={`${CANDIDATE_LABELS.alertDescription}${CANDIDATE_LABELS.alertDetail}`}
+      />
       {notice === null ? null : (
         <InlineNotice tone={notice.tone} text={notice.text} />
       )}

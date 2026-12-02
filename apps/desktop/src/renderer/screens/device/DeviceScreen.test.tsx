@@ -73,6 +73,7 @@ const noop: DeviceActions = {
   hideWindow: () => undefined,
   quit: () => undefined,
   changeStorageMode: () => undefined,
+  reconnect: () => undefined,
 };
 
 function render(state: DesktopViewState, actions?: DeviceActions): string {
@@ -159,12 +160,29 @@ test('while locked or unknown the status, content and log are not drawn', () => 
   assert.doesNotMatch(unknown, /電源とロックの記録/u);
 });
 
-test('when accepting, the island shows the state without the five-item row (ADR 0213)', () => {
+test('when accepting, the band shows the state without the five-item row (ADR 0213)', () => {
   const html = render(view(shown('none')));
   assert.match(html, /role="status"[^>]*><span[^>]*>声と入力<\/span>/u);
-  assert.match(html, /受付中/u);
+  // 本体に接続していない間は「受付中」と言わず、中の空いた丸と「本体待ち」にする（ADR 0215）。
+  assert.match(html, /data-band-io="本体待ち"/u);
+  assert.match(html, /○<\/span><span>本体待ち<\/span>/u);
+  assert.doesNotMatch(html, /受付中/u);
+  assert.match(html, /本体に接続するまで、話しかけても届きません。/u);
   assert.match(html, /本体<\/span>/u);
   assert.match(html, /未接続/u);
+  // 本体に接続していれば「● 受付中」。
+  const live = render(
+    view(
+      shown('none', {
+        hub_connection: 'connected',
+        storage_mode: 'normal',
+        budget_held: false,
+        safety_stopped: false,
+      }),
+    ),
+  );
+  assert.match(live, /data-band-io="受付中"/u);
+  assert.match(live, /●<\/span><span>受付中<\/span>/u);
   // 5 項目の行（表示先・音声・保存モード・予算保留・安全停止）はいつも出さない。
   assert.doesNotMatch(html, /<dt|表示先|予算保留|（— は本体から未受信）/u);
   assert.doesNotMatch(html, /data-unusual=/u);
@@ -173,7 +191,7 @@ test('when accepting, the island shows the state without the five-item row (ADR 
   assert.deepEqual(buttonLabels(html), [STOP, HIDE, QUIT]);
 });
 
-test('unusual states are always marked on the island, usual ones are not (ADR 0213)', () => {
+test('unusual states are always marked on the band, usual ones are not (ADR 0213)', () => {
   const html = render(
     view(
       shown('none', {
@@ -195,7 +213,7 @@ test('unusual states are always marked on the island, usual ones are not (ADR 02
   // 札はライブ領域（polite）の中に置く（現れたら読む）。
   assert.match(
     html,
-    /role="status" aria-label="普段と違う状態" data-island-marks="2"/u,
+    /role="status" aria-label="普段と違う状態" data-band-marks="2"/u,
   );
   const usual = render(
     view(
@@ -210,7 +228,7 @@ test('unusual states are always marked on the island, usual ones are not (ADR 02
     ),
   );
   assert.doesNotMatch(usual, /data-unusual=/u);
-  assert.match(usual, /data-island-marks="0"/u);
+  assert.match(usual, /data-band-marks="0"/u);
   // 受け取っていない値を「普段どおり」と言わない。
   const missing = render(
     view(
@@ -319,7 +337,7 @@ const connection = (
 
 test('the hub line and connection section do not repeat the same state', () => {
   const html = render(view(shown('none'), { connection: connection({}) }));
-  // 島は「接続中」だけ。確かめた時刻はツールチップと読み上げ（見えない文言）に出す（ADR 0213）。
+  // 状態帯は「接続中」だけ。確かめた時刻はツールチップと読み上げ（見えない文言）に出す（ADR 0213）。
   assert.match(html, /接続中/u);
   assert.match(html, /<span class="sr-only">（10:02:03 に確認）<\/span>/u);
   assert.doesNotMatch(html, /接続中（10:02:03 確認）/u);
@@ -437,7 +455,7 @@ test('the screen draws with given actions without calling them', () => {
   assert.equal(called, false);
 });
 
-// --- 上の中央の島（ADR 0181 の段階 2） ---
+// --- 状態帯の知らせの行（ADR 0181 の段階 2 の判断を、ADR 0215 で平らな帯に描く） ---
 
 const OPEN_ATTENTION = '確認が必要な操作を見る';
 
@@ -462,21 +480,21 @@ const island = (extra: Partial<IslandSignals>): IslandSignals => ({
   ...extra,
 });
 
-test('the io line is read from the island only, and the island stays small without news', () => {
+test('the io line is read from the band only, and the band has no news line without news', () => {
   const html = render(view(shown('none')));
-  assert.match(html, /<section aria-label="状態の島" data-island="compact"/u);
-  // 入出力の 1 行のライブ領域は島の中の 1 つだけ（状態帯から島へ移した。同じ文を 2 か所で読ませない）。
+  assert.match(html, /<section aria-label="状態" data-status-band="quiet"/u);
+  // 入出力の 1 行のライブ領域は帯の中の 1 つだけ（同じ文を 2 か所で読ませない）。
   assert.equal(html.match(/声と入力<\/span>/gu)?.length, 1);
   assert.match(
     html,
-    /<section aria-label="状態の島"[^>]*>(?:(?!<\/section>).)*role="status"[^>]*><span[^>]*>声と入力<\/span>/su,
+    /<section aria-label="状態"[^>]*>(?:(?!<\/section>).)*role="status"[^>]*><span[^>]*>声と入力<\/span>/su,
   );
-  // 広がる形のライブ領域は空で置いてある。alert は出していない。
-  assert.match(html, /<div role="status" data-island-live="status"><\/div>/u);
+  // 知らせの行のライブ領域は空で置いてある。alert は出していない。
+  assert.match(html, /<div role="status" data-band-live="status"><\/div>/u);
   assert.doesNotMatch(html, /role="alert"/u);
 });
 
-test('a new attention count opens the island with a polite line and a way to the list', () => {
+test('a new attention count shows a polite news line and a way to the list', () => {
   const html = renderIsland(
     view(shown('none')),
     island({
@@ -485,16 +503,16 @@ test('a new attention count opens the island with a polite line and a way to the
       attentionRaisedCount: 2,
     }),
   );
-  assert.match(html, /data-island="expanded"/u);
+  assert.match(html, /data-status-band="news"/u);
   assert.match(
     html,
-    /<div role="status" data-island-live="status"><p data-island-line="attention"[^>]*>(?:<[^>]+>|○)*確認が必要な操作が2\u00a0件あります。/u,
+    /<div role="status" data-band-live="status"><p data-band-line="attention"[^>]*>(?:<[^>]+>|○)*確認が必要な操作が2\u00a0件あります。/u,
   );
-  // 島には一覧へ移るボタンだけを置き、承認・取消のボタンは置かない（確認は一覧の行から OS の確認ダイアログで行う）。
+  // 帯には一覧へ移るボタンだけを置き、承認・取消のボタンは置かない（確認は一覧の行から OS の確認ダイアログで行う）。
   assert.deepEqual(buttonLabels(html), [STOP, OPEN_ATTENTION, HIDE, QUIT]);
 });
 
-test('a failed result is an alert on the island; a result read beside its row is not read again', () => {
+test('a failed result is an alert on the band; a result read beside its row is not read again', () => {
   const failure = renderIsland(
     view(shown('none')),
     island({
@@ -512,7 +530,7 @@ test('a failed result is an alert on the island; a result read beside its row is
   );
   assert.match(
     failure,
-    /<div role="alert" data-island-live="alert"><p data-island-line="result"[^>]*>.*用事の登録: 結果を確認できませんでした/u,
+    /<div role="alert" data-band-live="alert"><p data-band-line="result"[^>]*>.*用事の登録: 結果を確認できませんでした/u,
   );
   const nearby = renderIsland(
     view(shown('none')),
@@ -529,16 +547,16 @@ test('a failed result is an alert on the island; a result read beside its row is
       },
     }),
   );
-  assert.match(nearby, /data-island="expanded"/u);
-  assert.match(nearby, /<div role="status" data-island-live="status"><\/div>/u);
+  assert.match(nearby, /data-status-band="news"/u);
+  assert.match(nearby, /<div role="status" data-band-live="status"><\/div>/u);
   assert.match(
     nearby,
-    /<p data-island-line="result"[^>]*>.*用事の登録: 承認を送りました。/u,
+    /<p data-band-line="result"[^>]*>.*用事の登録: 承認を送りました。/u,
   );
   assert.doesNotMatch(nearby, /role="alert"/u);
 });
 
-test('while locked the island does not open even with news, and stop stays', () => {
+test('while locked the band shows no news, and stop stays', () => {
   const html = renderIsland(
     view({ visibility: 'hidden', lock_state: 'locked' }),
     island({
@@ -557,14 +575,14 @@ test('while locked the island does not open even with news, and stop stays', () 
       },
     }),
   );
-  assert.match(html, /data-island="compact"/u);
+  assert.match(html, /data-status-band="quiet"/u);
   assert.doesNotMatch(html, /確認が必要な操作が|用事の登録|role="alert"/u);
   assert.deepEqual(buttonLabels(html), [STOP, HIDE, QUIT]);
 });
 
-test('when stopped the island has no stop button and the banner keeps resume', () => {
+test('when stopped the band has no stop button and the banner keeps resume', () => {
   const html = renderIsland(view(shown('local')), island({}));
-  assert.match(html, /data-island="compact"/u);
+  assert.match(html, /data-status-band="quiet"/u);
   assert.match(html, /停止中/u);
   assert.deepEqual(buttonLabels(html), [RESUME, HIDE, QUIT]);
 });
@@ -630,8 +648,8 @@ test('the device screen lists the given pages and then its own device page, each
   assert(
     html.indexOf('id="connection-heading"') > html.indexOf(panels[1] ?? ''),
   );
-  // 状態の島・閉じる・終了は、どのページでも 1 つずつ。設定のページの目次のボタンは、まとまりの名前。
-  assert.equal(html.match(/aria-label="状態の島"/gu)?.length, 1);
+  // 状態帯・閉じる・終了は、どのページでも 1 つずつ。設定のページの目次のボタンは、まとまりの名前。
+  assert.equal(html.match(/aria-label="状態"/gu)?.length, 1);
   assert.deepEqual(buttonLabels(html), [STOP, HIDE, QUIT]);
   assert.match(
     html,

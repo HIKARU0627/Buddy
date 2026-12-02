@@ -180,12 +180,35 @@ test('only floating surfaces draw shadows, and only with the two elevation steps
     }
   }
   assert.deepEqual(others, ['screens/canvas/CanvasBoard.tsx: shadow-overlay']);
-  // 浮いた面は、上の中央の島（キャンバス表示・従来の窓）と入力バーの 3 つ（手で書いた期待値）。
+  // 浮いた面は、キャンバス表示の上の中央の島と入力バーの 2 つ（手で書いた期待値）。従来の窓の状態帯は島をやめて
+  // 平らな帯にしたので影を持たない（ADR 0215）。
   assert.deepEqual(floating.sort(), [
-    'components/StatusBand.tsx',
     'screens/canvas/CanvasIsland.tsx',
     'screens/canvas/InputBar.tsx',
   ]);
+});
+
+test('the legacy status band is a flat band, not an island (ADR 0215)', () => {
+  // 従来の窓の状態帯は、カプセルの形・影・広がる／畳む動き・中央への浮かせを使わない。キャンバス表示の島は島のまま。
+  const band = withoutComments(
+    readFileSync(join(rendererDir, 'components/StatusBand.tsx'), 'utf8'),
+  );
+  for (const forbidden of [
+    'rounded-island',
+    'shadow-float',
+    'animate-island-in',
+    'FluidBox',
+    'usePresence',
+    'justify-center',
+    '状態の島',
+  ])
+    assert.equal(band.includes(forbidden), false, forbidden);
+  assert.match(band, /rounded-box border border-separator bg-surface/u);
+  const island = withoutComments(
+    readFileSync(join(rendererDir, 'screens/canvas/CanvasIsland.tsx'), 'utf8'),
+  );
+  for (const kept of ['rounded-island', 'shadow-float', 'FluidBox'])
+    assert.equal(island.includes(kept), true, kept);
 });
 
 test('styles.css defines the two elevation shadows and the spring curve', () => {

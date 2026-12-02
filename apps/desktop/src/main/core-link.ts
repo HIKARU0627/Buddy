@@ -119,6 +119,8 @@ export const CONNECTION_CHANNELS: readonly DesktopIpcChannel[] = [
   'desktop.pairing_confirm',
   'desktop.pairing_submit',
   'desktop.pairing_cancel',
+  // 本体に接続し直す「再接続」（ADR 0215）。接続の状態を返す。
+  'desktop.connection_retry',
 ];
 
 // 中枢の画面の端末だけのチャネル（B03-06、ADR 0026）。
@@ -1069,6 +1071,13 @@ export class DesktopCoreLink {
         // 保護の確認を待っている開始要求も、この取消で進めない。
         this.#pairingGeneration += 1;
         this.#pairing.cancel();
+        break;
+      case 'desktop.connection_retry':
+        // 登録済みでない端末には接続がない。接続している・止めた接続ではやり直さず、今の接続の状態を返す（ADR 0215）。
+        // やり直すのは中枢への読み取り（bootstrap・snapshot・購読）だけで、命令は送り直さない。
+        if (this.#registration !== 'registered' || this.#connection === null)
+          return this.#reject(raw.request_id, raw.channel, 'not_connected');
+        if (this.#connection.reconnectNow()) this.#log('connection_retry');
         break;
       default:
         break;

@@ -32,6 +32,7 @@ import type {
 import type { HouseholdUtteranceDraft } from '@buddy/domain';
 import { InlineNotice } from '../../components/InlineNotice.js';
 import { MoreText } from '../../components/MoreText.js';
+import { TalkIcon } from '../../components/NavIcons.js';
 import { ROW_MENU_LABELS, RowMenu } from '../../components/RowMenu.js';
 import type { RowMenuItem } from '../../components/RowMenu.js';
 import { Section } from '../../components/Section.js';
@@ -79,7 +80,8 @@ export const WORK_LABELS = {
   segmentHint: 'ここから新しい話として扱います。',
   send: '送る',
   sending: '送っています…',
-  empty: 'まだ会話はありません。',
+  // 会話がないときの短い題（記号と並べる。理由の文は書かない。ADR 0215）。
+  empty: 'まだ会話はありません',
   you: 'あなた',
   buddy: 'Buddy',
   clarification: '聞き返し',
@@ -121,11 +123,13 @@ export const WORK_LABELS = {
   contentColumn: '内容',
   beforeColumn: '変更前',
   afterColumn: '変更後',
-  stopped:
-    '声と入力が止まっているため、発言と承認はできません。上の「再開」を押すと、また使えます。',
-  disconnected:
-    '本体に接続していないため、発言と承認はできません。接続が戻ると、また使えます。',
+  // 発言できない間の入力欄のプレースホルダー（短い語。理由は状態帯と停止の帯が示す。ADR 0215）。
+  stoppedHint: '停止中',
+  disconnectedHint: '本体待ち',
 } as const;
+
+// 入力欄の状態（ADR 0215）。発言できない間も欄は置き、押せない形（グレー）で出す。
+export type ComposerState = 'ready' | 'stopped' | 'disconnected';
 
 // 確認を開いたときにフォーカスを移す見出しと、操作の履歴の見出し。
 export const PREVIEW_HEADING_ID = 'preview-heading';
@@ -263,8 +267,7 @@ function storageIsPrivate(storage: WorkStorage | null): boolean {
 function Conversation({
   state,
   actions,
-  canSend,
-  blocked,
+  composer,
   previewOpen,
   household,
   storage,
@@ -272,8 +275,7 @@ function Conversation({
 }: {
   readonly state: WorkViewState;
   readonly actions: WorkActions;
-  readonly canSend: boolean;
-  readonly blocked: string | null;
+  readonly composer: ComposerState;
   readonly previewOpen: boolean;
   readonly household: HouseholdCandidateLink | null;
   // 入力欄の横の保存モードのメニュー（ADR 0189・0213。出さないときは null）。
@@ -287,10 +289,20 @@ function Conversation({
   const notice = state.turnNotice;
   const privateOn = storageIsPrivate(storage);
   const menuItems = conversationMenuItems(segment);
+  const canSend = composer === 'ready';
+  const busy = state.sending || state.segmenting;
   return (
     <Section id="conversation-heading" title={WORK_LABELS.conversation}>
       {state.messages.length === 0 ? (
-        <p className="text-sm text-muted">{WORK_LABELS.empty}</p>
+        <p
+          data-empty="conversation"
+          className="flex items-center gap-2 text-sm text-muted"
+        >
+          <span aria-hidden="true" className="inline-flex">
+            <TalkIcon />
+          </span>
+          <span>{WORK_LABELS.empty}</span>
+        </p>
       ) : (
         <ol
           aria-label="会話の履歴"
@@ -350,97 +362,99 @@ function Conversation({
       <p role="status" aria-live="polite" className="sr-only">
         {latest === undefined ? '' : latest.text}
       </p>
-      {blocked !== null ? (
-        <p role="status" className="max-w-prose text-sm leading-6 text-muted">
-          {blocked}
-        </p>
-      ) : canSend ? (
-        <form
-          className="flex flex-col gap-2"
-          data-composer={privateOn ? 'private' : 'normal'}
-          onSubmit={(event) => {
-            event.preventDefault();
-            actions.submit();
-          }}
+      {/* 入力欄はいつも置く。発言できない間（停止中・本体に接続していない）は押せない形にし、理由は短い語の
+          プレースホルダーと、状態帯（「声と入力」「本体」）・停止の帯が示す（ADR 0215）。 */}
+      <form
+        className="flex flex-col gap-2"
+        data-composer={privateOn ? 'private' : 'normal'}
+        data-composer-state={composer}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (canSend) actions.submit();
+        }}
+      >
+        <TextField
+          value={state.draft}
+          onChange={actions.setDraft}
+          isInvalid={canSend && notice?.field === true}
+          isDisabled={!canSend || state.sending}
+          className="flex flex-col gap-1.5"
         >
-          <TextField
-            value={state.draft}
-            onChange={actions.setDraft}
-            isInvalid={notice?.field === true}
-            isDisabled={state.sending}
-            className="flex flex-col gap-1.5"
-          >
-            {/* 入力欄の名前は読み上げにだけ出し、例と送り方はプレースホルダーに入れる（ADR 0213 の 2 段目）。記録しない
+          {/* 入力欄の名前は読み上げにだけ出し、例と送り方はプレースホルダーに入れる（ADR 0213 の 2 段目）。記録しない
                 会話の間は、入力欄の上の端に札を出し、枠の色を変える（色だけに頼らない）。 */}
-            <Label className="sr-only">{WORK_LABELS.inputLabel}</Label>
-            {privateOn ? <PrivateInputMark /> : null}
-            <TextArea
-              variant="primary"
-              rows={2}
-              placeholder={WORK_LABELS.inputHint}
-              aria-keyshortcuts="Control+Enter Meta+Enter"
-              {...(privateOn ? { className: PRIVATE_INPUT_FRAME_CLASS } : {})}
-              onKeyDown={(event) => {
-                if (
-                  event.key === 'Enter' &&
-                  (event.ctrlKey || event.metaKey) &&
-                  !event.nativeEvent.isComposing
-                ) {
-                  event.preventDefault();
-                  actions.submit();
-                }
-              }}
+          <Label className="sr-only">{WORK_LABELS.inputLabel}</Label>
+          {privateOn ? <PrivateInputMark /> : null}
+          <TextArea
+            variant="primary"
+            rows={2}
+            placeholder={
+              composer === 'stopped'
+                ? WORK_LABELS.stoppedHint
+                : composer === 'disconnected'
+                  ? WORK_LABELS.disconnectedHint
+                  : WORK_LABELS.inputHint
+            }
+            aria-keyshortcuts="Control+Enter Meta+Enter"
+            {...(privateOn ? { className: PRIVATE_INPUT_FRAME_CLASS } : {})}
+            onKeyDown={(event) => {
+              if (
+                canSend &&
+                event.key === 'Enter' &&
+                (event.ctrlKey || event.metaKey) &&
+                !event.nativeEvent.isComposing
+              ) {
+                event.preventDefault();
+                actions.submit();
+              }
+            }}
+          />
+          {/* 入力の問題（空・長すぎ）だけ欄の下に出す。通信の失敗は入力の誤りではないので、別の通知にする。 */}
+          <FieldError>{notice?.field === true ? notice.text : null}</FieldError>
+        </TextField>
+        <div className="flex flex-wrap items-center gap-2">
+          {storage === null ? null : (
+            <StorageModeMenu
+              view={storage.view}
+              onChange={storage.onChange}
+              isDisabled={state.sending || composer === 'disconnected'}
             />
-            {/* 入力の問題（空・長すぎ）だけ欄の下に出す。通信の失敗は入力の誤りではないので、別の通知にする。 */}
-            <FieldError>
-              {notice?.field === true ? notice.text : null}
-            </FieldError>
-          </TextField>
-          <div className="flex flex-wrap items-center gap-2">
-            {storage === null ? null : (
-              <StorageModeMenu
-                view={storage.view}
-                onChange={storage.onChange}
-                isDisabled={state.sending}
-              />
-            )}
-            <RowMenu
-              label={WORK_LABELS.conversationMenu}
-              items={menuItems}
-              isDisabled={state.sending || state.segmenting}
-              placement="top start"
-              onAction={(id) => {
-                if (id === 'segment' && segment === 'available')
-                  actions.startSegment();
-              }}
-            />
-            {state.segmenting ? (
-              <span role="status" className="text-xs text-muted">
-                {SEGMENT_LABELS.pending}
-              </span>
-            ) : null}
-            <Button
-              type="submit"
-              className="ml-auto"
-              variant={previewOpen ? 'secondary' : 'primary'}
-              isDisabled={state.sending || state.segmenting}
-            >
-              {state.sending ? WORK_LABELS.sending : WORK_LABELS.send}
-            </Button>
-          </div>
-          {storage === null || storage.message === null ? null : (
-            <InlineNotice tone="warning" text={storage.message} />
           )}
-          {notice !== null && notice.field !== true ? (
-            <InlineNotice tone={notice.tone} text={notice.text} />
+          <RowMenu
+            label={WORK_LABELS.conversationMenu}
+            items={menuItems}
+            isDisabled={busy || composer === 'disconnected'}
+            placement="top start"
+            onAction={(id) => {
+              if (id === 'segment' && segment === 'available')
+                actions.startSegment();
+            }}
+          />
+          {state.segmenting ? (
+            <span role="status" className="text-xs text-muted">
+              {SEGMENT_LABELS.pending}
+            </span>
           ) : null}
-          {state.sending ? (
-            <p role="status" className="text-sm text-muted">
-              {WORK_LABELS.sending}
-            </p>
-          ) : null}
-        </form>
-      ) : null}
+          <Button
+            type="submit"
+            className="ml-auto"
+            variant={previewOpen ? 'secondary' : 'primary'}
+            isDisabled={!canSend || busy}
+          >
+            {state.sending ? WORK_LABELS.sending : WORK_LABELS.send}
+          </Button>
+        </div>
+        {storage === null || storage.message === null ? null : (
+          <InlineNotice tone="warning" text={storage.message} />
+        )}
+        {notice !== null && notice.field !== true ? (
+          <InlineNotice tone={notice.tone} text={notice.text} />
+        ) : null}
+        {state.sending ? (
+          <p role="status" className="text-sm text-muted">
+            {WORK_LABELS.sending}
+          </p>
+        ) : null}
+      </form>
     </Section>
   );
 }
@@ -1090,11 +1104,11 @@ export function WorkPanel({
   readonly privateAttention?: PrivateAttention | null;
 }) {
   const connected = link === 'connected';
-  const blocked = !connected
-    ? WORK_LABELS.disconnected
+  const composer: ComposerState = !connected
+    ? 'disconnected'
     : stopped
-      ? WORK_LABELS.stopped
-      : null;
+      ? 'stopped'
+      : 'ready';
   const previewEntry = usePreviewFocus(state, operations);
   const previewOpen = state.preview !== null && previewEntry !== undefined;
   return (
@@ -1102,8 +1116,7 @@ export function WorkPanel({
       <Conversation
         state={state}
         actions={actions}
-        canSend={connected && !stopped}
-        blocked={blocked}
+        composer={composer}
         previewOpen={previewOpen && state.preview?.preview?.approvable === true}
         household={household}
         storage={storage}

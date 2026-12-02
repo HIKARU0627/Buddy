@@ -631,10 +631,9 @@ export function IntakeSetting({
               : HOUSEHOLD_LABELS.intakeResume}
         </Button>
       </div>
+      {/* 再開したときの扱いは「詳しく」に入れる（ADR 0215）。 */}
       {intake === 'off' ? (
-        <p className="text-xs text-muted">
-          {HOUSEHOLD_LABELS.intakeResumeNote}
-        </p>
+        <MoreText detail={HOUSEHOLD_LABELS.intakeResumeNote} />
       ) : null}
       {notice === null ? null : (
         <InlineNotice tone={notice.tone} text={notice.text} />
@@ -913,14 +912,17 @@ export function ReceiptSetting({
           </Button>
         )}
       </div>
+      {/* 何を外部へ送るかの説明は「詳しく」に入れる。入にするときは main の OS の確認ダイアログが同じことを示す
+          （ADR 0177・0215）。 */}
       {reading === 'unavailable' ? null : (
-        <p className="text-xs text-muted">
-          {reading === 'on' ? RECEIPT_LABELS.noteOn : RECEIPT_LABELS.noteOff}
-        </p>
+        <MoreText
+          detail={
+            reading === 'on'
+              ? RECEIPT_LABELS.noteOn
+              : `${RECEIPT_LABELS.noteOff}${RECEIPT_LABELS.noteOffDetail}`
+          }
+        />
       )}
-      {reading === 'off' ? (
-        <MoreText detail={RECEIPT_LABELS.noteOffDetail} />
-      ) : null}
       {settingNotice === null ? null : (
         <InlineNotice tone={settingNotice.tone} text={settingNotice.text} />
       )}
@@ -1188,11 +1190,9 @@ function OutlookPart({
       className="flex flex-col gap-1.5"
       {...(kind === 'bills' ? { 'data-bills': '' } : { 'data-recurring': '' })}
     >
+      {/* 見出しの下の要点の 1 文は「詳しく」に入れる（いつも出す説明文にしない。ADR 0215）。 */}
       <h4 className="text-sm font-semibold">{title}</h4>
-      <div className="flex flex-col gap-0.5">
-        <p className="text-xs text-muted">{lead}</p>
-        <MoreText detail={detail} />
-      </div>
+      <MoreText detail={`${lead}${detail}`} />
       {children}
     </div>
   );

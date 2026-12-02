@@ -199,6 +199,14 @@ const TERMINAL: ReadonlySet<LinkPhase> = new Set([
   'stopped',
 ]);
 
+// 本人の「再接続」でやり直せる段階（ADR 0215）。接続している（live）・始めていない（idle）・止めた段階は含めない。
+const RECONNECTABLE: ReadonlySet<LinkPhase> = new Set([
+  'waiting_retry',
+  'bootstrapping',
+  'snapshotting',
+  'subscribing',
+]);
+
 type Failure =
   | { readonly kind: 'retry'; readonly reason: LinkReason }
   | {
@@ -364,6 +372,16 @@ export class ClientConnection {
     if (this.#state.phase !== 'waiting_retry') return;
     this.#clearRetry();
     void this.#connect();
+  }
+
+  // 本人の「再接続」（ADR 0215）。接続し直しの待ちか接続の途中（bootstrap・snapshot・購読の開始）なら、その試みを捨てて
+  // 今すぐ接続をやり直す（世代を進めるので、捨てた試みの応答は使わない）。やり直すのは中枢への読み取りだけで、命令は
+  // 送り直さない。接続している・始めていない・止めた（再登録が必要・版が違う・stop）ときは何もしない。
+  reconnectNow(): boolean {
+    if (!RECONNECTABLE.has(this.#state.phase)) return false;
+    this.#clearRetry();
+    void this.#connect();
+    return true;
   }
 
   // ロック状態が変わった。ロック・不明になったら操作の表示をすぐに捨て、解除・ロックのどちらでも

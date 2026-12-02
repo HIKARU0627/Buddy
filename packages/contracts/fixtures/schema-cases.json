@@ -31276,6 +31276,67 @@
     }
   },
   {
+    "id": "desktop-ipc-connection-retry",
+    "schema": "DesktopIpcRequest",
+    "valid": true,
+    "value": {
+      "channel": "desktop.connection_retry",
+      "request_id": "00000000-0000-4000-8000-000000000f95",
+      "payload": null
+    }
+  },
+  {
+    "id": "desktop-ipc-connection-retry-with-target",
+    "schema": "DesktopIpcRequest",
+    "valid": false,
+    "value": {
+      "channel": "desktop.connection_retry",
+      "request_id": "00000000-0000-4000-8000-000000000f95",
+      "payload": {
+        "host": "100.64.0.1",
+        "port": 8443
+      }
+    }
+  },
+  {
+    "id": "desktop-ipc-connection-retry-done",
+    "schema": "DesktopIpcResponse",
+    "valid": true,
+    "value": {
+      "request_id": "00000000-0000-4000-8000-000000000f95",
+      "channel": "desktop.connection_retry",
+      "outcome": "ok",
+      "connection": {
+        "visibility": "shown",
+        "registration": "registered",
+        "link": "connecting",
+        "link_reason": "unreachable",
+        "last_confirmed_at": null,
+        "retry_at": null,
+        "pairing": null,
+        "home_network": null,
+        "operations": [],
+        "budget_items": [],
+        "private_confirmations": [],
+        "hub_screen": false,
+        "hub_target": {
+          "host": "100.64.0.10",
+          "port": 47443
+        }
+      }
+    }
+  },
+  {
+    "id": "desktop-ipc-connection-retry-done-without-connection",
+    "schema": "DesktopIpcResponse",
+    "valid": false,
+    "value": {
+      "request_id": "00000000-0000-4000-8000-000000000f95",
+      "channel": "desktop.connection_retry",
+      "outcome": "ok"
+    }
+  },
+  {
     "id": "desktop-ipc-segment-start-done-with-segment-id",
     "schema": "DesktopIpcResponse",
     "valid": false,

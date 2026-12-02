@@ -117,6 +117,14 @@
 - 本人に確かめる点: U890（モデル）・U892（レシートの読み取りと鍵・単価の系列を共用すること）・U898（Brave・Gemini の利用の条件と予算の枠）。実 API・実請求は未実施（U899。B15 と本人の承認の後）。
 - B04〜B07 の模擬証拠は、この取り込みの後の木で作り直し、`pnpm run evidence:check` が一致している。
 
+## 2026-12-02 の作業（従来の窓の状態帯、ADR 0215）
+
+- 本人の確認: ADR 0181 の「Dynamic Island 風」はキャンバス表示のためだった。従来の窓（既定と配布版）の上の中央の島をやめ、内容の列に揃えた平らな状態帯にした（`components/StatusBand.tsx`・`state/status-band-state.ts`）。キャンバス表示の島は変えていない（撮影で変更前と画素単位で一致）。
+- 会話のページは入力欄をいつも置き、停止中・未接続は押せない形と短い語（「停止中」「本体待ち」）。空の状態は記号と短い題。ほかのページのいつも見える説明文の一部を「詳しく」へ移した（残りは U913）。
+- 本体に接続していない間の「声と入力」は「○ 本体待ち」。「接続しています」が 30 秒続くと「⚠ 接続できません」と「再接続」（新しい IPC `desktop.connection_retry`。読み取りの接続だけをやり直す。U910・U912）。
+- `--muted` を濃くした（カードの面で 7:1 以上。ダークにも上書きを足した）。
+- 本人に確かめる点: U911（キャンバス表示の島にも「本体待ち」を当てるか）、U915（会話の見出し・サイドバーの幅・閉じると終了の置き場所。提案だけ）。実機・製品の main のままの起動・読み上げソフトは未実施（U914）。
+
 ## 作業中の PR
 
 - 本人の決定（2026-11-27、U431）: 忘却の公開ゲートは閉じたままにする。開くのは、記憶を保存する経路と保存してよい種類の設定ができ、U385・U383 を決め、実機（合成データ）で計画から実行まで確かめた後に、改めて本人が決める。
@@ -205,5 +213,5 @@ CI が通ればマージしてよいと本人から許可を受けている。�
 - コミットの前に `pnpm run security:staged`、push の前に `pnpm run security:scan`。
 - 公開物の検査は、`example.com`・`example.org`・`example.net`・`example.invalid` 以外のメールアドレスの形を拒む。試験の送り主は合成の一覧を引数で渡している（`checkHouseholdNoticeSender` の第 2 引数、`createHouseholdMailIntake` の `issuers`）。検査を避ける書き方はしない。
 - マイグレーションを足すときは、`packages/storage/src/migrations.test.ts` の一覧・hash・表の数、`packages/domain/src/backup-plan.ts` の表の分類、`packages/storage/src/policy.ts`、`tests/fixtures/backup-restore-cases.json`、`packages/storage/migrations/README.md` をそろえ、試験の中の DB の版（`store-binding`・`db-worker`・`backup-ops`・`backup-store`・`operation-retention`・`voice-store`・`restore-aftermath-store`・`apps/core` の `backup`・`restore`・`forget-ledger` の試験、`tests/integration/b05-expectations.json`・`b06-expectations.json`・`b07-expectations.json`（b06 は模擬の証拠 `evidence-b06-simulated.json` も作り直す）、`packages/storage/src/household-store.test.ts` の版の試験）を上げる。除外する表なら `backup-store.test.ts` と `apps/core/src/backup.test.ts` の除外の一覧も直す。
-- 次の ADR の番号は 0215（0209 は空き）、次の未決事項の番号は U910（U903〜U909・U827〜U829・U848〜U859・U750〜U754・U779〜U789・U804〜U809・U411〜U429・U441〜U459・U509〜U519・U535〜U539・U551〜U559・U566〜U579・U598〜U599・U613〜U619・U631〜U639・U644〜U659・U677〜U679・U690〜U699・U706〜U719・U729〜U739 は空き）。記憶の保存の経路は ADR 0191（自動の抽出からの保存は未作成）、記録しない会話の独立した確認は ADR 0192（製品では口を閉じたまま。画面の経路は U503）。
+- 次の ADR の番号は 0216（0209 は空き）、次の未決事項の番号は U916（U903〜U909・U827〜U829・U848〜U859・U750〜U754・U779〜U789・U804〜U809・U411〜U429・U441〜U459・U509〜U519・U535〜U539・U551〜U559・U566〜U579・U598〜U599・U613〜U619・U631〜U639・U644〜U659・U677〜U679・U690〜U699・U706〜U719・U729〜U739 は空き）。記憶の保存の経路は ADR 0191（自動の抽出からの保存は未作成）、記録しない会話の独立した確認は ADR 0192（製品では口を閉じたまま。画面の経路は U503）。
 - この環境の既定の Node.js が 22 のときは、24 系を PATH の先頭に置いてから pnpm を使う（`pnpm install` が版の違いで止まる）。clone の履歴が浅いと push の前の検査（`pnpm run security:scan`）が止まるので、`git fetch --unshallow` で全履歴を取ってから検査する。

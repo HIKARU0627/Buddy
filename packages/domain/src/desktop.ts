@@ -101,6 +101,8 @@ export const DESKTOP_IPC_CHANNELS = [
   'desktop.private_confirmation_decide',
   // UI-05 の段階 2-ii（ADR 0205）: 流れの新しい区切りを始める「話を区切る」。従来の窓の会話のページと状態の層のパネルから。
   'desktop.segment_start',
+  // 本体に接続し直す「再接続」（ADR 0215）。接続し直し待ち・接続の途中が長く続いたときの本人の操作。従来の窓と状態の層から。
+  'desktop.connection_retry',
 ] as const;
 
 export type DesktopIpcChannel = (typeof DESKTOP_IPC_CHANNELS)[number];
@@ -299,6 +301,9 @@ export const DESKTOP_PAIRING_SCREEN_CHANNELS: readonly DesktopIpcChannel[] = [
   // 送らない（文字の発言の照合表の言い回しは、中枢が発言の処理の中で行う別の入口）。中枢の区切りを変えるだけで外部へは
   // 送らないので、この端末の入出力の停止中も受け付ける（停止の検査はしない）。
   'desktop.segment_start',
+  // 本体に接続し直す「再接続」（ADR 0215）も本人の画面操作（前面）。中枢への読み取り（bootstrap・snapshot・購読）を
+  // やり直すだけで、結果の分からない変更を送り直さない。外部へは送らないので、この端末の入出力の停止中も受け付ける。
+  'desktop.connection_retry',
 ];
 
 // 外部へ送る画面操作（ADR 0177）。この端末の入出力の停止中は受け付けない（停止は外部への送信を止める操作なので）。
@@ -488,6 +493,8 @@ export const DESKTOP_ROLE_CHANNELS: Readonly<
     // 区切りの指示「話を区切る」（UI-05 の段階 2-ii、ADR 0205）。状態の層のパネル（と従来の窓の会話のページ）だけ。
     // キャンバスの部品・入力バー・島が区切りの指示に見せかけられないよう、ほかの役割には渡さない。
     'desktop.segment_start',
+    // 本体に接続し直す「再接続」（ADR 0215）。状態の層（と従来の窓）だけ。読み取りの接続をやり直すだけで、変更は送らない。
+    'desktop.connection_retry',
   ],
   input: ['desktop.get_state', 'desktop.turn_submit', 'desktop.canvas_summon'],
   island: [

@@ -126,6 +126,8 @@ const AUTO_ACTIONS = [
   'desktop.private_confirmation_decide',
   // 区切りの指示「話を区切る」（UI-05 の段階 2-ii、ADR 0205。従来の窓と状態の層。キャンバス・入力バー・島には渡さない）。
   'desktop.segment_start',
+  // 本体に接続し直す「再接続」（ADR 0215。従来の窓と状態の層。キャンバス・入力バー・島には渡さない）。
+  'desktop.connection_retry',
 ];
 const ALL_CHANNELS = [
   ...LEGACY_CHANNELS,

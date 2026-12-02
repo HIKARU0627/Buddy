@@ -39,7 +39,7 @@ export const AUTO_ACTION_LABELS = {
   unknown: '取り消しの結果を確認できませんでした',
   empty: '自動で行った操作はありません。',
   completed: '実行',
-  running: '自動実行は動いています。',
+  running: '自動実行中',
   stoppedTitle: '自動実行を止めています（安全停止）',
   stoppedAt: '停止',
   resume: '自動実行を再開する',

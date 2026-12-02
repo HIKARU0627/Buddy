@@ -215,6 +215,9 @@ const PAIRS = [
   ],
   ['補足 --muted / カード', '--muted', ['--surface'], 4.5],
   ['補足 --muted / 地', '--muted', ['--background'], 4.5],
+  // 状態帯の小さな名前（「声と入力」「本体」）・「この端末」・カードの補足は 12px の字なので、カードの面で 7:1（小さな字の
+  // AAA）を下限にする（ADR 0215。本人の指摘「薄いグレーの文字が読みにくい」）。
+  ['小さな補足 --muted / カード（7:1）', '--muted', ['--surface'], 7],
   [
     'primary ボタン --accent-foreground / --accent',
     '--accent-foreground',
@@ -508,6 +511,7 @@ test('the overrides are only colors, one light block and one dark block', () => 
     '--border',
     '--danger',
     '--field-border',
+    '--muted',
     '--separator',
   ]);
 });

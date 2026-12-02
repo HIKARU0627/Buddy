@@ -1,32 +1,35 @@
-// 状態帯（設計 01 いつも見える状態、ADR 0014・0024）を、上の中央の島（ADR 0181 の段階 2）にした。従来の窓の全画面
-// （端末の画面・登録の画面）で共通。
+// 状態帯（設計 01 いつも見える状態、ADR 0014・0024・0213・0215）。従来の窓の全画面（端末の画面・登録の画面）で共通。
 //
-// - 島（StatusIsland）: 画面の上の中央に貼り付ける（スクロールしても上に残る。島の上の隙間と左右は地の色で塗り、下を流れる
-//   本文の端を見せない。段階 3）。小さい形は 1 行で、この端末の声と入力（ライブ領域）・本体との接続・普段と違う状態の札・
-//   停止（1 回で効く。確認を挟まない。U396）。確認が必要な操作が増えたときと、操作の結果が届いたときだけ、下へ広がって
-//   1 行を出す（何を出すかは純粋な関数 islandView が決める）。島から確認・承認はしない（OS の確認ダイアログの入口は今までどおり
-//   「確認が必要な操作」の行）。
-// - 普段と違う状態の札（ADR 0213 の決定 1）: 安全停止・予算の保留・記録しない会話・声の停止・他の端末に表示中・受け取って
-//   いない状態を、島の小さい形に札で必ず出す。普段どおりの値は出さない（ADR 0014・0024 の 5 項目の行と U397 を改めた）。
-//   札は polite のライブ領域に置き、現れたら読む。記録しない会話の札は PrivateModeMark（ADR 0189）。
-// - 確かめた時刻・停止のショートカットはツールチップに出す（島を 1 行に収める。ADR 0213）。ショートカットを登録できなかった
-//   ときだけ、停止のボタンの横に ⚠ を出す（UI-04）。
+// ADR 0215（本人の決定 2026-12-02）で、従来の窓の上の中央の島（ADR 0181 の段階 2）をやめ、内容の列に揃えた平らな帯に
+// 戻した（カプセルの形・中央への浮かせ・影・広がる／畳む動きを使わない）。キャンバス表示の島（screens/canvas/
+// CanvasIsland.tsx）は変えていない。何を出すかの判断は、キャンバス表示の島と共用の islandView（state/island-state.ts）と、
+// 従来の窓だけの判断を足す bandView（state/status-band-state.ts）が持ち、この部品は描くだけ。
+//
+// - 1 行目（いつも）: この端末の声と入力（ライブ領域）・本体との接続（つながらないときは「再接続」）・普段と違う状態の札
+//   （ADR 0213 の決定 1。polite のライブ領域）・停止（1 回で効く。確認を挟まない。U396）。
+// - 2 行目（知らせがあるときだけ）: 確認が必要な操作が増えた・操作の結果・保存モードの区切り（U394・U395）。帯から確認・
+//   承認はしない（OS の確認ダイアログの入口は今までどおり「確認待ち」の行）。
+// - 確かめた時刻・停止のショートカットはツールチップに出す（ADR 0213）。ショートカットを登録できなかったときだけ、停止の
+//   ボタンの横に ⚠ を出す（UI-04）。
 //
 // 停止のボタンは、main が止まっていることを確かめた後（停止の範囲が none でない）は出さない。止まっている端末で押しても
 // 何も変わらず（domain の stopLocally）、主状態の「■ 停止中」と取り違えるため（UI レビュー 2 回目 R1-M3）。
 // 未受信・ロック中・ロック状態不明では、内容を出さずにその旨だけを出し、停止は押せるままにする（ADR 0014）。
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 import type { DesktopConnectionView, DesktopStatusBar } from '@buddy/contracts';
 import { Button, InfoIcon, Tooltip, WarningIcon } from '@heroui/react';
-import { ISLAND_LABELS, islandView } from '../state/island-state.js';
-import type {
-  IslandExpanded,
-  IslandSignals,
-  IslandView,
-} from '../state/island-state.js';
+import { ISLAND_LABELS } from '../state/island-state.js';
+import type { IslandExpanded, IslandSignals } from '../state/island-state.js';
+import {
+  BAND_LABELS,
+  bandView,
+  isConnecting,
+  nextConnectingSince,
+} from '../state/status-band-state.js';
+import type { BandView } from '../state/status-band-state.js';
 import type { UnusualMark } from '../state/status-lines.js';
 import type { StopShortcutMark } from '../state/status-panel-state.js';
-import { FluidBox, usePresence } from './Fluid.js';
 import { PrivateModeMark } from './StorageMode.js';
 import { StatusMark, StatusText } from './StatusText.js';
 
@@ -113,16 +116,9 @@ export function openAttention(): void {
   heading.scrollIntoView({ block: 'center' });
 }
 
-// 畳む間の広がった行（ADR 0204）。流れから外して島の形を先に縮め、行は薄れながら形に切り取られる。
-const LEAVING_ROW_CLASS =
-  'pointer-events-none absolute inset-x-5 top-full opacity-0 transition-opacity duration-(--motion-move)';
-
-function ExpandedLine({ expanded }: { readonly expanded: IslandExpanded }) {
+function NewsLine({ expanded }: { readonly expanded: IslandExpanded }) {
   return (
-    <p
-      data-island-line={expanded.reason}
-      className="max-w-prose text-sm leading-6"
-    >
+    <p data-band-line={expanded.reason} className="text-sm leading-6">
       <StatusText line={expanded.line} />
     </p>
   );
@@ -177,171 +173,206 @@ export function UnusualChip({ mark }: { readonly mark: UnusualMark }) {
   );
 }
 
-export function StatusIsland({
+// 小さな名前（「声と入力」「本体」）。帯の幅が 32rem 未満では見えなくする（読み上げには残す）。
+function SmallName({ children }: { readonly children: string }) {
+  return (
+    <span className="text-xs font-normal text-muted @max-lg:sr-only">
+      {children}
+    </span>
+  );
+}
+
+// 状態に添える 1 文（ツールチップ。読み上げは見えない文言で同じ物を読む）。1 文がなければそのまま描く。
+function WithDetail({
+  detail,
+  children,
+  className,
+  ...data
+}: {
+  readonly detail: string | null;
+  readonly children: ReactNode;
+  readonly className: string;
+  readonly [key: `data-${string}`]: string;
+}) {
+  if (detail === null)
+    return (
+      <span className={className} {...data}>
+        {children}
+      </span>
+    );
+  return (
+    <Tooltip delay={400} closeDelay={0}>
+      <Tooltip.Trigger
+        tabIndex={0}
+        className={`${className} rounded-part outline-none focus-visible:ring-2 focus-visible:ring-focus`}
+        {...data}
+      >
+        {children}
+      </Tooltip.Trigger>
+      <Tooltip.Content placement="bottom">
+        <span className="text-xs tabular-nums">{detail}</span>
+      </Tooltip.Content>
+    </Tooltip>
+  );
+}
+
+// 状態帯（ADR 0215）。内容の列に揃えた平らな帯で、カードの面（--surface）と区切りの線で描く。島の形（カプセル・中央へ
+// 浮かせる・影・広がる／畳む動き）は使わない。
+// - 1 行目（いつも）: 「声と入力」（ライブ領域）・「本体」・普段と違う状態の札（ライブ領域）・停止（右端。1 回で効く）。
+// - 2 行目（知らせがあるときだけ）: 確認が必要な操作の数・操作の結果・保存モードの区切り（islandView の優先の順と時間）。
+//   polite の領域は内容を出している間いつも置き（空なら高さを持たない）、失敗は出すときだけ alert を差し込む（U394）。
+export function StatusBandView({
   view,
   onStop,
   stopShortcut = null,
   onHoldChange = () => undefined,
   onOpenAttention = openAttention,
+  onReconnect = null,
+  reconnectMessage = null,
 }: {
-  readonly view: IslandView;
+  readonly view: BandView;
+  // 「再接続」が断られたときの文言（なければ null）。
+  readonly reconnectMessage?: string | null;
   readonly onStop: () => void;
-  // 停止のショートカット（ツールチップに出す。登録できなかったときだけ ⚠ を出す）。
   readonly stopShortcut?: StopShortcut | null;
-  // ポインター・キーボードのフォーカスが島に入った（true）・出た（false）。広がった島を畳まないために使う。
+  // ポインター・キーボードのフォーカスが帯に入った（true）・出た（false）。知らせの行を時間で消さないために使う（U395）。
   readonly onHoldChange?: (source: HoldSource, holding: boolean) => void;
   readonly onOpenAttention?: () => void;
+  // 「再接続」を押したとき（なければボタンを出さない）。
+  readonly onReconnect?: (() => void) | null;
 }) {
-  const expanded = view.kind === 'shown' ? view.expanded : null;
+  const row = view.kind === 'shown' ? view.expanded : null;
   const stop = <StopButton onStop={onStop} shortcut={stopShortcut} />;
   const Icon =
     view.kind === 'hidden' && view.icon === 'warning' ? WarningIcon : InfoIcon;
-  // 畳むときは、薄れる間だけ前の行を残す（動きの時間が 0 なら残さない）。
-  const { shown: row, leaving } = usePresence(expanded);
   return (
-    <div className="@container flex w-full justify-center">
-      <FluidBox
-        as="section"
-        aria-label={ISLAND_LABELS.region}
-        data-island={expanded === null ? 'compact' : 'expanded'}
-        onPointerEnter={() => onHoldChange('pointer', true)}
-        onPointerLeave={() => onHoldChange('pointer', false)}
-        onFocus={() => onHoldChange('focus', true)}
-        onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget as Node | null))
-            onHoldChange('focus', false);
-        }}
-        className="app-no-drag max-w-full rounded-island border border-border bg-surface text-foreground shadow-float"
-        innerClassName="relative flex max-w-[calc(100cqw-2px)] flex-col px-5 py-2"
+    <section
+      aria-label={BAND_LABELS.region}
+      data-status-band={row === null ? 'quiet' : 'news'}
+      onPointerEnter={() => onHoldChange('pointer', true)}
+      onPointerLeave={() => onHoldChange('pointer', false)}
+      onFocus={() => onHoldChange('focus', true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null))
+          onHoldChange('focus', false);
+      }}
+      className="@container app-no-drag w-full rounded-box border border-separator bg-surface text-foreground"
+    >
+      <div
+        data-band-row="state"
+        className="flex min-h-11 flex-wrap items-center gap-x-5 gap-y-1 px-4 py-1.5"
       >
-        <div
-          data-island-row="compact"
-          className="flex min-h-9 flex-wrap items-center justify-center gap-x-4 gap-y-1"
-        >
-          {view.kind === 'hidden' ? (
-            <>
-              <p
-                role="status"
-                className="flex items-center gap-2 text-sm leading-6"
+        {view.kind === 'hidden' ? (
+          <>
+            <p
+              role="status"
+              className="flex min-w-0 flex-1 items-center gap-2 text-sm leading-6"
+            >
+              {view.icon === 'none' ? null : (
+                <Icon
+                  aria-hidden="true"
+                  className="size-4 shrink-0 text-muted"
+                />
+              )}
+              <span>{view.text}</span>
+            </p>
+            {stop}
+          </>
+        ) : (
+          <>
+            <p
+              role="status"
+              className="flex shrink-0 items-center gap-2 text-sm font-semibold whitespace-nowrap"
+            >
+              <SmallName>{ISLAND_LABELS.ioLabel}</SmallName>
+              <WithDetail
+                detail={view.ioDetail}
+                className="inline-flex items-center"
+                data-band-io={view.io.text}
               >
-                {view.icon === 'none' ? null : (
-                  <Icon
-                    aria-hidden="true"
-                    className="size-4 shrink-0 text-muted"
-                  />
-                )}
-                <span>{view.text}</span>
-              </p>
-              {stop}
-            </>
-          ) : (
-            <>
-              <p
-                role="status"
-                className="flex shrink-0 items-center gap-2 text-sm font-semibold whitespace-nowrap"
-              >
-                <span className="text-xs font-normal text-muted @max-lg:sr-only">
-                  {ISLAND_LABELS.ioLabel}
-                </span>
                 <StatusText line={view.io} />
-              </p>
-              <HubLine view={view} />
-              {/* 普段と違う状態の札。現れたら読む（polite）。普段どおりなら空（高さも幅も持たない）。 */}
-              <div
-                role="status"
-                aria-label={ISLAND_LABELS.marks}
-                data-island-marks={view.marks.length}
-                className="flex items-center gap-1.5 empty:hidden"
+                {view.ioDetail === null ? null : (
+                  <span className="sr-only">{`（${view.ioDetail}）`}</span>
+                )}
+              </WithDetail>
+            </p>
+            <p className="flex shrink-0 items-center gap-2 text-sm whitespace-nowrap">
+              <SmallName>{ISLAND_LABELS.hubLabel}</SmallName>
+              <WithDetail
+                detail={view.hubDetail}
+                className="inline-flex items-center"
+                data-band-hub={view.hub.text}
               >
-                {view.marks.map((mark) => (
-                  <UnusualChip key={mark.key} mark={mark} />
-                ))}
-              </div>
-              {view.stop ? stop : null}
-            </>
-          )}
-        </div>
-        {/* 広がる形。polite のライブ領域（status）は内容を出している間いつも置いておき、読ませる行だけを中に入れる（出した瞬間に読まれるように）。 */}
+                <StatusText line={view.hub} className="tabular-nums" />
+                {view.hubDetail === null ? null : (
+                  <span className="sr-only">{`（${view.hubDetail}）`}</span>
+                )}
+              </WithDetail>
+              {view.reconnect && onReconnect !== null ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  aria-label={BAND_LABELS.reconnectName}
+                  onPress={onReconnect}
+                >
+                  {BAND_LABELS.reconnect}
+                </Button>
+              ) : null}
+            </p>
+            {/* 普段と違う状態の札。現れたら読む（polite）。普段どおりなら空（高さも幅も持たない）。 */}
+            <div
+              role="status"
+              aria-label={ISLAND_LABELS.marks}
+              data-band-marks={view.marks.length}
+              className="flex flex-wrap items-center gap-1.5 empty:hidden"
+            >
+              {view.marks.map((mark) => (
+                <UnusualChip key={mark.key} mark={mark} />
+              ))}
+            </div>
+            {view.stop ? <span className="ml-auto">{stop}</span> : null}
+          </>
+        )}
+      </div>
+      {reconnectMessage === null ? null : (
+        <p
+          role="alert"
+          className="border-t border-separator px-4 py-2 text-sm text-warning-soft-foreground"
+        >
+          {reconnectMessage}
+        </p>
+      )}
+      {view.kind === 'shown' ? (
         <div
-          inert={leaving}
+          data-band-row="news"
           className={
             row === null
               ? ''
-              : `mt-2 border-t border-separator pt-2 pb-1 motion-safe:animate-island-in ${
-                  leaving ? LEAVING_ROW_CLASS : ''
-                }`
+              : 'flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-separator px-4 py-2'
           }
         >
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            {/* 行は縦に重ねる（空のライブ領域は高さを持たない）。ボタンは右に寄せる。 */}
-            <div className="min-w-0 flex-1">
-              {view.kind === 'shown' ? (
-                <div role="status" data-island-live="status">
-                  {row?.live === 'status' ? (
-                    <ExpandedLine expanded={row} />
-                  ) : null}
-                </div>
-              ) : null}
-              {/* 失敗は alert。alert は差し込んだ時点で読まれるので、出すときだけ置く（失敗のない画面に alert を置かない）。 */}
-              {row?.live === 'alert' ? (
-                <div role="alert" data-island-live="alert">
-                  <ExpandedLine expanded={row} />
-                </div>
-              ) : null}
-              {row !== null && row.live === null ? (
-                <ExpandedLine expanded={row} />
-              ) : null}
+          <div className="min-w-0 flex-1">
+            <div role="status" data-band-live="status">
+              {row?.live === 'status' ? <NewsLine expanded={row} /> : null}
             </div>
-            {row?.openAttention === true ? (
-              <Button variant="secondary" size="sm" onPress={onOpenAttention}>
-                {ISLAND_LABELS.openAttention}
-              </Button>
+            {/* 失敗は alert。alert は差し込んだ時点で読まれるので、出すときだけ置く（失敗のない画面に alert を置かない）。 */}
+            {row?.live === 'alert' ? (
+              <div role="alert" data-band-live="alert">
+                <NewsLine expanded={row} />
+              </div>
+            ) : null}
+            {row !== null && row.live === null ? (
+              <NewsLine expanded={row} />
             ) : null}
           </div>
+          {row?.openAttention === true ? (
+            <Button variant="secondary" size="sm" onPress={onOpenAttention}>
+              {ISLAND_LABELS.openAttention}
+            </Button>
+          ) : null}
         </div>
-      </FluidBox>
-    </div>
-  );
-}
-
-// 本体との接続の行。確かめた時刻・次に接続し直す時刻はツールチップと読み上げ（見えない文言）に出す。
-function HubLine({
-  view,
-}: {
-  readonly view: Extract<IslandView, { kind: 'shown' }>;
-}) {
-  const body = (
-    <>
-      <span className="text-xs text-muted @max-lg:sr-only">
-        {ISLAND_LABELS.hubLabel}
-      </span>
-      <StatusText line={view.hub} className="tabular-nums" />
-      {view.hubDetail === null ? null : (
-        <span className="sr-only">{`（${view.hubDetail}）`}</span>
-      )}
-    </>
-  );
-  if (view.hubDetail === null)
-    return (
-      <p
-        data-island-hub=""
-        className="flex shrink-0 items-center gap-2 text-sm whitespace-nowrap"
-      >
-        {body}
-      </p>
-    );
-  return (
-    <Tooltip delay={400} closeDelay={0}>
-      <Tooltip.Trigger
-        data-island-hub=""
-        className="flex shrink-0 items-center gap-2 text-sm whitespace-nowrap"
-      >
-        {body}
-      </Tooltip.Trigger>
-      <Tooltip.Content placement="bottom">
-        <span className="text-xs tabular-nums">{view.hubDetail}</span>
-      </Tooltip.Content>
-    </Tooltip>
+      ) : null}
+    </section>
   );
 }
 
@@ -353,8 +384,12 @@ export function StatusBand({
   stopShortcut = null,
   island = null,
   onOpenAttention,
+  onReconnect = null,
+  reconnectMessage = null,
 }: {
-  // 島の「確認が必要な操作を見る」を押したとき（渡さなければ、確認の欄の見出しへ移る）。
+  // 「再接続」が断られたときの文言（なければ null）。
+  readonly reconnectMessage?: string | null;
+  // 「確認が必要な操作を見る」を押したとき（渡さなければ、確認の欄の見出しへ移る）。
   readonly onOpenAttention?: () => void;
   readonly status: DesktopStatusBar | null;
   readonly connection: DesktopConnectionView | null;
@@ -362,29 +397,40 @@ export function StatusBand({
   readonly onStop: () => void;
   // 全体の停止のショートカット（UI-04。停止のボタンのツールチップに出す）。
   readonly stopShortcut?: StopShortcut | null;
-  // 島を広げるきっかけ（確認が必要な操作・操作の結果。登録の画面などでは null）。
+  // 知らせの行を出すきっかけ（確認が必要な操作・操作の結果。登録の画面などでは null）。
   readonly island?: IslandSignals | null;
+  // 「再接続」を押したとき（登録済みの端末だけ。なければボタンを出さない）。
+  readonly onReconnect?: (() => void) | null;
 }) {
-  // 島に触れている間（ポインターかフォーカスのどちらかがある間）の始まりの時刻。触れ始めた時刻だけを覚える（島の中で
-  // フォーカスが移っても延ばさない）。
+  // 帯に触れている間（ポインターかフォーカスのどちらかがある間）の始まりの時刻。触れ始めた時刻だけを覚える。
   const [hold, setHold] = useState<{
     readonly pointer: boolean;
     readonly focus: boolean;
     readonly since: number | null;
   }>({ pointer: false, focus: false, since: null });
-  const holdingSince = hold.since;
-  const view = islandView({
+  // 「接続しています」になった時刻（続いている間は最初の時刻のまま）。
+  const connecting = isConnecting(connection);
+  const [connectingSince, setConnectingSince] = useState<number | null>(null);
+  useEffect(() => {
+    setConnectingSince((previous) =>
+      nextConnectingSince(previous, connecting, Date.now()),
+    );
+  }, [connecting]);
+  const view = bandView({
     status,
     connection,
     now,
     signals: island,
-    holdingSince,
+    holdingSince: hold.since,
+    connectingSince,
   });
   return (
-    <StatusIsland
+    <StatusBandView
       view={view}
       onStop={onStop}
       stopShortcut={stopShortcut}
+      onReconnect={onReconnect}
+      reconnectMessage={reconnectMessage}
       {...(onOpenAttention === undefined ? {} : { onOpenAttention })}
       onHoldChange={(source, holding) => {
         setHold((previous) => {

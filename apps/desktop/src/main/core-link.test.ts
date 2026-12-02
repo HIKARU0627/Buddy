@@ -1913,3 +1913,77 @@ test(
     );
   },
 );
+
+// 本人の「再接続」（ADR 0215）。期待値は手で書いた。
+test(
+  'connection_retry restarts a hung connection for a registered device and is refused otherwise',
+  { timeout: 30_000 },
+  async (t) => {
+    const protector = mockProtector();
+    const sent: string[] = [];
+    const bootstraps = () =>
+      sent.filter((entry) => entry === 'GET /v1/bootstrap').length;
+    // bootstrap に答えない（接続の途中で止まった状態を作る）。
+    const transport: ClientTransport = {
+      request: (request) => {
+        sent.push(`${request.method} ${request.path}`);
+        return new Promise(() => undefined);
+      },
+      openStream: () =>
+        Promise.resolve({ kind: 'unreachable', reason: 'test' }),
+    };
+    const unregistered = await setup(t);
+    await unregistered.link.start('unlocked');
+    const refused = await unregistered.invoke('desktop.connection_retry', null);
+    assert.equal(refused['outcome'], 'rejected');
+    assert.equal(refused['reason'], 'not_connected');
+
+    const { link, dir, logs, invoke } = await setup(t, {
+      protector,
+      transport,
+    });
+    await saveCredential(join(dir, CREDENTIAL_FILE), protector, {
+      deviceId: '00000000-0000-4000-8000-000000000401',
+      token: new SecretText(TOKEN),
+      issuedAt: '2030-10-01T00:00:00Z',
+      hub: {
+        host: '127.0.0.1',
+        port: 47443,
+        certificatePem: PEM,
+        fingerprint: FP,
+      },
+    });
+    await link.start('unlocked');
+    await waitUntil(
+      () => link.linkState?.phase === 'bootstrapping',
+      'bootstrapping',
+    );
+    assert.equal(bootstraps(), 1);
+    // ロック中・前面でない窓からは受け付けない（何も送らない）。
+    const locked = await invoke('desktop.connection_retry', null, {
+      ...UNLOCKED,
+      lockState: 'locked',
+    });
+    assert.equal(locked['reason'], 'device_locked');
+    const hidden = await invoke('desktop.connection_retry', null, UNLOCKED, {
+      trustedSender: true,
+      windowFocused: false,
+    });
+    assert.equal(hidden['reason'], 'screen_operation_required');
+    assert.equal(bootstraps(), 1);
+    // 前面の画面操作なら、止まった試みを捨てて bootstrap からやり直す（読み取りだけ）。
+    const accepted = await invoke('desktop.connection_retry', null);
+    assert.equal(accepted['outcome'], 'ok');
+    assert.equal(
+      (accepted['connection'] as Record<string, unknown>)['link'],
+      'connecting',
+    );
+    await waitUntil(() => bootstraps() === 2, 'second bootstrap');
+    // 送ったのは読み取り（GET）だけ（自宅のネットワークの報告は再接続と関係なく送る）。
+    assert.deepEqual(
+      sent.filter((entry) => !entry.startsWith('POST /v1/home-network/')),
+      ['GET /v1/bootstrap', 'GET /v1/bootstrap'],
+    );
+    assert(logs.includes('connection_retry'));
+  },
+);

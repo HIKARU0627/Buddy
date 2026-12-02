@@ -816,3 +816,65 @@ test('notices on the stream reach onNotice; unknown or malformed notices are ign
   assert.equal(connection.state.reason, 'protocol_error');
   connection.stop();
 });
+
+// 本人の「再接続」（ADR 0215）。期待値（要求の順・状態）は手で書いた。
+test('reconnectNow drops a hung bootstrap and connects again; the stale answer is not used', async () => {
+  const { transport, connection } = setup();
+  let answerHung: (outcome: ReturnType<typeof ok>) => void = () => undefined;
+  transport.respond(
+    () =>
+      new Promise((resolve) => {
+        answerHung = resolve;
+      }),
+    () => ok(bootstrapBody()),
+    () => ok(snapshotBody({ operations: [], cursor: 'cursor-7' })),
+  );
+  connection.start();
+  await settle();
+  assert.equal(connection.state.phase, 'bootstrapping');
+  assert.equal(connection.reconnectNow(), true);
+  await settle();
+  assert.equal(connection.state.phase, 'live');
+  assert.deepEqual(transport.paths(), [
+    'GET /v1/bootstrap',
+    'GET /v1/bootstrap',
+    'GET /v1/snapshot',
+  ]);
+  // 捨てた試みの応答が後から届いても、接続の状態を変えない。
+  answerHung(ok(bootstrapBody({ scope: IDS.scope3 })));
+  await settle();
+  assert.equal(connection.state.phase, 'live');
+  assert.equal(connection.state.commandScopeId, IDS.scope1);
+  assert.equal(transport.requests.length, 3);
+  connection.stop();
+});
+
+test('reconnectNow skips the wait to retry, and does nothing when live, idle or stopped', async () => {
+  const { transport, clock, connection } = setup();
+  assert.equal(connection.reconnectNow(), false);
+  assert.equal(connection.state.phase, 'idle');
+  assert.equal(transport.requests.length, 0);
+  transport.respond(() => ({ kind: 'unreachable', reason: 'no_response' }));
+  connection.start();
+  await settle();
+  assert.equal(connection.state.phase, 'waiting_retry');
+  assert.equal(clock.pendingTimers.length, 1);
+  transport.respond(
+    () => ok(bootstrapBody()),
+    () => ok(snapshotBody({ operations: [], cursor: 'cursor-8' })),
+  );
+  assert.equal(connection.reconnectNow(), true);
+  await settle();
+  assert.equal(connection.state.phase, 'live');
+  // 待ちの時計は止めた: 元の待ちの時刻を過ぎても、もう一度接続しない。
+  const before = transport.requests.length;
+  await clock.advance(5_000);
+  assert.equal(transport.requests.length, before);
+  assert.equal(connection.state.phase, 'live');
+  assert.equal(connection.reconnectNow(), false);
+  await settle();
+  assert.equal(transport.requests.length, before);
+  connection.stop();
+  assert.equal(connection.reconnectNow(), false);
+  assert.equal(transport.requests.length, before);
+});

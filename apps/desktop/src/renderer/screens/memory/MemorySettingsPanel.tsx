@@ -23,6 +23,7 @@ import type {
   MemoryActions,
   MemoryViewState,
 } from '../../state/memory-state.js';
+import { MoreText } from '../../components/MoreText.js';
 
 function KindRow({
   kind,
@@ -78,9 +79,9 @@ export function MemorySettingsPanel({
       title={MEMORY_SETTINGS_LABELS.section}
       level={level}
     >
-      <p className="max-w-prose text-sm leading-6">
-        {MEMORY_SETTINGS_LABELS.lead}
-      </p>
+      {/* 何を選ぶ欄かの説明は「詳しく」に入れる（ADR 0215）。保存済みの記憶が消えない注記（keep）は、選ぶのをやめると
+          消えると誤解させないため、いつも出す（ADR 0191・0213）。 */}
+      <MoreText detail={MEMORY_SETTINGS_LABELS.lead} />
       {settings === null ? (
         <p className="max-w-prose text-sm leading-6 text-muted">
           {MEMORY_SETTINGS_LABELS.unread}

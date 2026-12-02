@@ -4,7 +4,7 @@
 // hub_screen）なら、端末の画面の本体を「端末の登録」「登録済みの端末」「自宅のネットワーク」「このマシンの接続」の Tabs にする。
 // ロック中・ロック状態不明では main が接続の内容を隠すので、端末の画面（内容を隠した状態帯）になる。
 // 登録済みの端末の画面は、機能をページに分け、左のサイドバーで切り替える（ADR 0204・0213）: 会話（確認が必要な操作を
-// 含む）・気づき（気づき／Buddy がしたこと）・家計簿・記憶と、区切りの線の下に設定。選んでいるページはここが持つ（島の
+// 含む）・気づき（気づき／Buddy がしたこと）・家計簿・記憶と、区切りの線の下に設定。選んでいるページはここが持つ（状態帯の
 // 「確認が必要な操作を見る」と、会話からの家計の記録の候補と、各ページの「設定で変える」が、ページを切り替えるため）。
 // 画面を足すときは screens/<名前>/ に置き、ここで切り替える。
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -143,12 +143,12 @@ function ConnectedApp({ api }: { readonly api: BuddyDesktopApi }) {
     workLive,
     connection?.operations ?? NO_OPERATIONS,
   );
-  // 上の中央の島を広げるきっかけ（ADR 0181 の段階 2）。確認が必要な操作が増えた・操作の結果が届いた。会話と同じく、
+  // 状態帯の知らせの行を出すきっかけ（ADR 0181 の段階 2・ADR 0215）。確認が必要な操作が増えた・操作の結果が届いた。会話と同じく、
   // ロック解除済みで中枢に接続している間だけ数える（ロック・切断で忘れる）。
-  // 保存モード（UI-05 の段階 6、ADR 0189）。会話と同じく、ロック解除済みで中枢に接続している間だけ見る。変わったら島を
-  // 区切りの知らせで広げ、会話の履歴に区切りの行を足す（受け取っていなかった値からの変化は区切りにしない）。
+  // 保存モード（UI-05 の段階 6、ADR 0189）。会話と同じく、ロック解除済みで中枢に接続している間だけ見る。変わったら状態帯に
+  // 区切りの知らせを出し、会話の履歴に区切りの行を足す（受け取っていなかった値からの変化は区切りにしない）。
   const storageMode = workLive ? storageModeOf(state.status) : null;
-  // 記録しない会話の独立した確認（ADR 0197）。main が記録しない会話の間だけ出す。承認を待つ確認が増えたら島を広げる。
+  // 記録しない会話の独立した確認（ADR 0197）。main が記録しない会話の間だけ出す。承認を待つ確認が増えたら状態帯に知らせる。
   const privateConfirmations =
     connection?.private_confirmations ?? NO_PRIVATE_CONFIRMATIONS;
   const privateDecisions = usePrivateConfirmationState(
@@ -260,7 +260,6 @@ function ConnectedApp({ api }: { readonly api: BuddyDesktopApi }) {
     ? [
         {
           id: 'records',
-          lead: SETTINGS_LABELS.storageNote,
           content: (
             <MemorySettingsPanel
               state={memories.state}

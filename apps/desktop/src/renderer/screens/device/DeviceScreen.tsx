@@ -1,10 +1,10 @@
 // 端末の画面（設計 01 いつも見える状態・停止・終了、ADR 0014・0015・0024・0025・0181・0204・0213）。骨格は AppShell:
-// 左のサイドバーでページを切り替え、右の上に状態帯（上の中央の島）と今やること（登録の知らせ・停止中の帯）を
+// 左のサイドバーでページを切り替え、右の上に状態帯（内容の列に揃えた平らな帯。ADR 0215）と今やること（登録の知らせ・停止中の帯）を
 // いつも出す。ページは、呼び出し側が渡す機能のページ（会話・気づき・家計簿・記憶）と、この部品が足す「設定」（区切りの
 // 線の下。呼び出し側が渡す設定のまとまりに、「端末と接続」（中枢との接続。中枢の画面なら申請・端末の管理）と「診断」
 // （電源とロックの記録）を足す。ADR 0213）。閉じる・終了はサイドバーの下。
 // 状態と操作は引数で受け取り、限定 API を直接呼ばない。
-// ロック中・ロック状態不明では、ページを出さず、島（内容を隠した表示と停止）とフッターだけを 1 列に出す。
+// ロック中・ロック状態不明では、ページを出さず、状態帯（内容を隠した表示と停止）とフッターだけを 1 列に出す。
 import type { ReactNode } from 'react';
 import { Alert, CloseButton } from '@heroui/react';
 import type { DesktopConnectionView } from '@buddy/contracts';
@@ -39,6 +39,7 @@ export const DEVICE_PAGE_ID = SETTINGS_PAGE_ID;
 export const DEVICE_PAGE_LABEL = SETTINGS_LABELS.page;
 const NO_GROUPS: readonly SettingsGroup[] = [];
 const FOOTER_CHANNELS = ['desktop.window_hide', 'desktop.client_quit'] as const;
+const RECONNECT_CHANNELS = ['desktop.connection_retry'] as const;
 
 export function DeviceScreen({
   state,
@@ -67,7 +68,7 @@ export function DeviceScreen({
   // 選んでいるページ（渡さなければ最初のページから始める）。
   readonly page?: string;
   readonly onPageChange?: (id: string) => void;
-  // 島の「確認が必要な操作を見る」を押したとき（会話のページへ移って、確認の欄の見出しへ移る）。
+  // 状態帯の「確認が必要な操作を見る」を押したとき（会話のページへ移って、確認の欄の見出しへ移る）。
   readonly onOpenAttention?: () => void;
   // 全体の停止のショートカット（UI-04。停止のボタンのツールチップに出す）。なければ出さない。
   readonly stopShortcut?: StopShortcut | null;
@@ -78,7 +79,7 @@ export function DeviceScreen({
     readonly count: number;
     readonly label: string;
   } | null;
-  // 上の中央の島を広げるきっかけ（確認が必要な操作・操作の結果。ADR 0181 の段階 2）。なければ小さい形のまま。
+  // 状態帯の知らせの行を出すきっかけ（確認が必要な操作・操作の結果。ADR 0181 の段階 2・ADR 0215）。なければ出さない。
   readonly island?: IslandSignals | null;
   readonly onDismissRegistered?: () => void;
 }) {
@@ -112,7 +113,6 @@ export function DeviceScreen({
           },
           {
             id: 'diagnostics',
-            lead: SETTINGS_LABELS.diagnosticsLead,
             content: <PowerLogDetails entries={state.powerLog} now={now} />,
           },
         ]}
@@ -133,6 +133,8 @@ export function DeviceScreen({
           onStop={actions.stop}
           stopShortcut={stopShortcut}
           island={island}
+          onReconnect={actions.reconnect}
+          reconnectMessage={messageFor(state, [...RECONNECT_CHANNELS])}
           {...(onOpenAttention === undefined ? {} : { onOpenAttention })}
         />
       }

@@ -106,7 +106,12 @@ test('the conversation has a labelled field, one primary send button and its hea
   assert.match(html, /<h2[^>]*>会話<\/h2>/u);
   // 確認が必要な操作がなければ、確認待ちの欄も履歴も出さない（会話が主役。ADR 0213 の 2 段目）。
   assert.doesNotMatch(html, /確認待ち|操作の履歴/u);
-  assert.match(html, /まだ会話はありません。/u);
+  // 会話がないときは記号と短い題だけ（理由の文は書かない。ADR 0215）。
+  assert.match(
+    html,
+    /<p data-empty="conversation"[^>]*><span aria-hidden="true"[^>]*><svg.*?<\/svg><\/span><span>まだ会話はありません<\/span><\/p>/u,
+  );
+  assert.match(html, /data-composer-state="ready"/u);
   // 入力欄の名前は読み上げにだけ出し、入力の例と送り方はプレースホルダーに入れる（欄の下の説明は出さない）。
   assert.match(html, /<label[^>]*sr-only[^>]*>話しかける<\/label>/u);
   assert.match(
@@ -434,19 +439,28 @@ test('a notice is shown under its row with a role, and a failure of sending is s
   );
 });
 
-test('while the input is stopped there is no field, no send button and no confirm button; cancel stays', () => {
+test('while the input is stopped the field stays but is disabled with a short word; cancel stays', () => {
   const html = render([entry()], { stopped: true });
-  assert.match(html, /声と入力が止まっているため、発言と承認はできません。/u);
-  assert.doesNotMatch(html, /<textarea/u);
+  // 理由の文は出さない（停止の帯と状態帯が示す。ADR 0215）。
+  assert.doesNotMatch(html, /発言と承認はできません/u);
+  assert.match(html, /data-composer-state="stopped"/u);
+  assert.match(html, /<textarea[^>]*placeholder="停止中"/u);
+  assert.match(html, /<textarea[^>]*disabled=""/u);
+  assert.match(html, /<button[^>]*type="submit"[^>]*disabled=""/u);
   // 承認の準備（内容を確認）は出さず、取り消すは「…」のメニューに残る（止まっていても取り消せる）。
-  assert.deepEqual(buttons(html), ['[ほかの操作（用事の登録）]']);
+  assert.doesNotMatch(html, /内容を確認/u);
+  assert.deepEqual(buttons(html), ['送る', '[ほかの操作（用事の登録）]']);
 });
 
-test('while not connected only the conversation history and a sentence remain', () => {
+test('while not connected the field stays disabled with a short word and no operation is shown', () => {
   const html = render([], { link: 'other' });
-  assert.match(html, /本体に接続していないため、発言と承認はできません。/u);
-  assert.doesNotMatch(html, /<textarea|確認待ち/u);
-  assert.deepEqual(buttons(html), []);
+  assert.doesNotMatch(html, /発言と承認はできません/u);
+  assert.match(html, /data-composer-state="disconnected"/u);
+  assert.match(html, /<textarea[^>]*placeholder="本体待ち"/u);
+  assert.match(html, /<textarea[^>]*disabled=""/u);
+  assert.match(html, /<button[^>]*type="submit"[^>]*disabled=""/u);
+  assert.doesNotMatch(html, /確認待ち/u);
+  assert.deepEqual(buttons(html), ['送る']);
 });
 
 test('a notice of the operation whose confirmation is open is shown once, in the confirmation', () => {

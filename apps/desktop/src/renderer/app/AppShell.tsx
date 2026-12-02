@@ -3,7 +3,7 @@
 // ページがあるとき（登録済みの端末の画面）:
 //   左: サイドバー（Buddy と画面の役割 → ページの一覧（会話・気づき・家計簿・記憶、区切りの線の下に設定。ADR 0213）→
 //       閉じる・終了）
-//   右: 上に状態帯（上の中央の島）と今やること（いつも見える。スクロールしない）→ 選んだページ
+//   右: 上に状態帯（内容の列に揃えた平らな帯。ADR 0215）と今やること（いつも見える。スクロールしない）→ 選んだページ
 //   幅が狭いとき（768px 未満）は、サイドバーを記号だけの細い列にする（名前は読み上げとツールチップの代わりの title が持つ）。
 //   選んでいないページも描いたまま隠す（入力の途中の内容・開いている欄を、ページを切り替えても失わない）。
 // ページがないとき（登録の画面・ロック中・画面を開けないとき）:
@@ -99,13 +99,16 @@ export function AppShell({
         </div>
       </div>
       {/* 状態帯と今やること（いつも見える。スクロールしない）。窓を動かせる帯を兼ねる。 */}
-      <div className="app-drag pe-titlebar z-20 col-start-2 row-start-1 flex flex-col items-center gap-3 px-4 pt-3 pb-4">
-        {band}
-        {todo == null ? null : (
-          <div className="app-no-drag flex w-full max-w-3xl flex-col gap-3 empty:hidden">
-            {todo}
-          </div>
-        )}
+      <div className="app-drag pe-titlebar z-20 col-start-2 row-start-1 px-4 pt-3 pb-4">
+        {/* 状態帯と今やることは、下のページと同じ内容の列（max-w-3xl）に揃える（ADR 0215）。 */}
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-3">
+          {band}
+          {todo == null ? null : (
+            <div className="app-no-drag flex flex-col gap-3 empty:hidden">
+              {todo}
+            </div>
+          )}
+        </div>
       </div>
       <Tabs
         orientation="vertical"

@@ -258,6 +258,8 @@ export interface DeviceActions {
   readonly quit: () => void;
   // 保存モードを切り替える（UI-05 の段階 6、ADR 0189）。受け付けるかは main と中枢が決め、表示は状態欄の通知で変わる。
   readonly changeStorageMode: (mode: StorageMode) => void;
+  // 本体に接続し直す「再接続」（ADR 0215）。中枢への読み取りをやり直すだけ（変更は送り直さない）。
+  readonly reconnect: () => void;
 }
 
 // 操作から送る要求を組み立てる。再開は画面が表示している世代を expected_io_epoch として送り、
@@ -282,5 +284,6 @@ export function deviceActions(
     quit: () => send(request('desktop.client_quit', null)),
     changeStorageMode: (mode) =>
       send(request('desktop.storage_mode_change', { storage_mode: mode })),
+    reconnect: () => send(request('desktop.connection_retry', null)),
   };
 }

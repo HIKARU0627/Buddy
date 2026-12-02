@@ -22,14 +22,10 @@ export const SETTINGS_LABELS = {
     device: '端末と接続',
     diagnostics: '診断',
   },
-  // 会話ごとの保存モードの置き場所（ADR 0189・0213）。
-  storageNote:
-    '会話の保存モード（通常・継続相談・記録しない）は、会話のページで会話ごとに切り替えます。',
   notifyUnread:
     '通知の設定をまだ読めていません。本体に接続してから、気づきのページで読み直してください。',
   householdUnread:
     '家計簿の設定をまだ読めていません。本体に接続してから、家計簿のページで読み直してください。',
-  diagnosticsLead: 'うまく動かないときに確かめる記録です。',
 } as const;
 
 export interface SettingsGroup {

@@ -191,6 +191,8 @@ test('requests go only to the contract channels', async () => {
       'desktop.private_confirmation_decide',
       // 区切りの指示「話を区切る」（UI-05 の段階 2-ii、ADR 0205。従来の窓と状態の層。キャンバス・入力バー・島には渡さない）。
       'desktop.segment_start',
+      // 本体に接続し直す「再接続」（ADR 0215。従来の窓と状態の層。キャンバス・入力バー・島には渡さない）。
+      'desktop.connection_retry',
     ],
   );
   // 気づきの一覧・状態の変更（B11-05）は従来の窓（標準の端末画面）でも使う。連携の一覧・取得範囲の変更
@@ -235,6 +237,8 @@ test('requests go only to the contract channels', async () => {
     'desktop.private_confirmation_decide',
     // 区切りの指示「話を区切る」（UI-05 の段階 2-ii、ADR 0205。従来の窓と状態の層。キャンバス・入力バー・島には渡さない）。
     'desktop.segment_start',
+    // 本体に接続し直す「再接続」（ADR 0215。従来の窓と状態の層。キャンバス・入力バー・島には渡さない）。
+    'desktop.connection_retry',
   ];
   for (const channel of legacy) {
     const request = { channel, request_id: 'r', payload: null };
@@ -414,6 +418,8 @@ const EXPECTED_ROLE_CHANNELS: Readonly<Record<string, readonly string[]>> = {
     'desktop.private_confirmation_decide',
     // 区切りの指示「話を区切る」（UI-05 の段階 2-ii、ADR 0205。従来の窓と状態の層。キャンバス・入力バー・島には渡さない）。
     'desktop.segment_start',
+    // 本体に接続し直す「再接続」（ADR 0215。従来の窓と状態の層。キャンバス・入力バー・島には渡さない）。
+    'desktop.connection_retry',
   ],
 };
 const EXPECTED_ROLE_NOTIFICATIONS: Readonly<Record<string, readonly string[]>> =

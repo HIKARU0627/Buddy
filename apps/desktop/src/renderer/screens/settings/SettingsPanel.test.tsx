@@ -156,7 +156,7 @@ test('the insights page switches between insights and what Buddy did, both kept 
   assert.match(html, /自動で行った操作/u);
   // 止まっていないときは、ページの頭に帯を出さず、動いていることは Buddy がしたことの欄の中に書く。
   assert.doesNotMatch(html, /data-safety="stopped"/u);
-  assert.match(html, /自動実行は動いています。/u);
+  assert.match(html, /自動実行中/u);
 });
 
 test('a safety stop is a band at the very top of the insights page, whichever view is chosen', () => {

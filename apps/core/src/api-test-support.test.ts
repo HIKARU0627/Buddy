@@ -21,6 +21,8 @@ import {
 } from '@buddy/storage';
 import type { SqliteDatabase } from '@buddy/storage';
 import {
+  CORE_DB_FILE,
+  CORE_RESTORE_INSTALL_JOURNAL,
   copyMigratedDatabase,
   copyMigrationsOnlyDatabase,
   onCleanup,
@@ -29,6 +31,8 @@ import {
 } from './api-test-support.js';
 import { startCore } from './core.js';
 import type { CoreHandle } from './core.js';
+import { DB_FILE } from './paths.js';
+import { RESTORE_INSTALL_JOURNAL } from './restore-install.js';
 
 const GENERATION = '00000000-0000-4000-8000-0000000000cc';
 
@@ -259,6 +263,9 @@ test('雛形を写したデータディレクトリで起動した Core は、�
 });
 
 test('DB の名前で始まるファイルや復元の差し替えの記録があるデータディレクトリには写さない（ADR 0219）', async (t) => {
+  // 道具の持つ名前が、製品の DB・復元の差し替えの記録の名前と同じであること。
+  assert.equal(CORE_DB_FILE, DB_FILE);
+  assert.equal(CORE_RESTORE_INSTALL_JOURNAL, RESTORE_INSTALL_JOURNAL);
   const dir = await tempDir(t, 'buddy-core-seed-skip-');
   const cases: readonly (readonly [string, string])[] = [
     ['db', 'buddy.sqlite'],

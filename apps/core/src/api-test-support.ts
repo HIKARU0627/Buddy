@@ -34,8 +34,6 @@ import type { DeviceRecord } from '@buddy/storage';
 import { createDeviceToken, deviceTokenHash } from './api-auth.js';
 import { createApiContract } from './api-contract.js';
 import type { ApiContract } from './api-contract.js';
-import { DB_FILE } from './paths.js';
-import { RESTORE_INSTALL_JOURNAL } from './restore-install.js';
 
 // 契約の検証器は、全 Schema を Ajv で組み立てて検証関数を作る重い処理（1 回あたり CPU 約 0.6〜1 秒）。
 // 検証器は状態を持たない（検証関数の控えだけ）ので、試験ごとに作らず、プロセスで 1 つを共有する。
@@ -199,15 +197,22 @@ export function copyMigrationsOnlyDatabase(path: string): string {
 // - DB の名前で始まるファイル（DB・-wal・-shm・復元の差し替えで退避した旧 DB）がある（再起動・復元の試験）。
 // - 復元の差し替えの記録がある（DB が無いまま新しい DB を作らないことを確かめる試験）。
 // マイグレーション自体・新しいファイルからの起動を確かめる試験は、これを使わない。
+// 名前は paths.ts の DB_FILE・restore-install.ts の RESTORE_INSTALL_JOURNAL と同じ（api-test-support.test.ts で照合する）。
+// ここでそれらを import しないのは、統合試験の模擬証拠の source_sha256 の対象（この道具が読み込むファイル）に、
+// 復元・ロック・制御チャネルなど起動の試験と関係のないファイルを増やさないため。
+export const CORE_DB_FILE = 'buddy.sqlite';
+export const CORE_RESTORE_INSTALL_JOURNAL = 'restore-install.json';
+
 export function seedMigratedCoreDatabase(dataDir: string): boolean {
   const names = existsSync(dataDir) ? readdirSync(dataDir) : [];
   if (
     names.some(
-      (name) => name.startsWith(DB_FILE) || name === RESTORE_INSTALL_JOURNAL,
+      (name) =>
+        name.startsWith(CORE_DB_FILE) || name === CORE_RESTORE_INSTALL_JOURNAL,
     )
   )
     return false;
-  copyMigrationsOnlyDatabase(join(dataDir, DB_FILE));
+  copyMigrationsOnlyDatabase(join(dataDir, CORE_DB_FILE));
   return true;
 }
 

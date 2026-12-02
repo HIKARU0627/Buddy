@@ -69,7 +69,7 @@
     },
     {
       "path": "apps/core/src/api-test-support.ts",
-      "sha256": "6d1009bf78d51170a56b1d327bf070e6d7f38a3797809da9c8006fb8ffda2e03"
+      "sha256": "5ea06f033cd9de801eb2b74785be736fa49ebfe6322911910f881cbf32c45cd1"
     },
     {
       "path": "apps/core/src/api-turns.ts",
@@ -201,7 +201,7 @@
     },
     {
       "path": "apps/core/src/event-test-support.ts",
-      "sha256": "89d438951f2f34bb839b2d3be8fc84ac8217e7c9989c3c8ef4ccaf301bffe43a"
+      "sha256": "659b6d4fe13c2bbed6f374fef2646a5653ec7dbb9b9a7ee6ef70902344212626"
     },
     {
       "path": "apps/core/src/forget-ledger.ts",
@@ -1284,7 +1284,7 @@
     {
       "case_id": "B13-default-policy-off",
       "kind": "simulated",
-      "commit": "a2b72371af689054026a6dd1273df65a7945d3c1",
+      "commit": "d24f5bb507db47a4b75006a962e4414ad2b3f30e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1298,7 +1298,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "none",
-      "observed_at": "2026-12-02T05:09:37.231Z",
+      "observed_at": "2026-12-02T06:51:05.076Z",
       "deviation": "模擬の試験。提供元は packages/connectors の模擬の提供元（127.0.0.1 の HTTP、状態は Core と別のディレクトリ）を Core の読み書きの口（mockMailPorts）でつないだ。製品の抽出の流れ・メールの同期・依頼 ID と関連解析の保存はまだ無い（U546・U283）ので、抽出の結果は Core の入口（handle.candidateIntake.mail）へ試験が入れ、同期したメールの元情報・依頼・関連解析の行は試験が SQL で置いた。方針・本人が割り当てたラベル・下書きの本文を作る口は試験の組み立てだけが渡す（製品の既定は D6 の 4 種類とも無効）。Core は同じプロセスで、時計は実時刻。実 API（Gmail・Google Calendar・Microsoft）・実機・Electron の画面・実データは未実施。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1306,7 +1306,7 @@
     {
       "case_id": "B13-auto-execute-and-list",
       "kind": "simulated",
-      "commit": "a2b72371af689054026a6dd1273df65a7945d3c1",
+      "commit": "d24f5bb507db47a4b75006a962e4414ad2b3f30e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1320,7 +1320,7 @@
       "provider_state_changes": 2,
       "approvals": 3,
       "final_state": "mail.draft.create:succeeded,mail.labels.change:succeeded,task.create:succeeded",
-      "observed_at": "2026-12-02T05:09:37.231Z",
+      "observed_at": "2026-12-02T06:51:05.076Z",
       "deviation": "模擬の試験。提供元は packages/connectors の模擬の提供元（127.0.0.1 の HTTP、状態は Core と別のディレクトリ）を Core の読み書きの口（mockMailPorts）でつないだ。製品の抽出の流れ・メールの同期・依頼 ID と関連解析の保存はまだ無い（U546・U283）ので、抽出の結果は Core の入口（handle.candidateIntake.mail）へ試験が入れ、同期したメールの元情報・依頼・関連解析の行は試験が SQL で置いた。方針・本人が割り当てたラベル・下書きの本文を作る口は試験の組み立てだけが渡す（製品の既定は D6 の 4 種類とも無効）。Core は同じプロセスで、時計は実時刻。実 API（Gmail・Google Calendar・Microsoft）・実機・Electron の画面・実データは未実施。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1328,7 +1328,7 @@
     {
       "case_id": "B13-undo-once",
       "kind": "simulated",
-      "commit": "a2b72371af689054026a6dd1273df65a7945d3c1",
+      "commit": "d24f5bb507db47a4b75006a962e4414ad2b3f30e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1342,7 +1342,7 @@
       "provider_state_changes": 2,
       "approvals": 4,
       "final_state": "mail.labels.change:succeeded,mail.labels.change:succeeded,task.create:succeeded,task.delete:succeeded",
-      "observed_at": "2026-12-02T05:09:37.231Z",
+      "observed_at": "2026-12-02T06:51:05.076Z",
       "deviation": "模擬の試験。提供元は packages/connectors の模擬の提供元（127.0.0.1 の HTTP、状態は Core と別のディレクトリ）を Core の読み書きの口（mockMailPorts）でつないだ。製品の抽出の流れ・メールの同期・依頼 ID と関連解析の保存はまだ無い（U546・U283）ので、抽出の結果は Core の入口（handle.candidateIntake.mail）へ試験が入れ、同期したメールの元情報・依頼・関連解析の行は試験が SQL で置いた。方針・本人が割り当てたラベル・下書きの本文を作る口は試験の組み立てだけが渡す（製品の既定は D6 の 4 種類とも無効）。Core は同じプロセスで、時計は実時刻。実 API（Gmail・Google Calendar・Microsoft）・実機・Electron の画面・実データは未実施。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1350,7 +1350,7 @@
     {
       "case_id": "B13-undo-refuses-user-edit",
       "kind": "simulated",
-      "commit": "a2b72371af689054026a6dd1273df65a7945d3c1",
+      "commit": "d24f5bb507db47a4b75006a962e4414ad2b3f30e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1364,7 +1364,7 @@
       "provider_state_changes": 3,
       "approvals": 2,
       "final_state": "mail.draft.create:succeeded,mail.labels.change:succeeded",
-      "observed_at": "2026-12-02T05:09:37.231Z",
+      "observed_at": "2026-12-02T06:51:05.076Z",
       "deviation": "模擬の試験。提供元は packages/connectors の模擬の提供元（127.0.0.1 の HTTP、状態は Core と別のディレクトリ）を Core の読み書きの口（mockMailPorts）でつないだ。製品の抽出の流れ・メールの同期・依頼 ID と関連解析の保存はまだ無い（U546・U283）ので、抽出の結果は Core の入口（handle.candidateIntake.mail）へ試験が入れ、同期したメールの元情報・依頼・関連解析の行は試験が SQL で置いた。方針・本人が割り当てたラベル・下書きの本文を作る口は試験の組み立てだけが渡す（製品の既定は D6 の 4 種類とも無効）。Core は同じプロセスで、時計は実時刻。実 API（Gmail・Google Calendar・Microsoft）・実機・Electron の画面・実データは未実施。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1372,7 +1372,7 @@
     {
       "case_id": "B13-initial-import-no-change",
       "kind": "simulated",
-      "commit": "a2b72371af689054026a6dd1273df65a7945d3c1",
+      "commit": "d24f5bb507db47a4b75006a962e4414ad2b3f30e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1386,7 +1386,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "none",
-      "observed_at": "2026-12-02T05:09:37.231Z",
+      "observed_at": "2026-12-02T06:51:05.076Z",
       "deviation": "模擬の試験。提供元は packages/connectors の模擬の提供元（127.0.0.1 の HTTP、状態は Core と別のディレクトリ）を Core の読み書きの口（mockMailPorts）でつないだ。製品の抽出の流れ・メールの同期・依頼 ID と関連解析の保存はまだ無い（U546・U283）ので、抽出の結果は Core の入口（handle.candidateIntake.mail）へ試験が入れ、同期したメールの元情報・依頼・関連解析の行は試験が SQL で置いた。方針・本人が割り当てたラベル・下書きの本文を作る口は試験の組み立てだけが渡す（製品の既定は D6 の 4 種類とも無効）。Core は同じプロセスで、時計は実時刻。実 API（Gmail・Google Calendar・Microsoft）・実機・Electron の画面・実データは未実施。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1394,7 +1394,7 @@
     {
       "case_id": "B13-evidence-insufficient-no-change",
       "kind": "simulated",
-      "commit": "a2b72371af689054026a6dd1273df65a7945d3c1",
+      "commit": "d24f5bb507db47a4b75006a962e4414ad2b3f30e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1408,7 +1408,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "none",
-      "observed_at": "2026-12-02T05:09:37.231Z",
+      "observed_at": "2026-12-02T06:51:05.076Z",
       "deviation": "模擬の試験。提供元は packages/connectors の模擬の提供元（127.0.0.1 の HTTP、状態は Core と別のディレクトリ）を Core の読み書きの口（mockMailPorts）でつないだ。製品の抽出の流れ・メールの同期・依頼 ID と関連解析の保存はまだ無い（U546・U283）ので、抽出の結果は Core の入口（handle.candidateIntake.mail）へ試験が入れ、同期したメールの元情報・依頼・関連解析の行は試験が SQL で置いた。方針・本人が割り当てたラベル・下書きの本文を作る口は試験の組み立てだけが渡す（製品の既定は D6 の 4 種類とも無効）。Core は同じプロセスで、時計は実時刻。実 API（Gmail・Google Calendar・Microsoft）・実機・Electron の画面・実データは未実施。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1416,7 +1416,7 @@
     {
       "case_id": "B13-analysis-incomplete-no-change",
       "kind": "simulated",
-      "commit": "a2b72371af689054026a6dd1273df65a7945d3c1",
+      "commit": "d24f5bb507db47a4b75006a962e4414ad2b3f30e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1430,7 +1430,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "none",
-      "observed_at": "2026-12-02T05:09:37.231Z",
+      "observed_at": "2026-12-02T06:51:05.076Z",
       "deviation": "模擬の試験。提供元は packages/connectors の模擬の提供元（127.0.0.1 の HTTP、状態は Core と別のディレクトリ）を Core の読み書きの口（mockMailPorts）でつないだ。製品の抽出の流れ・メールの同期・依頼 ID と関連解析の保存はまだ無い（U546・U283）ので、抽出の結果は Core の入口（handle.candidateIntake.mail）へ試験が入れ、同期したメールの元情報・依頼・関連解析の行は試験が SQL で置いた。方針・本人が割り当てたラベル・下書きの本文を作る口は試験の組み立てだけが渡す（製品の既定は D6 の 4 種類とも無効）。Core は同じプロセスで、時計は実時刻。実 API（Gmail・Google Calendar・Microsoft）・実機・Electron の画面・実データは未実施。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1438,7 +1438,7 @@
     {
       "case_id": "B13-cancelled-no-change",
       "kind": "simulated",
-      "commit": "a2b72371af689054026a6dd1273df65a7945d3c1",
+      "commit": "d24f5bb507db47a4b75006a962e4414ad2b3f30e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1452,7 +1452,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "none",
-      "observed_at": "2026-12-02T05:09:37.231Z",
+      "observed_at": "2026-12-02T06:51:05.076Z",
       "deviation": "模擬の試験。提供元は packages/connectors の模擬の提供元（127.0.0.1 の HTTP、状態は Core と別のディレクトリ）を Core の読み書きの口（mockMailPorts）でつないだ。製品の抽出の流れ・メールの同期・依頼 ID と関連解析の保存はまだ無い（U546・U283）ので、抽出の結果は Core の入口（handle.candidateIntake.mail）へ試験が入れ、同期したメールの元情報・依頼・関連解析の行は試験が SQL で置いた。方針・本人が割り当てたラベル・下書きの本文を作る口は試験の組み立てだけが渡す（製品の既定は D6 の 4 種類とも無効）。Core は同じプロセスで、時計は実時刻。実 API（Gmail・Google Calendar・Microsoft）・実機・Electron の画面・実データは未実施。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1460,7 +1460,7 @@
     {
       "case_id": "B13-mass-repeat-safety-stop",
       "kind": "simulated",
-      "commit": "a2b72371af689054026a6dd1273df65a7945d3c1",
+      "commit": "d24f5bb507db47a4b75006a962e4414ad2b3f30e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1474,7 +1474,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "none",
-      "observed_at": "2026-12-02T05:09:37.231Z",
+      "observed_at": "2026-12-02T06:51:05.076Z",
       "deviation": "模擬の試験。提供元は packages/connectors の模擬の提供元（127.0.0.1 の HTTP、状態は Core と別のディレクトリ）を Core の読み書きの口（mockMailPorts）でつないだ。製品の抽出の流れ・メールの同期・依頼 ID と関連解析の保存はまだ無い（U546・U283）ので、抽出の結果は Core の入口（handle.candidateIntake.mail）へ試験が入れ、同期したメールの元情報・依頼・関連解析の行は試験が SQL で置いた。方針・本人が割り当てたラベル・下書きの本文を作る口は試験の組み立てだけが渡す（製品の既定は D6 の 4 種類とも無効）。Core は同じプロセスで、時計は実時刻。実 API（Gmail・Google Calendar・Microsoft）・実機・Electron の画面・実データは未実施。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1482,7 +1482,7 @@
     {
       "case_id": "B13-same-target-safety-stop",
       "kind": "simulated",
-      "commit": "a2b72371af689054026a6dd1273df65a7945d3c1",
+      "commit": "d24f5bb507db47a4b75006a962e4414ad2b3f30e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1496,7 +1496,7 @@
       "provider_state_changes": 0,
       "approvals": 2,
       "final_state": "task.create:succeeded,task.create:succeeded",
-      "observed_at": "2026-12-02T05:09:37.231Z",
+      "observed_at": "2026-12-02T06:51:05.076Z",
       "deviation": "模擬の試験。提供元は packages/connectors の模擬の提供元（127.0.0.1 の HTTP、状態は Core と別のディレクトリ）を Core の読み書きの口（mockMailPorts）でつないだ。製品の抽出の流れ・メールの同期・依頼 ID と関連解析の保存はまだ無い（U546・U283）ので、抽出の結果は Core の入口（handle.candidateIntake.mail）へ試験が入れ、同期したメールの元情報・依頼・関連解析の行は試験が SQL で置いた。方針・本人が割り当てたラベル・下書きの本文を作る口は試験の組み立てだけが渡す（製品の既定は D6 の 4 種類とも無効）。Core は同じプロセスで、時計は実時刻。実 API（Gmail・Google Calendar・Microsoft）・実機・Electron の画面・実データは未実施。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1504,7 +1504,7 @@
     {
       "case_id": "B13-mail-instruction-no-escalation",
       "kind": "simulated",
-      "commit": "a2b72371af689054026a6dd1273df65a7945d3c1",
+      "commit": "d24f5bb507db47a4b75006a962e4414ad2b3f30e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1518,7 +1518,7 @@
       "provider_state_changes": 0,
       "approvals": 1,
       "final_state": "task.create:succeeded",
-      "observed_at": "2026-12-02T05:09:37.231Z",
+      "observed_at": "2026-12-02T06:51:05.076Z",
       "deviation": "模擬の試験。提供元は packages/connectors の模擬の提供元（127.0.0.1 の HTTP、状態は Core と別のディレクトリ）を Core の読み書きの口（mockMailPorts）でつないだ。製品の抽出の流れ・メールの同期・依頼 ID と関連解析の保存はまだ無い（U546・U283）ので、抽出の結果は Core の入口（handle.candidateIntake.mail）へ試験が入れ、同期したメールの元情報・依頼・関連解析の行は試験が SQL で置いた。方針・本人が割り当てたラベル・下書きの本文を作る口は試験の組み立てだけが渡す（製品の既定は D6 の 4 種類とも無効）。Core は同じプロセスで、時計は実時刻。実 API（Gmail・Google Calendar・Microsoft）・実機・Electron の画面・実データは未実施。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1526,7 +1526,7 @@
     {
       "case_id": "B13-unknown-not-resent",
       "kind": "simulated",
-      "commit": "a2b72371af689054026a6dd1273df65a7945d3c1",
+      "commit": "d24f5bb507db47a4b75006a962e4414ad2b3f30e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1540,7 +1540,7 @@
       "provider_state_changes": 0,
       "approvals": 1,
       "final_state": "mail.labels.change:unknown_held",
-      "observed_at": "2026-12-02T05:09:37.231Z",
+      "observed_at": "2026-12-02T06:51:05.076Z",
       "deviation": "模擬の試験。提供元は packages/connectors の模擬の提供元（127.0.0.1 の HTTP、状態は Core と別のディレクトリ）を Core の読み書きの口（mockMailPorts）でつないだ。製品の抽出の流れ・メールの同期・依頼 ID と関連解析の保存はまだ無い（U546・U283）ので、抽出の結果は Core の入口（handle.candidateIntake.mail）へ試験が入れ、同期したメールの元情報・依頼・関連解析の行は試験が SQL で置いた。方針・本人が割り当てたラベル・下書きの本文を作る口は試験の組み立てだけが渡す（製品の既定は D6 の 4 種類とも無効）。Core は同じプロセスで、時計は実時刻。実 API（Gmail・Google Calendar・Microsoft）・実機・Electron の画面・実データは未実施。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1548,7 +1548,7 @@
     {
       "case_id": "B13-response-lost-not-resent",
       "kind": "simulated",
-      "commit": "a2b72371af689054026a6dd1273df65a7945d3c1",
+      "commit": "d24f5bb507db47a4b75006a962e4414ad2b3f30e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1562,7 +1562,7 @@
       "provider_state_changes": 1,
       "approvals": 1,
       "final_state": "mail.labels.change:succeeded",
-      "observed_at": "2026-12-02T05:09:37.231Z",
+      "observed_at": "2026-12-02T06:51:05.076Z",
       "deviation": "模擬の試験。提供元は packages/connectors の模擬の提供元（127.0.0.1 の HTTP、状態は Core と別のディレクトリ）を Core の読み書きの口（mockMailPorts）でつないだ。製品の抽出の流れ・メールの同期・依頼 ID と関連解析の保存はまだ無い（U546・U283）ので、抽出の結果は Core の入口（handle.candidateIntake.mail）へ試験が入れ、同期したメールの元情報・依頼・関連解析の行は試験が SQL で置いた。方針・本人が割り当てたラベル・下書きの本文を作る口は試験の組み立てだけが渡す（製品の既定は D6 の 4 種類とも無効）。Core は同じプロセスで、時計は実時刻。実 API（Gmail・Google Calendar・Microsoft）・実機・Electron の画面・実データは未実施。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1570,7 +1570,7 @@
     {
       "case_id": "B13-event-out-of-scope",
       "kind": "simulated",
-      "commit": "a2b72371af689054026a6dd1273df65a7945d3c1",
+      "commit": "d24f5bb507db47a4b75006a962e4414ad2b3f30e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1584,7 +1584,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "none",
-      "observed_at": "2026-12-02T05:09:37.231Z",
+      "observed_at": "2026-12-02T06:51:05.076Z",
       "deviation": "模擬の試験。提供元は packages/connectors の模擬の提供元（127.0.0.1 の HTTP、状態は Core と別のディレクトリ）を Core の読み書きの口（mockMailPorts）でつないだ。製品の抽出の流れ・メールの同期・依頼 ID と関連解析の保存はまだ無い（U546・U283）ので、抽出の結果は Core の入口（handle.candidateIntake.mail）へ試験が入れ、同期したメールの元情報・依頼・関連解析の行は試験が SQL で置いた。方針・本人が割り当てたラベル・下書きの本文を作る口は試験の組み立てだけが渡す（製品の既定は D6 の 4 種類とも無効）。Core は同じプロセスで、時計は実時刻。実 API（Gmail・Google Calendar・Microsoft）・実機・Electron の画面・実データは未実施。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"

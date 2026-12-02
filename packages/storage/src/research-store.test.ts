@@ -668,3 +668,100 @@ test('list_runnable: 実行できる状態だけを、依頼の状態と一緒�
     }
   });
 });
+
+// ADR 0216: 定期の掃除の job が呼ぶ、保持を過ぎた調査だけの削除。回復（孤児の取消・一覧）は行わない。
+// 取消（T1）から 7 日（workflow_result）は 2026-01-08T01:00:00.000Z。期待値は手で書いた。
+test('purge_expired: 終端から 7 日ちょうどで消し、1 ms 前は残し、実行中の調査と回復の仕事には触れない', async () => {
+  await withTempDir((dir) => {
+    const db = openSeededDatabase(databasePath(dir));
+    try {
+      seedWorkflow(db);
+      seedWorkflow(db, 'wf-2');
+      value(run(db, acceptOp()));
+      value(
+        run(
+          db,
+          acceptOp({
+            workflow_id: 'wf-2',
+            dedupe_key: 'dk-2',
+            screening: { ...SCREENING, query_id: 'q-2' },
+          }),
+        ),
+      );
+      // wf-1 は本人の取消で終端（T1）。wf-2 は受付のまま（実行できる調査）。
+      const canceled = value<ResearchJobRecord>(
+        run(db, {
+          kind: 'research.advance',
+          workflow_id: 'wf-1',
+          expected_state_revision: '1',
+          to_state: 'canceled',
+          stop_reason: 'user_canceled',
+          result_summary: null,
+          now: T1,
+        }),
+      );
+      assert.equal(canceled.status.state, 'canceled');
+      const screenings = (workflowId: string) =>
+        db
+          .prepare(
+            'SELECT count(*) FROM research_screenings WHERE workflow_id = ?',
+          )
+          .pluck()
+          .get(workflowId);
+      assert.equal(screenings('wf-1'), 1);
+
+      // 期限の 1 ms 前は消さない。
+      assert.deepEqual(
+        value(
+          run(db, {
+            kind: 'research.purge_expired',
+            now: '2026-01-08T00:59:59.999Z',
+          }),
+        ),
+        { purged: 0 },
+      );
+      assert.equal(get(db)?.status.state, 'canceled');
+      // 期限ちょうどで消す（検査の記録も一緒に）。受付のままの wf-2 は、ずっと後でも消さない。
+      assert.deepEqual(
+        value(
+          run(db, {
+            kind: 'research.purge_expired',
+            now: '2026-01-08T01:00:00.000Z',
+          }),
+        ),
+        { purged: 1 },
+      );
+      assert.equal(get(db), null);
+      assert.equal(screenings('wf-1'), 0);
+      assert.equal(get(db, 'wf-2')?.status.state, 'accepted');
+      // 2 回目は何も消さない（同じ調査を二度数えない）。
+      assert.deepEqual(
+        value(
+          run(db, {
+            kind: 'research.purge_expired',
+            now: '2027-01-01T00:00:00.000Z',
+          }),
+        ),
+        { purged: 0 },
+      );
+      assert.equal(get(db, 'wf-2')?.status.state, 'accepted');
+      assert.equal(screenings('wf-2'), 1);
+      // 起動時の回復でも、消した調査を二度数えない。受付のままの調査は実行できる一覧に残る。
+      const recovered = value<ResearchRecoverValue>(
+        run(db, { kind: 'research.recover', now: '2027-01-01T00:00:00.000Z' }),
+      );
+      assert.equal(recovered.expired, 0);
+      assert.deepEqual(
+        recovered.runnable.map((entry) => entry.workflow_id),
+        ['wf-2'],
+      );
+      // 形の検査: 読めない時刻は拒否する。
+      assert.deepEqual(
+        reasons(run(db, { kind: 'research.purge_expired', now: 'soon' })),
+        ['now_invalid'],
+      );
+    } finally {
+      db.close();
+    }
+  });
+});

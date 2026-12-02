@@ -16,9 +16,11 @@ import type {
   LedgerChainEntry,
   MemoryOp,
 } from './index.js';
+import type { SqliteDatabase } from './connection.js';
 import {
   LEDGER_ZERO_HASH,
   applyRestoreLedger,
+  executeCandidateOp,
   exportForgetLedger,
   ledgerEntryHash,
   openWriteConnection,
@@ -934,4 +936,123 @@ test('restore closure: an excluded origin in a scope does not make other turns i
   assert.equal(closure.doomed.has('memory\u0000m2'), false);
   assert.equal(closure.origins.has('turn\u0000t2'), false);
   assert.equal(closure.origins.has('turn\u0000t1'), true);
+});
+
+// ADR 0216（ADR 0120 の残り）: 定期の掃除の candidate.sweep と、忘却の物理削除の結合。
+// 気づき n-1（記憶 M から作った）を 2030-12-01T00:00:00.000Z に閉じた。題・抄録は 7 日（2030-12-08T00:00:00.000Z）、
+// 識別子の行は 97 日（2031-03-08T00:00:00.000Z）で消える。期待値は手で書いた。
+const CLOSED_AT = Date.parse('2030-12-01T00:00:00.000Z');
+const closeCandidate = (db: SqliteDatabase): void => {
+  db.prepare(
+    "UPDATE notification_candidates SET state = 'resolved', closed_at = ?, key_delete_at = ?, state_changed_at = ? WHERE candidate_id = 'n-1'",
+  ).run(CLOSED_AT, CLOSED_AT + 604_800_000 + 7_776_000_000, CLOSED_AT);
+};
+const sweepCandidates = (db: SqliteDatabase, now: string) => {
+  const out = executeCandidateOp(
+    db,
+    { kind: 'candidate.sweep', now },
+    { platform: 'macos', halted: false },
+  ).result;
+  assert.equal(out.ok, true, JSON.stringify(out));
+  return out.ok ? out.value : null;
+};
+const candidateBlobs = (db: SqliteDatabase): number =>
+  count(
+    db,
+    "SELECT count(*) FROM sealed_blobs WHERE owner_table = 'notification_candidates'",
+  );
+
+test('ADR 0216: forget deletes a candidate whose title the periodic sweep already erased, with the plan made before the sweep', async () => {
+  await withWorld((db) => {
+    closeCandidate(db);
+    assert.equal(candidateBlobs(db), 1);
+    // 忘却の計画を作った後に、定期の掃除が題・抄録を消す（計画と適用の間に掃除が入る）。
+    const target: MemorySource = { source_kind: 'memory', source_id: M };
+    const { plan, generation } = planFor(db, target, T_INST);
+    // 7 日の 1 ms 前は消さない。
+    assert.deepEqual(sweepCandidates(db, '2030-12-07T23:59:59.999Z'), {
+      content_deleted: [],
+      deleted: [],
+    });
+    assert.deepEqual(sweepCandidates(db, '2030-12-08T00:00:00.000Z'), {
+      content_deleted: ['n-1'],
+      deleted: [],
+    });
+    assert.equal(candidateBlobs(db), 0);
+    // 題を消しても系譜の辺は残るので、計画は古くならない。行は忘却で消える。
+    const result = value<ForgetApplyValue>(
+      memoryOp(db, {
+        kind: 'forget.apply',
+        target,
+        instruction_turn_id: T_INST,
+        plan: plan as never,
+        source_hmacs: HMACS,
+        entry_id: ENTRY_1,
+        previous_generation: generation,
+        new_ledger_id: LEDGER_ID,
+        now: NOW_1,
+      }),
+    );
+    assert.equal(result.deleted['notification_candidate'], 1);
+    assert.equal(
+      count(
+        db,
+        "SELECT count(*) FROM notification_candidates WHERE candidate_id = 'n-1'",
+      ),
+      0,
+    );
+    assert.equal(
+      count(
+        db,
+        "SELECT count(*) FROM derivations WHERE artifact_kind = 'notification_candidate'",
+      ),
+      0,
+    );
+    assert.equal(candidateBlobs(db), 0);
+  });
+});
+
+test('ADR 0216: when the periodic sweep removes the candidate row between plan and apply, the old plan is refused as stale and a new plan forgets the rest', async () => {
+  await withWorld((db) => {
+    closeCandidate(db);
+    const target: MemorySource = { source_kind: 'memory', source_id: M };
+    const { plan, generation } = planFor(db, target, T_INST);
+    // 97 日の 1 ms 前は題・抄録だけを消し、ちょうどで識別子の行ごと消す（由来の辺も）。
+    assert.deepEqual(sweepCandidates(db, '2031-03-07T23:59:59.999Z'), {
+      content_deleted: ['n-1'],
+      deleted: [],
+    });
+    assert.deepEqual(sweepCandidates(db, '2031-03-08T00:00:00.000Z'), {
+      content_deleted: [],
+      deleted: ['n-1'],
+    });
+    // 計画の閉包にあった気づきが無くなったので、古い計画は適用しない（閉包の漏れを作らない。何も消さない）。
+    assert.ok(
+      reasons(
+        memoryOp(db, {
+          kind: 'forget.apply',
+          target,
+          instruction_turn_id: T_INST,
+          plan: plan as never,
+          source_hmacs: HMACS,
+          entry_id: ENTRY_1,
+          previous_generation: generation,
+          new_ledger_id: LEDGER_ID,
+          now: NOW_1,
+        }),
+      ).includes('forget_plan_stale'),
+    );
+    assert.equal(
+      count(db, 'SELECT count(*) FROM memories WHERE memory_id = ?', M),
+      1,
+    );
+    // 計画を作り直せば、残りを忘れる（気づきは既に無いので数えない）。
+    const result = value<ForgetApplyValue>(forgetM(db));
+    assert.equal(result.deleted['notification_candidate'], undefined);
+    assert.equal(result.deleted['memory'], 2);
+    assert.equal(
+      count(db, 'SELECT count(*) FROM memories WHERE memory_id = ?', M),
+      0,
+    );
+  });
 });

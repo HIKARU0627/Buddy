@@ -128,7 +128,7 @@ export const BACKUP_INCLUDED_TABLES: readonly string[] = [
   'home_networks',
   'tasks',
   // 公開 Web 調査の受付・状態・試行・出典（0014、B12-05）。完了の結果と出典は本人の記録なので含める
-  // （保持は workflow_result の 7 日で、復元の後も research.recover が期限で消す。URL は保存していない）。
+  // （保持は workflow_result の 7 日で、復元の後も起動時の回復と定期の掃除が期限で消す。ADR 0216。URL は保存していない）。
   'research_jobs',
   'research_screenings',
   'research_attempts',

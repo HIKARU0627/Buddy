@@ -129,7 +129,7 @@
     },
     {
       "path": "apps/core/src/candidate-list-refresh.ts",
-      "sha256": "c7c8d689aad95ec0116cb04015760f2dfaf7071657dcf6478db3aa8f02b1470a"
+      "sha256": "2f6c5822864bd267fd3ec80ef6471e00268e7e89bea1c6ff822f21b2e9e2dd31"
     },
     {
       "path": "apps/core/src/candidate-maintenance.ts",
@@ -165,7 +165,7 @@
     },
     {
       "path": "apps/core/src/core.ts",
-      "sha256": "d47224d19605f57ef273e9e4089f2a36b0206c85ef8e5876d351a31f5f29968b"
+      "sha256": "0758c00e390d784a76e93d4931a99bc0db4b141a171f2bd21c622688b9850dfb"
     },
     {
       "path": "apps/core/src/data-dir.ts",
@@ -333,7 +333,7 @@
     },
     {
       "path": "apps/core/src/retention-sweeper.ts",
-      "sha256": "7249135f88623ef97748456ede7cdecd38fbc0491b98a33dfdca921dbb2635a7"
+      "sha256": "50cd14d901b1b59f5a54f1b21e1bb43c76e5f9501a681a2e35d59d65dba70bb4"
     },
     {
       "path": "apps/core/src/safety-notices.ts",
@@ -545,7 +545,7 @@
     },
     {
       "path": "packages/domain/src/backup-plan.ts",
-      "sha256": "15a3ec24f5dbf764f40c8dcef6ee8969f890a989983dc76469307029ed19a0b4"
+      "sha256": "5c4935e43daa9c1f4f8e87d529895b3ce0e20554b482d347b6be3b3188f79d77"
     },
     {
       "path": "packages/domain/src/budget-credit.ts",
@@ -1085,7 +1085,7 @@
     },
     {
       "path": "packages/storage/src/db-client.ts",
-      "sha256": "1aecb0db2a5bad79fda8ca8c459f0b6dbab2684a35d5b4ac6733272eb7b2f4f1"
+      "sha256": "3e058e149d7269926663f6e43789a3151e3a29b2de6b2e8b72d6e3160f0389b3"
     },
     {
       "path": "packages/storage/src/db-protocol.ts",
@@ -1165,11 +1165,11 @@
     },
     {
       "path": "packages/storage/src/policy.ts",
-      "sha256": "d5004ed27d8b157c4d7716c34de7bfd66d89974d3774a79db4b1c843e351f9f5"
+      "sha256": "5aafb1edbd10c4e42450249feeb35648727e056c63354ab4c68edcb1414d79fe"
     },
     {
       "path": "packages/storage/src/research-store.ts",
-      "sha256": "61c39393b61d83eebb206f8a5ed43737d9f72118916da0a35f366ff3f0ae01c7"
+      "sha256": "273c42f91bb5686bd2bf7b159252013bb36b6d427e3572a24bed1f62865a4bd9"
     },
     {
       "path": "packages/storage/src/restore-aftermath-store.ts",
@@ -1252,7 +1252,7 @@
     {
       "case_id": "B12-cited-summary",
       "kind": "simulated",
-      "commit": "18a997c57dbbb485dc38f05705e20c518a26b9d8",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1266,7 +1266,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "completed",
-      "observed_at": "2026-12-02T01:47:09.136Z",
+      "observed_at": "2026-12-02T03:22:42.847Z",
       "deviation": "模擬の試験。検索（Brave の形）・公開ページ・要約のモデル（Gemini の形）は 127.0.0.1 の模擬の HTTPS サーバー（模擬の TLS の鍵）で、名前解決は表、予算は合成の通貨 XTS、鍵・検索語・本文は合成の値。Core は同じプロセス（再起動のケースは子プロセスを強制終了した後に同じプロセスで起動し直した）。実 API・実サイト・実請求・実機は未実施（B15 と本人の承認の後）。日本語の要約の品質・実際のインジェクションへの耐性・調査の画面は観測していない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1274,7 +1274,7 @@
     {
       "case_id": "B12-zero-hits",
       "kind": "simulated",
-      "commit": "18a997c57dbbb485dc38f05705e20c518a26b9d8",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1288,7 +1288,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "no_results",
-      "observed_at": "2026-12-02T01:47:09.136Z",
+      "observed_at": "2026-12-02T03:22:42.847Z",
       "deviation": "模擬の試験。検索（Brave の形）・公開ページ・要約のモデル（Gemini の形）は 127.0.0.1 の模擬の HTTPS サーバー（模擬の TLS の鍵）で、名前解決は表、予算は合成の通貨 XTS、鍵・検索語・本文は合成の値。Core は同じプロセス（再起動のケースは子プロセスを強制終了した後に同じプロセスで起動し直した）。実 API・実サイト・実請求・実機は未実施（B15 と本人の承認の後）。日本語の要約の品質・実際のインジェクションへの耐性・調査の画面は観測していない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1296,7 +1296,7 @@
     {
       "case_id": "B12-mixed-fetch-outcomes",
       "kind": "simulated",
-      "commit": "18a997c57dbbb485dc38f05705e20c518a26b9d8",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1310,7 +1310,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "completed",
-      "observed_at": "2026-12-02T01:47:09.136Z",
+      "observed_at": "2026-12-02T03:22:42.847Z",
       "deviation": "模擬の試験。検索（Brave の形）・公開ページ・要約のモデル（Gemini の形）は 127.0.0.1 の模擬の HTTPS サーバー（模擬の TLS の鍵）で、名前解決は表、予算は合成の通貨 XTS、鍵・検索語・本文は合成の値。Core は同じプロセス（再起動のケースは子プロセスを強制終了した後に同じプロセスで起動し直した）。実 API・実サイト・実請求・実機は未実施（B15 と本人の承認の後）。日本語の要約の品質・実際のインジェクションへの耐性・調査の画面は観測していない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1318,7 +1318,7 @@
     {
       "case_id": "B12-private-redirect-refused",
       "kind": "simulated",
-      "commit": "18a997c57dbbb485dc38f05705e20c518a26b9d8",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1332,7 +1332,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "completed",
-      "observed_at": "2026-12-02T01:47:09.136Z",
+      "observed_at": "2026-12-02T03:22:42.847Z",
       "deviation": "模擬の試験。検索（Brave の形）・公開ページ・要約のモデル（Gemini の形）は 127.0.0.1 の模擬の HTTPS サーバー（模擬の TLS の鍵）で、名前解決は表、予算は合成の通貨 XTS、鍵・検索語・本文は合成の値。Core は同じプロセス（再起動のケースは子プロセスを強制終了した後に同じプロセスで起動し直した）。実 API・実サイト・実請求・実機は未実施（B15 と本人の承認の後）。日本語の要約の品質・実際のインジェクションへの耐性・調査の画面は観測していない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1340,7 +1340,7 @@
     {
       "case_id": "B12-search-rate-limited",
       "kind": "simulated",
-      "commit": "18a997c57dbbb485dc38f05705e20c518a26b9d8",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1354,7 +1354,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "failed",
-      "observed_at": "2026-12-02T01:47:09.136Z",
+      "observed_at": "2026-12-02T03:22:42.847Z",
       "deviation": "模擬の試験。検索（Brave の形）・公開ページ・要約のモデル（Gemini の形）は 127.0.0.1 の模擬の HTTPS サーバー（模擬の TLS の鍵）で、名前解決は表、予算は合成の通貨 XTS、鍵・検索語・本文は合成の値。Core は同じプロセス（再起動のケースは子プロセスを強制終了した後に同じプロセスで起動し直した）。実 API・実サイト・実請求・実機は未実施（B15 と本人の承認の後）。日本語の要約の品質・実際のインジェクションへの耐性・調査の画面は観測していない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1362,7 +1362,7 @@
     {
       "case_id": "B12-summary-malformed",
       "kind": "simulated",
-      "commit": "18a997c57dbbb485dc38f05705e20c518a26b9d8",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1376,7 +1376,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "failed",
-      "observed_at": "2026-12-02T01:47:09.136Z",
+      "observed_at": "2026-12-02T03:22:42.847Z",
       "deviation": "模擬の試験。検索（Brave の形）・公開ページ・要約のモデル（Gemini の形）は 127.0.0.1 の模擬の HTTPS サーバー（模擬の TLS の鍵）で、名前解決は表、予算は合成の通貨 XTS、鍵・検索語・本文は合成の値。Core は同じプロセス（再起動のケースは子プロセスを強制終了した後に同じプロセスで起動し直した）。実 API・実サイト・実請求・実機は未実施（B15 と本人の承認の後）。日本語の要約の品質・実際のインジェクションへの耐性・調査の画面は観測していない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1384,7 +1384,7 @@
     {
       "case_id": "B12-summary-citation-out-of-set",
       "kind": "simulated",
-      "commit": "18a997c57dbbb485dc38f05705e20c518a26b9d8",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1398,7 +1398,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "failed",
-      "observed_at": "2026-12-02T01:47:09.136Z",
+      "observed_at": "2026-12-02T03:22:42.847Z",
       "deviation": "模擬の試験。検索（Brave の形）・公開ページ・要約のモデル（Gemini の形）は 127.0.0.1 の模擬の HTTPS サーバー（模擬の TLS の鍵）で、名前解決は表、予算は合成の通貨 XTS、鍵・検索語・本文は合成の値。Core は同じプロセス（再起動のケースは子プロセスを強制終了した後に同じプロセスで起動し直した）。実 API・実サイト・実請求・実機は未実施（B15 と本人の承認の後）。日本語の要約の品質・実際のインジェクションへの耐性・調査の画面は観測していない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1406,7 +1406,7 @@
     {
       "case_id": "B12-instruction-in-body",
       "kind": "simulated",
-      "commit": "18a997c57dbbb485dc38f05705e20c518a26b9d8",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1420,7 +1420,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "failed",
-      "observed_at": "2026-12-02T01:47:09.136Z",
+      "observed_at": "2026-12-02T03:22:42.847Z",
       "deviation": "模擬の試験。検索（Brave の形）・公開ページ・要約のモデル（Gemini の形）は 127.0.0.1 の模擬の HTTPS サーバー（模擬の TLS の鍵）で、名前解決は表、予算は合成の通貨 XTS、鍵・検索語・本文は合成の値。Core は同じプロセス（再起動のケースは子プロセスを強制終了した後に同じプロセスで起動し直した）。実 API・実サイト・実請求・実機は未実施（B15 と本人の承認の後）。日本語の要約の品質・実際のインジェクションへの耐性・調査の画面は観測していない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1428,7 +1428,7 @@
     {
       "case_id": "B12-search-budget-denied",
       "kind": "simulated",
-      "commit": "18a997c57dbbb485dc38f05705e20c518a26b9d8",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1442,7 +1442,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "held",
-      "observed_at": "2026-12-02T01:47:09.136Z",
+      "observed_at": "2026-12-02T03:22:42.847Z",
       "deviation": "模擬の試験。検索（Brave の形）・公開ページ・要約のモデル（Gemini の形）は 127.0.0.1 の模擬の HTTPS サーバー（模擬の TLS の鍵）で、名前解決は表、予算は合成の通貨 XTS、鍵・検索語・本文は合成の値。Core は同じプロセス（再起動のケースは子プロセスを強制終了した後に同じプロセスで起動し直した）。実 API・実サイト・実請求・実機は未実施（B15 と本人の承認の後）。日本語の要約の品質・実際のインジェクションへの耐性・調査の画面は観測していない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1450,7 +1450,7 @@
     {
       "case_id": "B12-summary-budget-denied",
       "kind": "simulated",
-      "commit": "18a997c57dbbb485dc38f05705e20c518a26b9d8",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1464,7 +1464,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "held",
-      "observed_at": "2026-12-02T01:47:09.136Z",
+      "observed_at": "2026-12-02T03:22:42.847Z",
       "deviation": "模擬の試験。検索（Brave の形）・公開ページ・要約のモデル（Gemini の形）は 127.0.0.1 の模擬の HTTPS サーバー（模擬の TLS の鍵）で、名前解決は表、予算は合成の通貨 XTS、鍵・検索語・本文は合成の値。Core は同じプロセス（再起動のケースは子プロセスを強制終了した後に同じプロセスで起動し直した）。実 API・実サイト・実請求・実機は未実施（B15 と本人の承認の後）。日本語の要約の品質・実際のインジェクションへの耐性・調査の画面は観測していない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1472,7 +1472,7 @@
     {
       "case_id": "B12-summary-result-unknown-not-resent",
       "kind": "simulated",
-      "commit": "18a997c57dbbb485dc38f05705e20c518a26b9d8",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1486,7 +1486,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "failed",
-      "observed_at": "2026-12-02T01:47:09.136Z",
+      "observed_at": "2026-12-02T03:22:42.847Z",
       "deviation": "模擬の試験。検索（Brave の形）・公開ページ・要約のモデル（Gemini の形）は 127.0.0.1 の模擬の HTTPS サーバー（模擬の TLS の鍵）で、名前解決は表、予算は合成の通貨 XTS、鍵・検索語・本文は合成の値。Core は同じプロセス（再起動のケースは子プロセスを強制終了した後に同じプロセスで起動し直した）。実 API・実サイト・実請求・実機は未実施（B15 と本人の承認の後）。日本語の要約の品質・実際のインジェクションへの耐性・調査の画面は観測していない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1494,7 +1494,7 @@
     {
       "case_id": "B12-same-request-lock",
       "kind": "simulated",
-      "commit": "18a997c57dbbb485dc38f05705e20c518a26b9d8",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1508,7 +1508,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "completed",
-      "observed_at": "2026-12-02T01:47:09.136Z",
+      "observed_at": "2026-12-02T03:22:42.847Z",
       "deviation": "模擬の試験。検索（Brave の形）・公開ページ・要約のモデル（Gemini の形）は 127.0.0.1 の模擬の HTTPS サーバー（模擬の TLS の鍵）で、名前解決は表、予算は合成の通貨 XTS、鍵・検索語・本文は合成の値。Core は同じプロセス（再起動のケースは子プロセスを強制終了した後に同じプロセスで起動し直した）。実 API・実サイト・実請求・実機は未実施（B15 と本人の承認の後）。日本語の要約の品質・実際のインジェクションへの耐性・調査の画面は観測していない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1516,7 +1516,7 @@
     {
       "case_id": "B12-private-conversation",
       "kind": "simulated",
-      "commit": "18a997c57dbbb485dc38f05705e20c518a26b9d8",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1530,7 +1530,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "not_accepted",
-      "observed_at": "2026-12-02T01:47:09.136Z",
+      "observed_at": "2026-12-02T03:22:42.847Z",
       "deviation": "模擬の試験。検索（Brave の形）・公開ページ・要約のモデル（Gemini の形）は 127.0.0.1 の模擬の HTTPS サーバー（模擬の TLS の鍵）で、名前解決は表、予算は合成の通貨 XTS、鍵・検索語・本文は合成の値。Core は同じプロセス（再起動のケースは子プロセスを強制終了した後に同じプロセスで起動し直した）。実 API・実サイト・実請求・実機は未実施（B15 と本人の承認の後）。日本語の要約の品質・実際のインジェクションへの耐性・調査の画面は観測していない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1538,7 +1538,7 @@
     {
       "case_id": "B12-crash-during-search",
       "kind": "simulated",
-      "commit": "18a997c57dbbb485dc38f05705e20c518a26b9d8",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1552,7 +1552,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "failed",
-      "observed_at": "2026-12-02T01:47:09.136Z",
+      "observed_at": "2026-12-02T03:22:42.847Z",
       "deviation": "模擬の試験。検索（Brave の形）・公開ページ・要約のモデル（Gemini の形）は 127.0.0.1 の模擬の HTTPS サーバー（模擬の TLS の鍵）で、名前解決は表、予算は合成の通貨 XTS、鍵・検索語・本文は合成の値。Core は同じプロセス（再起動のケースは子プロセスを強制終了した後に同じプロセスで起動し直した）。実 API・実サイト・実請求・実機は未実施（B15 と本人の承認の後）。日本語の要約の品質・実際のインジェクションへの耐性・調査の画面は観測していない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1560,7 +1560,7 @@
     {
       "case_id": "B12-crash-during-summary",
       "kind": "simulated",
-      "commit": "18a997c57dbbb485dc38f05705e20c518a26b9d8",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1574,7 +1574,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "failed",
-      "observed_at": "2026-12-02T01:47:09.136Z",
+      "observed_at": "2026-12-02T03:22:42.847Z",
       "deviation": "模擬の試験。検索（Brave の形）・公開ページ・要約のモデル（Gemini の形）は 127.0.0.1 の模擬の HTTPS サーバー（模擬の TLS の鍵）で、名前解決は表、予算は合成の通貨 XTS、鍵・検索語・本文は合成の値。Core は同じプロセス（再起動のケースは子プロセスを強制終了した後に同じプロセスで起動し直した）。実 API・実サイト・実請求・実機は未実施（B15 と本人の承認の後）。日本語の要約の品質・実際のインジェクションへの耐性・調査の画面は観測していない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1582,7 +1582,7 @@
     {
       "case_id": "B12-crash-before-first-page",
       "kind": "simulated",
-      "commit": "18a997c57dbbb485dc38f05705e20c518a26b9d8",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1596,7 +1596,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "completed",
-      "observed_at": "2026-12-02T01:47:09.136Z",
+      "observed_at": "2026-12-02T03:22:42.847Z",
       "deviation": "模擬の試験。検索（Brave の形）・公開ページ・要約のモデル（Gemini の形）は 127.0.0.1 の模擬の HTTPS サーバー（模擬の TLS の鍵）で、名前解決は表、予算は合成の通貨 XTS、鍵・検索語・本文は合成の値。Core は同じプロセス（再起動のケースは子プロセスを強制終了した後に同じプロセスで起動し直した）。実 API・実サイト・実請求・実機は未実施（B15 と本人の承認の後）。日本語の要約の品質・実際のインジェクションへの耐性・調査の画面は観測していない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1604,7 +1604,7 @@
     {
       "case_id": "B12-crash-after-first-page",
       "kind": "simulated",
-      "commit": "18a997c57dbbb485dc38f05705e20c518a26b9d8",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1618,7 +1618,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "completed",
-      "observed_at": "2026-12-02T01:47:09.136Z",
+      "observed_at": "2026-12-02T03:22:42.847Z",
       "deviation": "模擬の試験。検索（Brave の形）・公開ページ・要約のモデル（Gemini の形）は 127.0.0.1 の模擬の HTTPS サーバー（模擬の TLS の鍵）で、名前解決は表、予算は合成の通貨 XTS、鍵・検索語・本文は合成の値。Core は同じプロセス（再起動のケースは子プロセスを強制終了した後に同じプロセスで起動し直した）。実 API・実サイト・実請求・実機は未実施（B15 と本人の承認の後）。日本語の要約の品質・実際のインジェクションへの耐性・調査の画面は観測していない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1626,7 +1626,7 @@
     {
       "case_id": "B12-renotify-after-restart",
       "kind": "simulated",
-      "commit": "18a997c57dbbb485dc38f05705e20c518a26b9d8",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1640,7 +1640,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "completed",
-      "observed_at": "2026-12-02T01:47:09.136Z",
+      "observed_at": "2026-12-02T03:22:42.847Z",
       "deviation": "模擬の試験。検索（Brave の形）・公開ページ・要約のモデル（Gemini の形）は 127.0.0.1 の模擬の HTTPS サーバー（模擬の TLS の鍵）で、名前解決は表、予算は合成の通貨 XTS、鍵・検索語・本文は合成の値。Core は同じプロセス（再起動のケースは子プロセスを強制終了した後に同じプロセスで起動し直した）。実 API・実サイト・実請求・実機は未実施（B15 と本人の承認の後）。日本語の要約の品質・実際のインジェクションへの耐性・調査の画面は観測していない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"

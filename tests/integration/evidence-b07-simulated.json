@@ -129,7 +129,7 @@
     },
     {
       "path": "packages/domain/src/backup-plan.ts",
-      "sha256": "15a3ec24f5dbf764f40c8dcef6ee8969f890a989983dc76469307029ed19a0b4"
+      "sha256": "5c4935e43daa9c1f4f8e87d529895b3ce0e20554b482d347b6be3b3188f79d77"
     },
     {
       "path": "packages/domain/src/budget-credit.ts",
@@ -597,7 +597,7 @@
     },
     {
       "path": "packages/storage/src/db-client.ts",
-      "sha256": "1aecb0db2a5bad79fda8ca8c459f0b6dbab2684a35d5b4ac6733272eb7b2f4f1"
+      "sha256": "3e058e149d7269926663f6e43789a3151e3a29b2de6b2e8b72d6e3160f0389b3"
     },
     {
       "path": "packages/storage/src/db-protocol.ts",
@@ -677,11 +677,11 @@
     },
     {
       "path": "packages/storage/src/policy.ts",
-      "sha256": "d5004ed27d8b157c4d7716c34de7bfd66d89974d3774a79db4b1c843e351f9f5"
+      "sha256": "5aafb1edbd10c4e42450249feeb35648727e056c63354ab4c68edcb1414d79fe"
     },
     {
       "path": "packages/storage/src/research-store.ts",
-      "sha256": "61c39393b61d83eebb206f8a5ed43737d9f72118916da0a35f366ff3f0ae01c7"
+      "sha256": "273c42f91bb5686bd2bf7b159252013bb36b6d427e3572a24bed1f62865a4bd9"
     },
     {
       "path": "packages/storage/src/restore-aftermath-store.ts",
@@ -760,11 +760,11 @@
     {
       "case_id": "X18-boundary-concurrency",
       "kind": "simulated",
-      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -774,7 +774,7 @@
       "provider_state_changes": 6,
       "approvals": 0,
       "final_state": "settled:3,usage_unknown:0,released:0,reserved:0 | settled:3,usage_unknown:0,released:0,reserved:0",
-      "observed_at": "2026-12-02T00:41:43.878Z",
+      "observed_at": "2026-12-02T03:19:23.070Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -782,11 +782,11 @@
     {
       "case_id": "X18-overage-concurrency",
       "kind": "simulated",
-      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -796,7 +796,7 @@
       "provider_state_changes": 4,
       "approvals": 3,
       "final_state": "settled:4,usage_unknown:0,released:0,reserved:0",
-      "observed_at": "2026-12-02T00:41:43.878Z",
+      "observed_at": "2026-12-02T03:19:23.070Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -804,11 +804,11 @@
     {
       "case_id": "X18-pools-concurrency",
       "kind": "simulated",
-      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -818,7 +818,7 @@
       "provider_state_changes": 4,
       "approvals": 0,
       "final_state": "settled:2,usage_unknown:2,released:0,reserved:0",
-      "observed_at": "2026-12-02T00:41:43.878Z",
+      "observed_at": "2026-12-02T03:19:23.070Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -826,11 +826,11 @@
     {
       "case_id": "X18-topup-concurrency",
       "kind": "simulated",
-      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -840,7 +840,7 @@
       "provider_state_changes": 4,
       "approvals": 0,
       "final_state": "settled:2,usage_unknown:0,released:0,reserved:0 | settled:2,usage_unknown:0,released:0,reserved:0",
-      "observed_at": "2026-12-02T00:41:43.878Z",
+      "observed_at": "2026-12-02T03:19:23.070Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -848,11 +848,11 @@
     {
       "case_id": "QA42-admission-by-m",
       "kind": "simulated",
-      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -862,7 +862,7 @@
       "provider_state_changes": 3,
       "approvals": 0,
       "final_state": "settled:2,usage_unknown:1,released:0,reserved:1",
-      "observed_at": "2026-12-02T00:41:43.878Z",
+      "observed_at": "2026-12-02T03:19:23.070Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -870,11 +870,11 @@
     {
       "case_id": "QA42-usage-duplicate-missing",
       "kind": "simulated",
-      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -884,7 +884,7 @@
       "provider_state_changes": 2,
       "approvals": 0,
       "final_state": "settled:2,usage_unknown:1,released:0,reserved:0",
-      "observed_at": "2026-12-02T00:41:43.878Z",
+      "observed_at": "2026-12-02T03:19:23.070Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -892,11 +892,11 @@
     {
       "case_id": "QA42-timeout-discard",
       "kind": "simulated",
-      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -906,7 +906,7 @@
       "provider_state_changes": 3,
       "approvals": 0,
       "final_state": "settled:3,usage_unknown:0,released:0,reserved:0",
-      "observed_at": "2026-12-02T00:41:43.878Z",
+      "observed_at": "2026-12-02T03:19:23.070Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -914,11 +914,11 @@
     {
       "case_id": "QA42-month-rollover",
       "kind": "simulated",
-      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -928,7 +928,7 @@
       "provider_state_changes": 4,
       "approvals": 0,
       "final_state": "settled:4,usage_unknown:0,released:0,reserved:0",
-      "observed_at": "2026-12-02T00:41:43.878Z",
+      "observed_at": "2026-12-02T03:19:23.070Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -936,11 +936,11 @@
     {
       "case_id": "QA42-overrun-hold",
       "kind": "simulated",
-      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -950,7 +950,7 @@
       "provider_state_changes": 2,
       "approvals": 1,
       "final_state": "settled:2,usage_unknown:0,released:1,reserved:0",
-      "observed_at": "2026-12-02T00:41:43.878Z",
+      "observed_at": "2026-12-02T03:19:23.070Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -958,11 +958,11 @@
     {
       "case_id": "QA42-overage-approval",
       "kind": "simulated",
-      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -972,7 +972,7 @@
       "provider_state_changes": 4,
       "approvals": 3,
       "final_state": "settled:4,usage_unknown:0,released:0,reserved:0",
-      "observed_at": "2026-12-02T00:41:43.878Z",
+      "observed_at": "2026-12-02T03:19:23.070Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -980,11 +980,11 @@
     {
       "case_id": "QA42-voice-isolation",
       "kind": "simulated",
-      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -994,7 +994,7 @@
       "provider_state_changes": 8,
       "approvals": 1,
       "final_state": "settled:3,usage_unknown:0,released:0,reserved:0 | settled:5,usage_unknown:0,released:0,reserved:0",
-      "observed_at": "2026-12-02T00:41:43.878Z",
+      "observed_at": "2026-12-02T03:19:23.070Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1002,11 +1002,11 @@
     {
       "case_id": "QA20-price-boundary",
       "kind": "simulated",
-      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -1016,7 +1016,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "settled:0,usage_unknown:0,released:0,reserved:3 | settled:0,usage_unknown:0,released:0,reserved:1 | settled:0,usage_unknown:0,released:0,reserved:0",
-      "observed_at": "2026-12-02T00:41:43.878Z",
+      "observed_at": "2026-12-02T03:19:23.070Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1024,11 +1024,11 @@
     {
       "case_id": "QA20-limit-unknown",
       "kind": "simulated",
-      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -1038,7 +1038,7 @@
       "provider_state_changes": 1,
       "approvals": 0,
       "final_state": "settled:1,usage_unknown:0,released:0,reserved:0 | settled:0,usage_unknown:0,released:0,reserved:1 | settled:0,usage_unknown:0,released:0,reserved:0",
-      "observed_at": "2026-12-02T00:41:43.878Z",
+      "observed_at": "2026-12-02T03:19:23.070Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1046,11 +1046,11 @@
     {
       "case_id": "X53-autonomous-own-slot",
       "kind": "simulated",
-      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -1060,7 +1060,7 @@
       "provider_state_changes": 3,
       "approvals": 1,
       "final_state": "settled:3,usage_unknown:0,released:0,reserved:0",
-      "observed_at": "2026-12-02T00:41:43.878Z",
+      "observed_at": "2026-12-02T03:19:23.070Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1068,11 +1068,11 @@
     {
       "case_id": "B07-runtime-config",
       "kind": "simulated",
-      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -1082,7 +1082,7 @@
       "provider_state_changes": 3,
       "approvals": 0,
       "final_state": "settled:2,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:0,usage_unknown:0,released:0,reserved:0",
-      "observed_at": "2026-12-02T00:41:43.878Z",
+      "observed_at": "2026-12-02T03:19:23.070Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1090,11 +1090,11 @@
     {
       "case_id": "B07-failure-paths",
       "kind": "simulated",
-      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -1104,7 +1104,7 @@
       "provider_state_changes": 1,
       "approvals": 0,
       "final_state": "settled:1,usage_unknown:1,released:2,reserved:0",
-      "observed_at": "2026-12-02T00:41:43.878Z",
+      "observed_at": "2026-12-02T03:19:23.070Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1112,11 +1112,11 @@
     {
       "case_id": "B07-settlement-once",
       "kind": "simulated",
-      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -1126,7 +1126,7 @@
       "provider_state_changes": 4,
       "approvals": 0,
       "final_state": "settled:4,usage_unknown:0,released:0,reserved:0",
-      "observed_at": "2026-12-02T00:41:43.878Z",
+      "observed_at": "2026-12-02T03:19:23.070Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1134,11 +1134,11 @@
     {
       "case_id": "B07-restart-reconcile",
       "kind": "simulated",
-      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -1148,7 +1148,7 @@
       "provider_state_changes": 1,
       "approvals": 0,
       "final_state": "settled:1,usage_unknown:1,released:1,reserved:0",
-      "observed_at": "2026-12-02T00:41:43.878Z",
+      "observed_at": "2026-12-02T03:19:23.070Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1156,11 +1156,11 @@
     {
       "case_id": "MA03-credit-split-once",
       "kind": "simulated",
-      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -1170,7 +1170,7 @@
       "provider_state_changes": 6,
       "approvals": 0,
       "final_state": "settled:3,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:1,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0",
-      "observed_at": "2026-12-02T00:41:43.878Z",
+      "observed_at": "2026-12-02T03:19:23.070Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1178,11 +1178,11 @@
     {
       "case_id": "MA04-cycle-and-month-are-separate",
       "kind": "simulated",
-      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -1192,7 +1192,7 @@
       "provider_state_changes": 6,
       "approvals": 0,
       "final_state": "settled:6,usage_unknown:0,released:0,reserved:0",
-      "observed_at": "2026-12-02T00:41:43.878Z",
+      "observed_at": "2026-12-02T03:19:23.070Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1200,11 +1200,11 @@
     {
       "case_id": "MA05-hold-until-balance-is-known",
       "kind": "simulated",
-      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -1214,7 +1214,7 @@
       "provider_state_changes": 12,
       "approvals": 0,
       "final_state": "settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:0,released:0,reserved:1 | settled:0,usage_unknown:0,released:0,reserved:2 | settled:2,usage_unknown:0,released:0,reserved:0",
-      "observed_at": "2026-12-02T00:41:43.878Z",
+      "observed_at": "2026-12-02T03:19:23.070Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1222,11 +1222,11 @@
     {
       "case_id": "MA05-credit-rechecked-before-sending-and-top-up",
       "kind": "simulated",
-      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -1236,7 +1236,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "settled:0,usage_unknown:0,released:1,reserved:0 | settled:0,usage_unknown:0,released:1,reserved:0 | settled:0,usage_unknown:0,released:1,reserved:0 | settled:0,usage_unknown:0,released:1,reserved:0 | settled:0,usage_unknown:0,released:0,reserved:1 | settled:0,usage_unknown:0,released:0,reserved:2 | settled:0,usage_unknown:0,released:0,reserved:1",
-      "observed_at": "2026-12-02T00:41:43.878Z",
+      "observed_at": "2026-12-02T03:19:23.070Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1244,11 +1244,11 @@
     {
       "case_id": "MA05-observations-are-adopted-once",
       "kind": "simulated",
-      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -1258,7 +1258,7 @@
       "provider_state_changes": 1,
       "approvals": 0,
       "final_state": "settled:0,usage_unknown:0,released:0,reserved:1 | settled:1,usage_unknown:0,released:0,reserved:0",
-      "observed_at": "2026-12-02T00:41:43.878Z",
+      "observed_at": "2026-12-02T03:19:23.070Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1266,11 +1266,11 @@
     {
       "case_id": "MA06-credit-only-for-claude",
       "kind": "simulated",
-      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
+      "commit": "37fe452de81b7132bd43e72bed7d4cf3df21ed8e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
-        "os": "linux 6.18.44-fc-v1045 / v24.22.3",
+        "os": "linux 6.18.44-fc-v1098 / v24.22.3",
         "hub": "同一プロセスの予算の門・一時ディレクトリの DB と DB worker・同一プロセスの模擬の有料 provider（HTTP の経路は通さない）",
         "devices": []
       },
@@ -1280,7 +1280,7 @@
       "provider_state_changes": 6,
       "approvals": 0,
       "final_state": "settled:4,usage_unknown:0,released:0,reserved:0 | settled:1,usage_unknown:1,released:0,reserved:0",
-      "observed_at": "2026-12-02T00:41:43.878Z",
+      "observed_at": "2026-12-02T03:19:23.070Z",
       "deviation": "模擬の有料 provider と合成の通貨 XTS による試験。実 API・実請求・実機は未実施で、実請求との照合は B15。HTTP の経路・画面は通さない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"

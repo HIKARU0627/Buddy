@@ -6,9 +6,13 @@
 //   3. domain の sweepPlan で計画を作る（時計は注入。時計が巻き戻ったら、命令へ渡す now を最終確認の時刻にする）。
 //      最終確認時刻は命令の前にファイルへ書く（書けなければ消さずに失敗として閉じる）。
 //   4. 計画の操作を DB worker の命令で実行する（本文の削除・90 日の削除・予算の月の削除・取り消しの記録の掃除・
-//      発言／元情報／派生物の期限削除・記憶の見直し待ちと期限削除）。
+//      発言／元情報／派生物の期限削除・記憶の見直し待ちと期限削除）。続けて、計画の外で期限を DB が判定する記録の保持を
+//      行う（閉じた気づきの題・抄録 7 日と識別子 97 日の candidate.sweep、保持を過ぎた調査の research.purge_expired。
+//      ADR 0216）。どちらも 3. の時計の判定を通した now を渡す。
 //   5. 掃除の記録（SweepRecord）を確定してゲートを開き、実際に消せた物の知らせを NoticeSink に渡す。
 //   6. 削除を伴ったときだけ WAL を切り詰め、間隔（既定 1 日）を空けて VACUUM する（後始末は記録の外。ADR 0053）。
+//   7. 定期の確認（tick）で始めた掃除の後だけ、追いの処理（followUp）を 1 つ回す（記録の外。ゲートが開いた後。製品は気づきの
+//      時間による遷移。起動・復帰の直後の掃除の後は回さない。ADR 0216）。
 // 忘却の経路も COMMIT の後に同じ切り詰めをこの job に頼む（truncateLogAfterForget。U440、ADR 0186）。切り詰められなかった
 // ときは 6. の保留に入れ、次の掃除の後に試す。
 // 掃除の記録（SweepRecord）を startupGate に渡し、済むまで検索・クラウドへの送信・自動利用を許さない。
@@ -49,6 +53,7 @@ import type {
   ExpiryFamily,
   MemoryScheduleValue,
   OperationCursor,
+  ResearchPurgeValue,
   RetentionBatchValue,
   UndoPurgeValue,
 } from '@buddy/storage';
@@ -92,6 +97,17 @@ export interface RetentionSweepPort {
   ): Promise<{ readonly memory_id: string; readonly deleted: boolean }>;
   // 0010 より前の予算の行の delete_at を月ごとに埋める。
   backfillBudget?(month: string): Promise<BudgetBackfillValue>;
+  // 以下は ADR 0216。計画（sweepPlan）の入力に行を入れず、掃除のたびに時計の判定を通した now を渡して、DB worker が期限を
+  // 判定する記録の保持。省略した口は呼ばない（試験用。製品の createRetentionSweepPort は必ず持つ）。
+  // 閉じた気づき（解決・却下）の題・抄録（7 日）と識別子の行（97 日）を消す（candidate.sweep）。件数だけを返す。
+  sweepCandidates?(now: number): Promise<CandidateSweepCount>;
+  // 保持（終端から 7 日）を過ぎた調査を、出典・試行・検査の記録と一緒に消す（research.purge_expired）。
+  purgeExpiredResearch?(now: number): Promise<ResearchPurgeValue>;
+}
+
+export interface CandidateSweepCount {
+  readonly content_deleted: number;
+  readonly deleted: number;
 }
 
 export class RetentionSweepCallError extends Error {
@@ -215,6 +231,25 @@ export function createRetentionSweepPort(
       failure(result);
       return result.value;
     },
+    async sweepCandidates(now) {
+      const result = await store.candidate({
+        kind: 'candidate.sweep',
+        now: new Date(now).toISOString(),
+      });
+      failure(result);
+      return {
+        content_deleted: result.value.content_deleted.length,
+        deleted: result.value.deleted.length,
+      };
+    },
+    async purgeExpiredResearch(now) {
+      const result = await store.research({
+        kind: 'research.purge_expired',
+        now: new Date(now).toISOString(),
+      });
+      failure(result);
+      return result.value;
+    },
   };
 }
 
@@ -240,6 +275,10 @@ export interface RetentionSweeperOptions {
   // 期限切れの知らせの受け取り（運搬は UI-05。U40）。
   readonly notices?: NoticeSink;
   readonly newNoticeId?: () => string;
+  // 定期の確認（tick）で始めた掃除の記録を確定した後に、1 つずつ回す追いの処理（ADR 0216。製品は気づきの時間による遷移）。
+  // ゲートを開けた後に回すので、ゲートの判定にも idle() にも関わらない。前の回が走っていれば重ねない。例外は記録して捨てる。
+  // 起動・復帰（epoch の始め）の直後の掃除の後は回さない（端末が繋ぎ直す前に知らせを出さない。ADR 0207 の U757 と同じ考え）。
+  readonly followUp?: () => Promise<void>;
 }
 
 const DEFAULT_VACUUM_INTERVAL_MS = 24 * 60 * 60_000;
@@ -320,6 +359,8 @@ export class RetentionSweeper {
   readonly #backfilled = new Set<string>();
   #timer: NodeJS.Timeout | null = null;
   #closed = false;
+  readonly #followUp: (() => Promise<void>) | undefined;
+  #followUpRunning: Promise<void> | null = null;
 
   constructor(options: RetentionSweeperOptions) {
     this.#port = options.port;
@@ -335,6 +376,7 @@ export class RetentionSweeper {
     this.#monotonic = options.monotonic;
     this.#notices = options.notices;
     this.#newNoticeId = options.newNoticeId ?? randomUUID;
+    this.#followUp = options.followUp;
     // ファイルを使うときは、読み終えるまで判定できない（missing 扱い。最初の掃除が読む）。
     this.#clockState = this.#clock === undefined ? 'verified' : 'missing';
     this.#clockLoaded = this.#clock === undefined;
@@ -382,7 +424,28 @@ export class RetentionSweeper {
       return;
     }
     if (sweepDue(this.#lastCompletedAt, iso(now)))
-      void this.runOnce(false).catch(() => undefined);
+      void this.runOnce(false)
+        .then(() => {
+          this.#startFollowUp();
+        })
+        .catch(() => undefined);
+  }
+
+  // 追いの処理を 1 つ始める（記録の外。前の回が走っていれば重ねない。停止の後は始めない）。
+  #startFollowUp(): void {
+    const followUp = this.#followUp;
+    if (followUp === undefined || this.#followUpRunning !== null) return;
+    if (this.#closed) return;
+    this.#followUpRunning = Promise.resolve()
+      .then(followUp)
+      .catch(() => {
+        this.#log(
+          '保存期限の掃除の後の追いの処理（気づきの時間による遷移）に失敗しました。次の掃除の後にもう一度試します。',
+        );
+      })
+      .finally(() => {
+        this.#followUpRunning = null;
+      });
   }
 
   // 壁時計の進みが確認の間隔に比べて大きく離れた（スリープ・長い停止・時計の操作）か、単調時計より壁時計が大きく進んだ。
@@ -445,10 +508,11 @@ export class RetentionSweeper {
     return this.#running ?? Promise.resolve(this.#record);
   }
 
-  // 掃除と後始末がすべて終わるまで待つ（停止の前。DB を閉じる前に呼ぶ）。
+  // 掃除と後始末・追いの処理がすべて終わるまで待つ（停止の前。DB を閉じる前に呼ぶ）。
   async drain(): Promise<void> {
     for (;;) {
-      const pending = this.#running ?? this.#maintenance;
+      const pending =
+        this.#running ?? this.#maintenance ?? this.#followUpRunning;
       if (pending === null) return;
       await pending.then(
         () => undefined,
@@ -798,6 +862,11 @@ export class RetentionSweeper {
       failed += expiry.failed;
       deleted += expiry.deleted;
 
+      // 閉じた気づきの保持と、保持を過ぎた調査（ADR 0216）。計画の外で、DB worker が同じ now で期限を判定する。行を特定
+      // できない命令なので、失敗は行の隔離にせず失敗に数える（ゲートを閉じ、次の掃除でもう一度試す）。
+      const records = await this.#runRecordRetention(effectiveNow, settle);
+      deleted += records;
+
       // 予算の記録。時計の状態が判定できない間は消さない（巻き戻りを見逃して早く消さない側へ倒す。J4）。
       if (this.#clockState === 'verified') {
         const budget = await this.#runBudget(
@@ -866,6 +935,37 @@ export class RetentionSweeper {
       };
     }
     return this.#record;
+  }
+
+  // 閉じた気づき（candidate.sweep）と保持を過ぎた調査（research.purge_expired）。片方が失敗しても、もう片方は行う。
+  async #runRecordRetention(
+    now: number,
+    settle: (
+      error: unknown,
+      family: SweepRow['family'] | null,
+      id: string | null,
+    ) => void,
+  ): Promise<number> {
+    let deleted = 0;
+    if (this.#port.sweepCandidates !== undefined) {
+      this.#checkOpen();
+      try {
+        const swept = await this.#port.sweepCandidates(now);
+        deleted += swept.content_deleted + swept.deleted;
+      } catch (error) {
+        settle(error, null, null);
+      }
+    }
+    if (this.#port.purgeExpiredResearch !== undefined) {
+      this.#checkOpen();
+      try {
+        const purged = await this.#port.purgeExpiredResearch(now);
+        deleted += purged.purged;
+      } catch (error) {
+        settle(error, null, null);
+      }
+    }
+    return deleted;
   }
 
   #failureClass(error: unknown): RetentionFailureClass {

@@ -210,6 +210,8 @@ import type {
   ResearchSearchPort,
   ResearchSummarizePort,
 } from './research-executor.js';
+import { researchPortsSetup } from './research-ports.js';
+import type { ResearchProviderOptions } from './research-ports.js';
 import { persistCandidateDrafts } from './candidate-intake.js';
 import type { BackgroundJobAcceptor } from './turn-ports.js';
 import { createSyncScheduler } from './sync-scheduler.js';
@@ -452,8 +454,8 @@ export interface StartCoreOptions {
   // 渡したときだけ動かす（CLI の start が有効にする）。
   readonly sync?: CoreSyncOptions;
   // 公開 Web 調査（B12-05、ADR 0141）。検索・取得・要約の口を渡したときだけ、受付器と実行器を作り、
-  // 起動時の回復（再開・再通知・孤児の取消）を回す。実アダプターは B12-03・B12-04 で、渡されなければ
-  // 調査の受付は従来どおり閉じたまま（受け付けだけを先に生かすことはない。ADR 0135）。
+  // 起動時の回復（再開・再通知・孤児の取消）を回す。渡されなければ調査の受付は従来どおり閉じたまま（受け付けだけを
+  // 先に生かすことはない。ADR 0135）。製品は鍵と送信の口（provider）を渡し、3 つの口がそろったときだけ開く（ADR 0214）。
   readonly research?: CoreResearchOptions;
   // 接続の作成・OAuth（B03-04、ADR 0144）。トークンの KeyStore を渡したときだけ、認可の開始・解除の経路と
   // ループバックの戻り先を開き、同期の対象とトークンの出所の既定として OAuth サービスを使う
@@ -485,11 +487,15 @@ export interface CoreGoogleOAuthProviderOptions extends CoreOAuthProviderOptions
   readonly clientSecret?: string;
 }
 
-export interface CoreResearchOptions {
-  readonly search: ResearchSearchPort;
-  readonly fetch: ResearchFetchPort;
-  readonly summarize: ResearchSummarizePort;
-}
+// 口をそのまま渡す（試験の模擬）か、鍵と送信の口を渡して起動の時点で口を組み立てる（製品。ADR 0214）。組み立てでは、
+// 予算の門の後に検索・取得・要約の 3 つの口を作り、そろわなければ調査を開かない（researchPortsSetup）。
+export type CoreResearchOptions =
+  | {
+      readonly search: ResearchSearchPort;
+      readonly fetch: ResearchFetchPort;
+      readonly summarize: ResearchSummarizePort;
+    }
+  | { readonly provider: ResearchProviderOptions };
 
 export interface CoreSyncOptions {
   // 接続ごとのアクセストークンの出所（Google）。接続の作成（B03-04）が用意する。省略した接続は走査しない。
@@ -1410,17 +1416,39 @@ export async function startCore(
       syncScheduler.start();
     }
     syncRun = { executor: syncExecutor, scheduler: syncScheduler };
+    const startedBudget = await startBudgetGate(
+      dataDir,
+      options,
+      opened.store,
+      now,
+      log,
+    );
+    budget = startedBudget.gate;
+    budgetTimer = startedBudget.timer;
     // 公開 Web 調査の受付と実行器（B12-05、ADR 0141）。口が渡されたときだけ作る。完了の知らせは
     // 候補（research_done）の作成で、識別子は kind・workflow_id・完了の版（domain が正本）。
     // データ鍵は保持せず、知らせるたびに鍵の保管庫から読み直す（候補の経路と同じ）。
-    // 起動時の回復は、排他ロックで旧 Core の終了が担保された後に回す（HTTPS の受付より前）。
-    if (options.research !== undefined) {
+    // 起動時の回復は、排他ロックで旧 Core の終了が担保された後、予算の門を始めた後に回す（HTTPS の受付より前。回復で
+    // 再開した調査は、検索・要約で予算の門を使う）。
+    // 製品の口（鍵と送信の口）は予算の門を使うので、予算の門を始めた後に組み立てる（ADR 0214）。3 つの口がそろわ
+    // なければ実行器を作らず、調査の受付は閉じたまま。
+    const researchPorts =
+      options.research === undefined
+        ? null
+        : 'provider' in options.research
+          ? researchPortsSetup(
+              options.research.provider,
+              startedBudget.gate,
+              log,
+            )
+          : options.research;
+    if (researchPorts !== null) {
       const researchStore = opened.store;
       researchRun = createResearchExecutor({
         store: researchStore,
-        search: options.research.search,
-        fetch: options.research.fetch,
-        summarize: options.research.summarize,
+        search: researchPorts.search,
+        fetch: researchPorts.fetch,
+        summarize: researchPorts.summarize,
         retention: {
           ready: async () => {
             await retention?.idle();
@@ -1480,15 +1508,6 @@ export async function startCore(
           `調査の回復: 孤児の取消 ${recovered.orphans_canceled} 件・保持を過ぎた削除 ${recovered.expired} 件。`,
         );
     }
-    const startedBudget = await startBudgetGate(
-      dataDir,
-      options,
-      opened.store,
-      now,
-      log,
-    );
-    budget = startedBudget.gate;
-    budgetTimer = startedBudget.timer;
     {
       const backupKeys =
         options.backup?.keyStore ??

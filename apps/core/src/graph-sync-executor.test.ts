@@ -98,6 +98,9 @@ function buildFakeConnector(fake: FakeConnector): GraphMailConnector {
     async listMailFolders() {
       throw new Error('unused');
     },
+    async getMessage() {
+      throw new Error('unused');
+    },
     async listMessagesPage(
       folderId: string,
       query: GraphMessageQuery = {},

@@ -32,7 +32,10 @@ import type {
 } from '@buddy/storage';
 import { webResearchNotificationParts } from '@buddy/domain';
 import type { StorageBoundaryCommand } from '@buddy/domain';
-import { createGoogleReadConnector } from '@buddy/connectors';
+import {
+  createGoogleReadConnector,
+  createGraphMailConnector,
+} from '@buddy/connectors';
 import type { ResearchJobRecord } from '@buddy/storage';
 import {
   UNAVAILABLE_TAILSCALE_STATUS,
@@ -1316,27 +1319,36 @@ export async function startCore(
               lease: () => (retention as RetentionSweeper).lease(),
             },
           });
-    // 気づきの根拠を許可範囲から取り直す口（Issue #271 の残り (1)、ADR 0201）。Google のトークンの口と同期の対象（口座・取得
-    // 集合）があるときだけ作る。取り直す先は候補を作ったときに控えた由来の位置だけで、今の接続の口座・取得集合・選んだ
-    // カレンダーと照合する。記録しない会話の間は読まない（保存境界の保持者が無い組み立てでは記録しない会話として扱う）。
-    // メールの引用の本文の作り方（mailText）は、製品の抽出の入力がまだ無いので渡さない（メールの引用は出さない。U683）。
+    // 気づきの根拠を許可範囲から取り直す口（Issue #271 の残り (1)、ADR 0201）。Google か Microsoft のトークンの口と同期の
+    // 対象（口座・取得集合）があるときだけ作る。取り直す先は候補を作ったときに控えた由来の位置だけで、今の接続の口座・
+    // 取得集合・選んだカレンダーと照合する。記録しない会話の間は読まない（保存境界の保持者が無い組み立てでは記録しない
+    // 会話として扱う）。メールの引用の本文の作り方（mailText・outlookText）は、製品の抽出の入力がまだ無いので渡さない
+    // （メールの引用は出さず、件名・本文も読まない。U683）。Outlook のメールは 1 通を ImmutableId で読む（U682）。
     const candidateEvidence: CandidateEvidenceSource | null =
-      googleTokenSourceFor === undefined || syncTargetsFor === undefined
+      (googleTokenSourceFor === undefined &&
+        graphTokenSourceFor === undefined) ||
+      syncTargetsFor === undefined
         ? null
         : createCandidateEvidenceSource({
             store: opened.store,
             targetsFor: syncTargetsFor,
             calendarFor: (connection) => {
-              const tokenSource = googleTokenSourceFor(connection);
+              const tokenSource = googleTokenSourceFor?.(connection) ?? null;
               return tokenSource === null
                 ? null
                 : createGoogleReadConnector({ tokenSource }).calendar;
             },
             gmailFor: (connection) => {
-              const tokenSource = googleTokenSourceFor(connection);
+              const tokenSource = googleTokenSourceFor?.(connection) ?? null;
               return tokenSource === null
                 ? null
                 : createGoogleReadConnector({ tokenSource }).gmail;
+            },
+            outlookFor: (connection) => {
+              const accessToken = graphTokenSourceFor?.(connection) ?? null;
+              return accessToken === null
+                ? null
+                : createGraphMailConnector({ accessToken });
             },
             zone: () => deviceTimeZone(),
             storage: {

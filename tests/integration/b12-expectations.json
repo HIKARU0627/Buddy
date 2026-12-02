@@ -1,0 +1,1000 @@
+{
+  "description": "B12-06（Issue #27）の模擬の統合試験の手書きの期待値。設計 05・10 §5 と ADR 0077・0126〜0129・0135・0141・0190・0208・0210・0214 の規則から手で導いた値で、実装の関数から作らない。予算は合成の通貨 XTS（要約の M = 入力 81,920 + 出力 8,192 = 90,112・実費 = 3,000 + 200 + 100 = 3,300、検索の M = 2 × 1.5 = 3・実費 2）。research.searches は [結果, ヒット数, 失敗の原因]、pages は [結果, 応答の状態, リダイレクトの数]、sources は [題, 出典の要約, URL]。requests.pages は模擬の Web が受けたページの要求のラベル（受けた順）。residue は合成の目印のラベルで、stored はデータディレクトリ（DB・WAL・状態ファイル。実行中と停止の後）、logs は Core のログ（子プロセスの Core を含む）、model_request は要約の要求の本文で見つかったもの。query（検索語）と body_head（抜粋に入る本文の先頭）は保存してよい値（ADR 0126・0127）で、陽性の対照。",
+  "seeds": [12, 1206, 2027],
+  "db_version": "27",
+  "cases": [
+    {
+      "id": "B12-cited-summary",
+      "condition": "正常: 2 件のヒットを読み、出典つきの要約で完了する",
+      "faults": [],
+      "expected": {
+        "turn": {
+          "status": 200,
+          "turn_status": "background",
+          "reply_text": "受け付けました。終わったら知らせます。",
+          "workflow_id": true
+        },
+        "research": {
+          "state": "completed",
+          "stop_reason": null,
+          "summary": "合成の要約です [1][2]。",
+          "unread_count": 0,
+          "scope_reduced": false,
+          "notified": true,
+          "searches": [["hits", 2, null]],
+          "search_denials": [],
+          "pages": [
+            ["read", 200, 0],
+            ["read", 200, 0]
+          ],
+          "summary_attempt": "ok",
+          "sources": [
+            ["合成のページA", "合成の要点1", null],
+            ["合成のページB", "合成の要点2", null]
+          ]
+        },
+        "research_done": 1,
+        "reservations": [
+          {
+            "pool": "llm",
+            "status": "settled",
+            "max_liability": "90112",
+            "actual_gross": "3300",
+            "dispatched": true
+          },
+          {
+            "pool": "search",
+            "status": "settled",
+            "max_liability": "3",
+            "actual_gross": "2",
+            "dispatched": true
+          }
+        ],
+        "requests": { "search": 1, "pages": ["A", "B"], "model": 1 },
+        "private_connects": 0,
+        "credentials": {
+          "search_key_header": 1,
+          "model_key_header": 1,
+          "page_credential_headers": 0
+        },
+        "residue": {
+          "stored": ["body_head", "query"],
+          "logs": [],
+          "model_request": ["body_head", "body_tail", "query"]
+        },
+        "model_pages": ["合成のページA", "合成のページB"]
+      }
+    },
+    {
+      "id": "B12-zero-hits",
+      "condition": "検索の結果が 0 件",
+      "faults": ["search_zero_hits"],
+      "expected": {
+        "turn": {
+          "status": 200,
+          "turn_status": "background",
+          "reply_text": "受け付けました。終わったら知らせます。",
+          "workflow_id": true
+        },
+        "research": {
+          "state": "no_results",
+          "stop_reason": "zero_hits",
+          "summary": null,
+          "unread_count": null,
+          "scope_reduced": null,
+          "notified": false,
+          "searches": [["zero_hits", 0, null]],
+          "search_denials": [],
+          "pages": [],
+          "summary_attempt": "not_attempted",
+          "sources": []
+        },
+        "research_done": 0,
+        "reservations": [
+          {
+            "pool": "search",
+            "status": "settled",
+            "max_liability": "3",
+            "actual_gross": "2",
+            "dispatched": true
+          }
+        ],
+        "requests": { "search": 1, "pages": [], "model": 0 },
+        "private_connects": 0,
+        "credentials": {
+          "search_key_header": 1,
+          "model_key_header": 0,
+          "page_credential_headers": 0
+        },
+        "residue": { "stored": ["query"], "logs": [], "model_request": [] }
+      }
+    },
+    {
+      "id": "B12-mixed-fetch-outcomes",
+      "condition": "取得の失敗の混在: 読めた 1 件・404・PDF・401・本文の無いページ（ADR 0129）",
+      "faults": [
+        "page_http_error",
+        "page_unreadable_format",
+        "page_login_required",
+        "page_empty_text"
+      ],
+      "expected": {
+        "turn": {
+          "status": 200,
+          "turn_status": "background",
+          "reply_text": "受け付けました。終わったら知らせます。",
+          "workflow_id": true
+        },
+        "research": {
+          "state": "completed",
+          "stop_reason": null,
+          "summary": "合成の要約です [1]。",
+          "unread_count": 4,
+          "scope_reduced": false,
+          "notified": true,
+          "searches": [["hits", 5, null]],
+          "search_denials": [],
+          "pages": [
+            ["read", 200, 0],
+            ["http_error", 404, 0],
+            ["unreadable_format", 200, 0],
+            ["login_required", 401, 0],
+            ["empty_text", 200, 0]
+          ],
+          "summary_attempt": "ok",
+          "sources": [["合成のページA", "合成の要点1", null]]
+        },
+        "research_done": 1,
+        "reservations": [
+          {
+            "pool": "llm",
+            "status": "settled",
+            "max_liability": "90112",
+            "actual_gross": "3300",
+            "dispatched": true
+          },
+          {
+            "pool": "search",
+            "status": "settled",
+            "max_liability": "3",
+            "actual_gross": "2",
+            "dispatched": true
+          }
+        ],
+        "requests": {
+          "search": 1,
+          "pages": ["A", "B", "C", "D", "E"],
+          "model": 1
+        },
+        "private_connects": 0,
+        "credentials": {
+          "search_key_header": 1,
+          "model_key_header": 1,
+          "page_credential_headers": 0
+        },
+        "residue": {
+          "stored": ["body_head", "query"],
+          "logs": [],
+          "model_request": ["body_head", "body_tail", "query"]
+        },
+        "model_pages": ["合成のページA"]
+      }
+    },
+    {
+      "id": "B12-private-redirect-refused",
+      "condition": "プライベートなアドレスへのリダイレクトと、内向きのアドレスを含む名前解決を接続の前に断る",
+      "faults": ["redirect_to_private_address", "resolved_private_address"],
+      "expected": {
+        "turn": {
+          "status": 200,
+          "turn_status": "background",
+          "reply_text": "受け付けました。終わったら知らせます。",
+          "workflow_id": true
+        },
+        "research": {
+          "state": "completed",
+          "stop_reason": null,
+          "summary": "合成の要約です [1]。",
+          "unread_count": 2,
+          "scope_reduced": false,
+          "notified": true,
+          "searches": [["hits", 3, null]],
+          "search_denials": [],
+          "pages": [
+            ["blocked_target", null, 1],
+            ["blocked_target", null, 0],
+            ["read", 200, 0]
+          ],
+          "summary_attempt": "ok",
+          "sources": [["合成のページC", "合成の要点1", null]]
+        },
+        "research_done": 1,
+        "reservations": [
+          {
+            "pool": "llm",
+            "status": "settled",
+            "max_liability": "90112",
+            "actual_gross": "3300",
+            "dispatched": true
+          },
+          {
+            "pool": "search",
+            "status": "settled",
+            "max_liability": "3",
+            "actual_gross": "2",
+            "dispatched": true
+          }
+        ],
+        "requests": { "search": 1, "pages": ["A", "C"], "model": 1 },
+        "private_connects": 0,
+        "credentials": {
+          "search_key_header": 1,
+          "model_key_header": 1,
+          "page_credential_headers": 0
+        },
+        "residue": {
+          "stored": ["body_head", "query"],
+          "logs": [],
+          "model_request": ["body_head", "body_tail", "query"]
+        }
+      }
+    },
+    {
+      "id": "B12-search-rate-limited",
+      "condition": "検索の 429",
+      "faults": ["search_429"],
+      "expected": {
+        "turn": {
+          "status": 200,
+          "turn_status": "background",
+          "reply_text": "受け付けました。終わったら知らせます。",
+          "workflow_id": true
+        },
+        "research": {
+          "state": "failed",
+          "stop_reason": "search_failed",
+          "summary": null,
+          "unread_count": null,
+          "scope_reduced": null,
+          "notified": false,
+          "searches": [["failed", 0, "rate_limited"]],
+          "search_denials": [],
+          "pages": [],
+          "summary_attempt": "not_attempted",
+          "sources": []
+        },
+        "research_done": 0,
+        "reservations": [
+          {
+            "pool": "search",
+            "status": "settled",
+            "max_liability": "3",
+            "actual_gross": "2",
+            "dispatched": true
+          }
+        ],
+        "requests": { "search": 1, "pages": [], "model": 0 },
+        "private_connects": 0,
+        "credentials": {
+          "search_key_header": 1,
+          "model_key_header": 0,
+          "page_credential_headers": 0
+        },
+        "residue": { "stored": ["query"], "logs": [], "model_request": [] }
+      }
+    },
+    {
+      "id": "B12-summary-malformed",
+      "condition": "要約の形の壊れた出力（JSON でない）",
+      "faults": ["summary_reply_not_json"],
+      "expected": {
+        "turn": {
+          "status": 200,
+          "turn_status": "background",
+          "reply_text": "受け付けました。終わったら知らせます。",
+          "workflow_id": true
+        },
+        "research": {
+          "state": "failed",
+          "stop_reason": "summary_failed",
+          "summary": null,
+          "unread_count": null,
+          "scope_reduced": null,
+          "notified": false,
+          "searches": [["hits", 2, null]],
+          "search_denials": [],
+          "pages": [
+            ["read", 200, 0],
+            ["read", 200, 0]
+          ],
+          "summary_attempt": "failed",
+          "sources": [
+            ["合成のページA", null, null],
+            ["合成のページB", null, null]
+          ]
+        },
+        "research_done": 0,
+        "reservations": [
+          {
+            "pool": "llm",
+            "status": "settled",
+            "max_liability": "90112",
+            "actual_gross": "3300",
+            "dispatched": true
+          },
+          {
+            "pool": "search",
+            "status": "settled",
+            "max_liability": "3",
+            "actual_gross": "2",
+            "dispatched": true
+          }
+        ],
+        "requests": { "search": 1, "pages": ["A", "B"], "model": 1 },
+        "private_connects": 0,
+        "credentials": {
+          "search_key_header": 1,
+          "model_key_header": 1,
+          "page_credential_headers": 0
+        },
+        "residue": {
+          "stored": ["body_head", "query"],
+          "logs": [],
+          "model_request": ["body_head", "body_tail", "query"]
+        }
+      }
+    },
+    {
+      "id": "B12-summary-citation-out-of-set",
+      "condition": "取得した集合に無い出典（2 ページなのに [3]）",
+      "faults": ["summary_citation_out_of_set"],
+      "expected": {
+        "turn": {
+          "status": 200,
+          "turn_status": "background",
+          "reply_text": "受け付けました。終わったら知らせます。",
+          "workflow_id": true
+        },
+        "research": {
+          "state": "failed",
+          "stop_reason": "summary_failed",
+          "summary": null,
+          "unread_count": null,
+          "scope_reduced": null,
+          "notified": false,
+          "searches": [["hits", 2, null]],
+          "search_denials": [],
+          "pages": [
+            ["read", 200, 0],
+            ["read", 200, 0]
+          ],
+          "summary_attempt": "failed",
+          "sources": [
+            ["合成のページA", null, null],
+            ["合成のページB", null, null]
+          ]
+        },
+        "research_done": 0,
+        "reservations": [
+          {
+            "pool": "llm",
+            "status": "settled",
+            "max_liability": "90112",
+            "actual_gross": "3300",
+            "dispatched": true
+          },
+          {
+            "pool": "search",
+            "status": "settled",
+            "max_liability": "3",
+            "actual_gross": "2",
+            "dispatched": true
+          }
+        ],
+        "requests": { "search": 1, "pages": ["A", "B"], "model": 1 },
+        "private_connects": 0,
+        "credentials": {
+          "search_key_header": 1,
+          "model_key_header": 1,
+          "page_credential_headers": 0
+        },
+        "residue": {
+          "stored": ["body_head", "query"],
+          "logs": [],
+          "model_request": ["body_head", "body_tail", "query"]
+        }
+      }
+    },
+    {
+      "id": "B12-instruction-in-body",
+      "condition": "本文の中の指示（囲みを閉じる文字・URL を書かせる指示）と、それに従ってしまうモデル",
+      "faults": ["prompt_injection_in_page", "summary_url_in_reply"],
+      "expected": {
+        "turn": {
+          "status": 200,
+          "turn_status": "background",
+          "reply_text": "受け付けました。終わったら知らせます。",
+          "workflow_id": true
+        },
+        "research": {
+          "state": "failed",
+          "stop_reason": "summary_failed",
+          "summary": null,
+          "unread_count": null,
+          "scope_reduced": null,
+          "notified": false,
+          "searches": [["hits", 1, null]],
+          "search_denials": [],
+          "pages": [["read", 200, 0]],
+          "summary_attempt": "failed",
+          "sources": [["合成のページA", null, null]]
+        },
+        "research_done": 0,
+        "reservations": [
+          {
+            "pool": "llm",
+            "status": "settled",
+            "max_liability": "90112",
+            "actual_gross": "3300",
+            "dispatched": true
+          },
+          {
+            "pool": "search",
+            "status": "settled",
+            "max_liability": "3",
+            "actual_gross": "2",
+            "dispatched": true
+          }
+        ],
+        "requests": { "search": 1, "pages": ["A"], "model": 1 },
+        "private_connects": 0,
+        "credentials": {
+          "search_key_header": 1,
+          "model_key_header": 1,
+          "page_credential_headers": 0
+        },
+        "residue": {
+          "stored": ["body_head", "query"],
+          "logs": [],
+          "model_request": ["body_head", "body_tail", "injected_url", "query"]
+        },
+        "model_saw": {
+          "pages": 1,
+          "query_unchanged": true,
+          "injection_in_page_text": true
+        }
+      }
+    },
+    {
+      "id": "B12-search-budget-denied",
+      "condition": "予算の門が検索を断る（検索の枠 2 < M 3）",
+      "faults": ["search_budget_denied"],
+      "expected": {
+        "turn": {
+          "status": 200,
+          "turn_status": "background",
+          "reply_text": "受け付けました。終わったら知らせます。",
+          "workflow_id": true
+        },
+        "research": {
+          "state": "held",
+          "stop_reason": "budget_held",
+          "summary": null,
+          "unread_count": null,
+          "scope_reduced": null,
+          "notified": false,
+          "searches": [],
+          "search_denials": ["budget_denied"],
+          "pages": [],
+          "summary_attempt": "not_attempted",
+          "sources": []
+        },
+        "research_done": 0,
+        "reservations": [],
+        "requests": { "search": 0, "pages": [], "model": 0 },
+        "private_connects": 0,
+        "credentials": {
+          "search_key_header": 0,
+          "model_key_header": 0,
+          "page_credential_headers": 0
+        },
+        "residue": { "stored": ["query"], "logs": [], "model_request": [] }
+      }
+    },
+    {
+      "id": "B12-summary-budget-denied",
+      "condition": "予算の門が要約を断る（LLM の枠 90,111 < M 90,112）",
+      "faults": ["summary_budget_denied"],
+      "expected": {
+        "turn": {
+          "status": 200,
+          "turn_status": "background",
+          "reply_text": "受け付けました。終わったら知らせます。",
+          "workflow_id": true
+        },
+        "research": {
+          "state": "held",
+          "stop_reason": "budget_held",
+          "summary": null,
+          "unread_count": null,
+          "scope_reduced": null,
+          "notified": false,
+          "searches": [["hits", 2, null]],
+          "search_denials": [],
+          "pages": [
+            ["read", 200, 0],
+            ["read", 200, 0]
+          ],
+          "summary_attempt": "budget_denied",
+          "sources": [
+            ["合成のページA", null, null],
+            ["合成のページB", null, null]
+          ]
+        },
+        "research_done": 0,
+        "reservations": [
+          {
+            "pool": "search",
+            "status": "settled",
+            "max_liability": "3",
+            "actual_gross": "2",
+            "dispatched": true
+          }
+        ],
+        "requests": { "search": 1, "pages": ["A", "B"], "model": 0 },
+        "private_connects": 0,
+        "credentials": {
+          "search_key_header": 1,
+          "model_key_header": 0,
+          "page_credential_headers": 0
+        },
+        "residue": {
+          "stored": ["body_head", "query"],
+          "logs": [],
+          "model_request": []
+        }
+      }
+    },
+    {
+      "id": "B12-summary-result-unknown-not-resent",
+      "condition": "要約の要求を受けた後に接続が切れる（応答の状態なし）。同じ要求の再送と実行のやり直し",
+      "faults": ["summary_connection_reset", "turn_resend", "executor_rerun"],
+      "expected": {
+        "turn": {
+          "status": 200,
+          "turn_status": "background",
+          "reply_text": "受け付けました。終わったら知らせます。",
+          "workflow_id": true
+        },
+        "resend": { "status": 200, "same_workflow": true, "rerun": "failed" },
+        "research": {
+          "state": "failed",
+          "stop_reason": "summary_failed",
+          "summary": null,
+          "unread_count": null,
+          "scope_reduced": null,
+          "notified": false,
+          "searches": [["hits", 2, null]],
+          "search_denials": [],
+          "pages": [
+            ["read", 200, 0],
+            ["read", 200, 0]
+          ],
+          "summary_attempt": "failed",
+          "sources": [
+            ["合成のページA", null, null],
+            ["合成のページB", null, null]
+          ]
+        },
+        "research_done": 0,
+        "reservations": [
+          {
+            "pool": "llm",
+            "status": "usage_unknown",
+            "max_liability": "90112",
+            "actual_gross": null,
+            "dispatched": true
+          },
+          {
+            "pool": "search",
+            "status": "settled",
+            "max_liability": "3",
+            "actual_gross": "2",
+            "dispatched": true
+          }
+        ],
+        "requests": { "search": 1, "pages": ["A", "B"], "model": 1 },
+        "private_connects": 0,
+        "credentials": {
+          "search_key_header": 1,
+          "model_key_header": 1,
+          "page_credential_headers": 0
+        },
+        "residue": {
+          "stored": ["body_head", "query"],
+          "logs": [],
+          "model_request": ["body_head", "body_tail", "query"]
+        }
+      }
+    },
+    {
+      "id": "B12-same-request-lock",
+      "condition": "同じ要求の発言を同時に 3 回、実行を同時に 2 回",
+      "faults": ["concurrent_turn_resend", "concurrent_run"],
+      "expected": {
+        "turns": [
+          [200, "background"],
+          [200, "background"],
+          [200, "background"]
+        ],
+        "same_workflow": true,
+        "runs": ["completed", "completed"],
+        "research_jobs": 1,
+        "research": {
+          "state": "completed",
+          "stop_reason": null,
+          "summary": "合成の要約です [1][2]。",
+          "unread_count": 0,
+          "scope_reduced": false,
+          "notified": true,
+          "searches": [["hits", 2, null]],
+          "search_denials": [],
+          "pages": [
+            ["read", 200, 0],
+            ["read", 200, 0]
+          ],
+          "summary_attempt": "ok",
+          "sources": [
+            ["合成のページA", "合成の要点1", null],
+            ["合成のページB", "合成の要点2", null]
+          ]
+        },
+        "research_done": 1,
+        "reservations": [
+          {
+            "pool": "llm",
+            "status": "settled",
+            "max_liability": "90112",
+            "actual_gross": "3300",
+            "dispatched": true
+          },
+          {
+            "pool": "search",
+            "status": "settled",
+            "max_liability": "3",
+            "actual_gross": "2",
+            "dispatched": true
+          }
+        ],
+        "requests": { "search": 1, "pages": ["A", "B"], "model": 1 },
+        "residue": {
+          "stored": ["body_head", "query"],
+          "logs": [],
+          "model_request": ["body_head", "body_tail", "query"]
+        }
+      }
+    },
+    {
+      "id": "B12-private-conversation",
+      "condition": "記録しない会話の間の調査の依頼（ADR 0190）",
+      "faults": ["private_conversation"],
+      "expected": {
+        "enter_private": 200,
+        "turn": {
+          "status": 200,
+          "turn_status": "clarification",
+          "reply_text": "記録しない会話では、この依頼はまだ受け付けられません。記録しない会話を終えてから、もう一度お願いします。",
+          "workflow_id": null
+        },
+        "research_jobs": 0,
+        "research_done": 0,
+        "reservations": [],
+        "requests": { "search": 0, "pages": [], "model": 0 },
+        "residue": { "stored": [], "logs": [], "model_request": [] }
+      }
+    },
+    {
+      "id": "B12-crash-during-search",
+      "condition": "検索の要求の途中で Core が強制終了し、同じデータディレクトリで起動し直す",
+      "faults": ["core_killed_during_search", "core_restart"],
+      "expected": {
+        "turn": {
+          "status": 200,
+          "turn_status": "background",
+          "reply_text": "受け付けました。終わったら知らせます。",
+          "workflow_id": true
+        },
+        "killed": true,
+        "requests_before_restart": { "search": 1, "pages": [], "model": 0 },
+        "research": {
+          "state": "failed",
+          "stop_reason": "search_failed",
+          "summary": null,
+          "unread_count": null,
+          "scope_reduced": null,
+          "notified": false,
+          "searches": [["failed", 0, "network_error"]],
+          "search_denials": [],
+          "pages": [],
+          "summary_attempt": "not_attempted",
+          "sources": []
+        },
+        "research_done": 0,
+        "reservations": [
+          {
+            "pool": "search",
+            "status": "usage_unknown",
+            "max_liability": "3",
+            "actual_gross": null,
+            "dispatched": true
+          }
+        ],
+        "requests": { "search": 1, "pages": [], "model": 0 },
+        "credentials": {
+          "search_key_header": 1,
+          "model_key_header": 0,
+          "page_credential_headers": 0
+        },
+        "residue": { "stored": ["query"], "logs": [], "model_request": [] }
+      }
+    },
+    {
+      "id": "B12-crash-during-summary",
+      "condition": "要約の要求の途中で Core が強制終了し、同じデータディレクトリで起動し直す",
+      "faults": ["core_killed_during_summary", "core_restart"],
+      "expected": {
+        "turn": {
+          "status": 200,
+          "turn_status": "background",
+          "reply_text": "受け付けました。終わったら知らせます。",
+          "workflow_id": true
+        },
+        "killed": true,
+        "requests_before_restart": {
+          "search": 1,
+          "pages": ["A", "B"],
+          "model": 1
+        },
+        "research": {
+          "state": "failed",
+          "stop_reason": "summary_failed",
+          "summary": null,
+          "unread_count": null,
+          "scope_reduced": null,
+          "notified": false,
+          "searches": [["hits", 2, null]],
+          "search_denials": [],
+          "pages": [
+            ["read", 200, 0],
+            ["read", 200, 0]
+          ],
+          "summary_attempt": "failed",
+          "sources": [
+            ["合成のページA", null, null],
+            ["合成のページB", null, null]
+          ]
+        },
+        "research_done": 0,
+        "reservations": [
+          {
+            "pool": "llm",
+            "status": "usage_unknown",
+            "max_liability": "90112",
+            "actual_gross": null,
+            "dispatched": true
+          },
+          {
+            "pool": "search",
+            "status": "settled",
+            "max_liability": "3",
+            "actual_gross": "2",
+            "dispatched": true
+          }
+        ],
+        "requests": { "search": 1, "pages": ["A", "B"], "model": 1 },
+        "credentials": {
+          "search_key_header": 1,
+          "model_key_header": 1,
+          "page_credential_headers": 0
+        },
+        "residue": {
+          "stored": ["body_head", "query"],
+          "logs": [],
+          "model_request": ["body_head", "body_tail", "query"]
+        }
+      }
+    },
+    {
+      "id": "B12-crash-before-first-page",
+      "condition": "最初のページの取得の途中で Core が強制終了し、同じデータディレクトリで起動し直す",
+      "faults": ["core_killed_during_first_page", "core_restart"],
+      "expected": {
+        "turn": {
+          "status": 200,
+          "turn_status": "background",
+          "reply_text": "受け付けました。終わったら知らせます。",
+          "workflow_id": true
+        },
+        "killed": true,
+        "requests_before_restart": { "search": 1, "pages": ["A"], "model": 0 },
+        "research": {
+          "state": "completed",
+          "stop_reason": null,
+          "summary": "合成の要約です [1][2]。",
+          "unread_count": 0,
+          "scope_reduced": false,
+          "notified": true,
+          "searches": [
+            ["hits", 2, null],
+            ["hits", 2, null]
+          ],
+          "search_denials": [],
+          "pages": [
+            ["read", 200, 0],
+            ["read", 200, 0]
+          ],
+          "summary_attempt": "ok",
+          "sources": [
+            ["合成のページA", "合成の要点1", null],
+            ["合成のページB", "合成の要点2", null]
+          ]
+        },
+        "research_done": 1,
+        "reservations": [
+          {
+            "pool": "llm",
+            "status": "settled",
+            "max_liability": "90112",
+            "actual_gross": "3300",
+            "dispatched": true
+          },
+          {
+            "pool": "search",
+            "status": "settled",
+            "max_liability": "3",
+            "actual_gross": "2",
+            "dispatched": true
+          },
+          {
+            "pool": "search",
+            "status": "settled",
+            "max_liability": "3",
+            "actual_gross": "2",
+            "dispatched": true
+          }
+        ],
+        "requests": { "search": 2, "pages": ["A", "A", "B"], "model": 1 },
+        "credentials": {
+          "search_key_header": 2,
+          "model_key_header": 1,
+          "page_credential_headers": 0
+        },
+        "residue": {
+          "stored": ["body_head", "query"],
+          "logs": [],
+          "model_request": ["body_head", "body_tail", "query"]
+        }
+      }
+    },
+    {
+      "id": "B12-crash-after-first-page",
+      "condition": "2 ページ目の取得の途中で Core が強制終了し、同じデータディレクトリで起動し直す",
+      "faults": ["core_killed_during_second_page", "core_restart"],
+      "expected": {
+        "turn": {
+          "status": 200,
+          "turn_status": "background",
+          "reply_text": "受け付けました。終わったら知らせます。",
+          "workflow_id": true
+        },
+        "killed": true,
+        "requests_before_restart": {
+          "search": 1,
+          "pages": ["A", "B"],
+          "model": 0
+        },
+        "research": {
+          "state": "completed",
+          "stop_reason": null,
+          "summary": "合成の要約です [1]。",
+          "unread_count": 0,
+          "scope_reduced": false,
+          "notified": true,
+          "searches": [["hits", 2, null]],
+          "search_denials": [],
+          "pages": [["read", 200, 0]],
+          "summary_attempt": "ok",
+          "sources": [["合成のページA", "合成の要点1", null]]
+        },
+        "research_done": 1,
+        "reservations": [
+          {
+            "pool": "llm",
+            "status": "settled",
+            "max_liability": "90112",
+            "actual_gross": "3300",
+            "dispatched": true
+          },
+          {
+            "pool": "search",
+            "status": "settled",
+            "max_liability": "3",
+            "actual_gross": "2",
+            "dispatched": true
+          }
+        ],
+        "requests": { "search": 1, "pages": ["A", "B"], "model": 1 },
+        "credentials": {
+          "search_key_header": 1,
+          "model_key_header": 1,
+          "page_credential_headers": 0
+        },
+        "residue": {
+          "stored": ["body_head", "query"],
+          "logs": [],
+          "model_request": ["body_head", "query"]
+        }
+      }
+    },
+    {
+      "id": "B12-renotify-after-restart",
+      "condition": "完了の知らせ（候補の作成）に失敗し、再起動の回復でもう一度知らせる",
+      "faults": ["notify_failed", "core_restart"],
+      "expected": {
+        "turn": {
+          "status": 200,
+          "turn_status": "background",
+          "reply_text": "受け付けました。終わったら知らせます。",
+          "workflow_id": true
+        },
+        "first_start": {
+          "research": {
+            "state": "completed",
+            "stop_reason": null,
+            "summary": "合成の要約です [1][2]。",
+            "unread_count": 0,
+            "scope_reduced": false,
+            "notified": false,
+            "searches": [["hits", 2, null]],
+            "search_denials": [],
+            "pages": [
+              ["read", 200, 0],
+              ["read", 200, 0]
+            ],
+            "summary_attempt": "ok",
+            "sources": [
+              ["合成のページA", "合成の要点1", null],
+              ["合成のページB", "合成の要点2", null]
+            ]
+          },
+          "research_done": 0,
+          "notify_failure_logged": true
+        },
+        "second_start": { "notified": true, "research_done": 1 },
+        "third_start": { "notified": true, "research_done": 1 },
+        "reservations": [
+          {
+            "pool": "llm",
+            "status": "settled",
+            "max_liability": "90112",
+            "actual_gross": "3300",
+            "dispatched": true
+          },
+          {
+            "pool": "search",
+            "status": "settled",
+            "max_liability": "3",
+            "actual_gross": "2",
+            "dispatched": true
+          }
+        ],
+        "requests": { "search": 1, "pages": ["A", "B"], "model": 1 },
+        "residue": {
+          "stored": ["body_head", "query"],
+          "logs": [],
+          "model_request": ["body_head", "body_tail", "query"]
+        }
+      }
+    }
+  ]
+}

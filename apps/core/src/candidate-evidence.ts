@@ -16,9 +16,13 @@
 // 4. メール: messages.get で読み直し、消えた（404）は removed、版（同期と同じ historyId）が候補を作ったときと違えば未確認
 //    （抽出を製品につなぐまで。U683）、同じなら有効。引用は、控えた位置を取り直した本文から切り出す（本文の作り方 mailText が渡されたときだけ。渡されない・
 //    位置が本文の外なら引用を入れない。U683）。
+// 5. Outlook のメール（Microsoft Graph、U682 の (a) を済ませた。U925〜）: Gmail と同じ判定で、GET /me/messages/{id}
+//    （ImmutableId。同期の基本キーと同じ）を読み直す。消えた（404・410）は removed、別の ID が返った・所属フォルダーが
+//    選んだフォルダーの外・受信が窓の外・版（同期と同じ lastModifiedDateTime）の違い・401・403・429・5xx・時間切れは
+//    未確認。件名・本文は本文の作り方 outlookText が渡されたときだけ読み、本文が上限より長ければ引用を入れない。
+//    Outlook の予定は同期していないので取り直さない（未確認）。
 // 掃除のゲート（ADR 0053）が閉じている間は読まず未確認にする（U688）。
-// 取り直した題・本文・引用は応答に載せて返すだけで、保存・記録・ログに出さない。Outlook（Microsoft Graph）は 1 通を ID で
-// 読む口が connector に無いので取り直さず未確認にする（U682）。外部へは読み取りだけで、変更を送らない。
+// 取り直した題・本文・引用は応答に載せて返すだけで、保存・記録・ログに出さない。外部へは読み取りだけで、変更を送らない。
 import { createHash } from 'node:crypto';
 import type { SourceRef } from '@buddy/contracts';
 import {
@@ -35,12 +39,19 @@ import type {
   EvidenceObservation,
   StartupGateDecision,
 } from '@buddy/domain';
-import { GoogleApiError } from '@buddy/connectors';
+import {
+  GRAPH_MESSAGE_BODY_MAX_CODE_POINTS,
+  GoogleApiError,
+} from '@buddy/connectors';
 import type {
   GoogleCalendarEvent,
   GoogleCalendarReader,
   GoogleGmailMessage,
   GoogleGmailReader,
+  GraphMailConnector,
+  GraphMailMessageDetail,
+  GraphMessageReadOptions,
+  GraphReadResult,
 } from '@buddy/connectors';
 import type {
   CandidateOpValues,
@@ -53,6 +64,7 @@ import type {
 import type { CandidateEvidenceFetch } from './api-candidates.js';
 import { calendarOccurrenceOf } from './calendar-candidate-intake.js';
 import type { CandidateCheck } from './candidate-maintenance.js';
+import { graphMessageRevision } from './graph-sync-executor.js';
 import {
   eventRevision,
   messageRevision,
@@ -85,6 +97,16 @@ export interface CandidateEvidenceSourceOptions {
   // 抽出の入力と同じ作り方の、件名・本文の文字列。無ければメールの引用を入れない（U683）。
   readonly mailText?: (
     message: GoogleGmailMessage,
+    part: 'subject' | 'body',
+  ) => string | null;
+  // Outlook（Microsoft Graph）の 1 通を読む口（U682）。null なら読まない（トークンが無いなど）。省略時は Outlook の
+  // 根拠を読まず未確認にする。
+  readonly outlookFor?: (
+    connection: ConnectionRecord,
+  ) => Pick<GraphMailConnector, 'getMessage'> | null;
+  // Outlook のメールの件名・本文の文字列（抽出の入力と同じ作り方）。無ければ件名・本文を読まず、引用を入れない（U683・U927）。
+  readonly outlookText?: (
+    message: GraphMailMessageDetail,
     part: 'subject' | 'body',
   ) => string | null;
   readonly now?: () => Date;
@@ -124,6 +146,20 @@ const gone = (error: unknown): boolean =>
   error instanceof GoogleApiError &&
   (error.status === 404 || error.status === 410);
 
+// Graph の読み取りの失敗のうち、消えた（404・410）か。connector は 404・410 を rejected の status で返す。
+const graphGone = (result: GraphReadResult<unknown>): boolean =>
+  result.kind === 'rejected' &&
+  (result.status === 404 || result.status === 410);
+
+// Graph の受信時刻（ISO 8601 の日時。ずれ付きも受ける）を UTC の ISO 文字列にする。読めなければ null。
+const GRAPH_DATE_TIME =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,7})?(Z|[+-]\d{2}:\d{2})$/u;
+function graphReceivedAt(value: string | null): string | null {
+  if (value === null || !GRAPH_DATE_TIME.test(value)) return null;
+  const ms = Date.parse(value);
+  return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
+}
+
 // コードポイント単位で [start, end) を切り出す。範囲が文字列の外なら null。
 function slicePoints(text: string, start: number, end: number): string | null {
   const points = [...text];
@@ -154,8 +190,8 @@ export function createCandidateEvidenceSource(
 
   // 控えた接続・口座・取得集合が、今の接続のものと同じか。
   async function gate(location: CandidateOriginLocationInput): Promise<Gate> {
-    // Outlook は 1 通・1 件を ID で読む口が無い（U682）。
-    if (location.provider !== 'google')
+    // Outlook の予定は同期していない（B09 の範囲外）ので取り直さない。Outlook のメールは 1 通を ID で読む（U682）。
+    if (location.provider === 'microsoft' && location.resource !== 'mail')
       return { ok: false, observation: 'temporarily_unavailable' };
     const got = await options.store.connectionTargets({
       kind: 'connections.get',
@@ -343,6 +379,14 @@ export function createCandidateEvidenceSource(
       return UNCONFIRMED;
     const allowed = await gate(location);
     if (!allowed.ok) return { observation: allowed.observation };
+    if (location.provider === 'microsoft')
+      return outlookEvidence(
+        candidate,
+        location,
+        allowed.connection,
+        candidate.source_revision,
+        withQuotes,
+      );
     const gmail = options.gmailFor(allowed.connection);
     if (gmail === null) return UNCONFIRMED;
     const quoteWanted =
@@ -401,6 +445,83 @@ export function createCandidateEvidenceSource(
       observation: 'available',
       sources,
       // 未読の部分は候補を作ったときの抽出の完全性（取り直しで抽出し直さない）。
+      unread: candidate.unread_partial,
+    };
+  }
+
+  // Outlook のメール（Microsoft Graph）。Gmail と同じ判定で、控えた ImmutableId の 1 通を読み直す（U682・U925〜U930）。
+  async function outlookEvidence(
+    candidate: CandidateRow,
+    location: CandidateOriginLocationInput,
+    connection: ConnectionRecord,
+    expectedRevision: string,
+    withQuotes: boolean,
+  ): Promise<CandidateEvidenceFetch> {
+    const reader = options.outlookFor?.(connection) ?? null;
+    if (reader === null) return UNCONFIRMED;
+    const quote =
+      withQuotes && location.quote !== null && options.outlookText !== undefined
+        ? location.quote
+        : null;
+    // 引用を作らないときは件名・本文を読まない（受信時刻・版・所属フォルダーだけ）。本文は上限までだけを受け取る。
+    const read: GraphMessageReadOptions =
+      quote === null
+        ? {}
+        : quote.part === 'subject'
+          ? { subject: true }
+          : { body: { maxCodePoints: GRAPH_MESSAGE_BODY_MAX_CODE_POINTS } };
+    let result: GraphReadResult<GraphMailMessageDetail>;
+    try {
+      result = await reader.getMessage(location.source_id, read);
+    } catch {
+      return UNCONFIRMED;
+    }
+    // 消えた（404・410。ImmutableId は別のメールボックスへ移すと変わり、元の ID では見つからない）は removed。
+    // 401（資格の失効）・403・429・5xx・時間切れ・形の違う応答は未確認（U926）。
+    if (result.kind !== 'ok')
+      return graphGone(result) ? { observation: 'removed' } : UNCONFIRMED;
+    const message = result.value;
+    // 別の ID が返った（ImmutableId で読めていない・ID の付け替え）は、同じメールと断定できないので未確認（U925）。
+    if (message.immutable_id !== location.source_id) return UNCONFIRMED;
+    const received = graphReceivedAt(message.received_at);
+    if (received === null || message.folder_id === null) return UNCONFIRMED;
+    const check = checkMailMessage(
+      toFetchScope(connection),
+      { containerIds: [message.folder_id], receivedAt: received },
+      now().toISOString(),
+    );
+    // 選んだフォルダーの外へ移った（削除済みアイテム・アーカイブなど）・受信が取得の窓の外は、取り直せない（未確認・保留）
+    // として解決しない（U685 と同じ）。
+    if (!check.ok) return UNCONFIRMED;
+    // 版は同期と同じ lastModifiedDateTime で、既読・カテゴリ・フォルダーの移動でも変わる。Gmail と同じく、抽出を製品に
+    // つなぐ（U546）までは違っても新しい版（409）にせず未確認にする（U683・U927）。
+    const revision = graphMessageRevision(message);
+    if (revision !== expectedRevision) return UNCONFIRMED;
+    const sources: SourceRef[] = [];
+    // 本文が上限より長く先頭だけを受け取ったときは、控えた位置と本文の作り方の対応を確かめられないので引用を入れない
+    // （U928）。
+    const truncated =
+      quote?.part === 'body' && message.body?.truncated === true;
+    if (quote !== null && !truncated) {
+      const text = (
+        options.outlookText as NonNullable<
+          CandidateEvidenceSourceOptions['outlookText']
+        >
+      )(message, quote.part);
+      const cut =
+        text === null ? null : slicePoints(text, quote.start, quote.end);
+      if (cut !== null && cut.trim() !== '')
+        sources.push({
+          source_id: location.source_id,
+          source_revision: revision,
+          quote: cut,
+          start: quote.start,
+          end: quote.end,
+        });
+    }
+    return {
+      observation: 'available',
+      sources,
       unread: candidate.unread_partial,
     };
   }

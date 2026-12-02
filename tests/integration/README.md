@@ -20,11 +20,11 @@ B00 では期待遷移と故障点（`fault-points.json`）、証拠の形式（
 
 - PR の CI は、実行器を回して手書きの期待値と一致すること（G2/G5）と、`tests/test-map.json` の構造・参照・期待値の整合を検査します。コミット済み証拠の hash が現在の木と一致すること（G1/G4）は必須にしません。
 - `pnpm run evidence:check` が、コミット済み証拠の `source_sha256` と現行ソースの対象一覧・hash の完全一致を検査します。これは工程の完了時と main の freshness の確認で実行し、PR の必須チェック（`Verify (<os>)`・`Public content / secrets`）とは分けます。
-- 通常の PR の CI の macOS の既存 shard 1（B06）・shard 2（B07・B12）・shard 3（B04）・shard 4（B05）が証拠を生成して artifact に残します（追加の macOS job は作りません）。工程の完了時など明示的に作り直すときは `Simulated evidence (macOS)` を手動で実行します。main の記録の更新は、artifact を人が取り込む PR または定期の作業で行います（[開発手順](../../docs/development.md)）。
+- 通常の PR の CI の macOS の既存 shard 1（B06）・shard 2（B07・B12）・shard 3（B04）・shard 4（B05・B11）が証拠を生成して artifact に残します（追加の macOS job は作りません）。工程の完了時など明示的に作り直すときは `Simulated evidence (macOS)` を手動で実行します。main の記録の更新は、artifact を人が取り込む PR または定期の作業で行います（[開発手順](../../docs/development.md)）。
 
 main への push・週 1 回の schedule・手動の `evidence-freshness.yml` が、読み取りだけで `pnpm run evidence:check` を実行し、不一致を job summary に出します。更新は次の順で行います。
 
-1. その commit の CI の macOS shard 1〜4 の artifact（`simulated-evidence-b04-<sha>`・`simulated-evidence-b05-<sha>`・`simulated-evidence-b06-<sha>`・`simulated-evidence-b07-<sha>`・`simulated-evidence-b12-<sha>`）を取得します。schedule・手動のときは、直近の main の CI の artifact を使うか、`Simulated evidence (macOS)` を実行して作り直します。
+1. その commit の CI の macOS shard 1〜4 の artifact（`simulated-evidence-b04-<sha>`・`simulated-evidence-b05-<sha>`・`simulated-evidence-b06-<sha>`・`simulated-evidence-b07-<sha>`・`simulated-evidence-b11-<sha>`・`simulated-evidence-b12-<sha>`）を取得します。schedule・手動のときは、直近の main の CI の artifact を使うか、`Simulated evidence (macOS)` を実行して作り直します。
 2. ワーカーが `tests/integration/` へ取り込み、`pnpm run evidence:check` を通す PR を作ります。
 3. 手動で作り直すときは `Simulated evidence (macOS)` を実行します。
 
@@ -61,3 +61,11 @@ bot PR・`contents: write` は作りません。freshness は必須チェック�
 `b12-support.mjs` が模擬の Web（受信の記録・応答の保留と切断・名前解決の表・接続しようとしたアドレスの記録）・時計（予算の門は 2030 年の合成の時刻、Core は実時刻）・予算の設定（合成の通貨 XTS）・Core の組み立て・目印の探し方、`b12-cases.mjs` がケース、`b12-child.mjs` が再起動のケースの子プロセス（Core を起動して依頼を送り、外部への要求の途中で強制終了される）、`b12-expectations.json` が手書きの期待値です。合成の目印（検索語・URL のホスト名とパス・検索結果の題と抜粋・本文の先頭と末尾・鍵）を、データディレクトリ（DB・WAL・状態ファイル。実行中と停止の後）・Core のログ（子プロセスを含む）・要約の要求の本文から探します。保存してよい値（検索語・抜粋に入る本文の先頭）が見つかることを陽性の対照にします。期待値は実装の処理から作りません。実行器は失敗や未登録のケースを無視しません。
 
 `evidence-b12-simulated.json` は `kind: simulated` の観測結果で、`source_sha256` の対象は実行器が読み込むファイルだけです（`scripts/b12-evidence-sources.mjs`。集め方は B04〜B07 と共通の `scripts/evidence-sources.mjs`）。通常の CI では macOS の shard 2 が生成して artifact に残します。記録方法・完了条件・未実施の一覧は [B12 の完了判定](../../docs/b12/README.md) を参照してください。実 API・実サイト・実請求・実機・調査の画面は未実施です。
+
+## B11 の実行器（気づき、ADR 0217）
+
+`pnpm run build` の後、`node --test tests/integration/b11.test.mjs` で、本物の Core（`startCore`。発言と気づきの HTTPS・WSS の購読・OAuth の接続の作成とループバックの戻り先・同期の走査と周期の起動・予定の重複の取り込み・根拠の取り直し・気づきの OS 通知の判定・保存期限の掃除・DB worker）に、模擬の Google（Calendar・Gmail の API を 1 つの 127.0.0.1 の HTTPS サーバー（模擬の TLS の鍵）で受ける）と合成の値を返す OAuth の提供元の口をつないだ 12 ケースを確認できます。製品の経路で接続してカレンダーを選び、予定の重複の候補の生成（初回取り込みは一覧だけ・2 回目以降は OS 通知を 1 回）→ 一覧 → 根拠を見る（有効・提供元で削除・取得範囲外・取り直せない）→ 再同期・再接続（端末の購読の張り直し・同じ口座の再認可・接続の作り直し）で二重に作らない → スヌーズの後の再通知を 1 回 → 再起動の後も出さない → 記録しない会話の間は作らない → 忘却での物理削除 → 保持の定期の掃除を見ます。`pnpm test` / `pnpm run check` にも含みます。12 ケース × 固定 seed 3 個 = 36 回を、関門と異なる順序で実行します。
+
+`b11-support.mjs` が模擬の Google（受信の記録・同期の走査と取り込みの読み直しの区別・`events.get` の失敗・取り込みの応答の保留）・OAuth の提供元の口・時計（実時刻に試験が進める差を足す。掃除の job の単調な時計にも同じ差）・Core の組み立て・目印の探し方、`b11-world.mjs` が世界（Core の起動し直し・OAuth の経路・取得対象の選択・購読・OS 通知の設定）、`b11-cases.mjs` がケース、`b11-expectations.json` が手書きの期待値です。Core の中の Google の connector は製品の送信の口のまま、接続先と信頼する証明書だけを模擬のサーバーへ向けます（`CoreSyncOptions.google.transport`）。合成の目印（予定の題・本文・場所・参加者・トークン・口座のアドレス・口座の ID・予定の ID）を、データディレクトリ（DB・WAL・状態ファイル。実行中と停止の後）・Core のログ・一覧の応答から探します。保存してよい値（予定の ID・口座の ID）が見つかることを陽性の対照にします。期待値は実装の処理から作りません。実行器は失敗や未登録のケースを無視しません。
+
+`evidence-b11-simulated.json` は `kind: simulated` の観測結果で、`source_sha256` の対象は実行器が読み込むファイルだけです（`scripts/b11-evidence-sources.mjs`。集め方は共通の `scripts/evidence-sources.mjs`）。通常の CI では macOS の shard 4 が生成して artifact に残します。記録方法・完了条件・未実施の一覧は [B11 の完了判定](../../docs/b11/README.md) を参照してください。実 API・実 OAuth・実機（Electron の OS 通知の表示）・実データは未実施です。

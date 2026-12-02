@@ -181,8 +181,15 @@
         "tests/fixtures/storage-cases.json#x12-one-alert-per-key-and-user-reminder"
       ],
       "status": "contract_fixture",
-      "product_test": "not_run",
-      "t": ["T02", "T05"]
+      "product_test": "simulated_partial",
+      "t": ["T02", "T05"],
+      "product_evidence": [
+        "tests/integration/evidence-b11-simulated.json#B11-new-overlap-alerted-once",
+        "tests/integration/evidence-b11-simulated.json#B11-resync-no-duplicate",
+        "tests/integration/evidence-b11-simulated.json#B11-reconnect-no-duplicate",
+        "tests/integration/evidence-b11-simulated.json#B11-snooze-reminder-once"
+      ],
+      "product_scope": "B11（ADR 0217）の模擬の統合（evidence-b11-simulated.json）: 本物の Core に模擬の Google（127.0.0.1 の HTTPS）と合成の OAuth の提供元の口をつなぎ、固定 seed 3 回で、予定の重複の気づきの OS 通知の知らせを開いている購読へ 1 回だけ送り（配信の記録は識別子ごとに 1 件）、再同期（Core の起動し直しの全量照合）・端末の購読の張り直し・同じ口座の再認可・切断して作り直した接続で同じ候補と知らせを出し直さず、本人の指定した再通知（スヌーズの終わり）は根拠を取り直せたときに別の再通知の ID で 1 回だけ出て、次の定期の掃除・Core の起動し直しの後も出ないことを確かめた。ACK の喪失（delivery_unknown を出し直さない）・端末の移動（x12-ack-lost-not-reshown・x12-device-move）は観測していない。実 API・実 OAuth・実機（Electron の OS 通知の表示・ロック中の抑止）・実データは未実施。"
     },
     {
       "id": "X13",

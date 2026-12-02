@@ -128,6 +128,12 @@
 - ADR 0216（U932〜U941）: 気づきの保守（期限切れの遷移・閉じた候補の題と抄録の 7 日・識別子の 97 日の削除）と、7 日を過ぎた調査の削除が、一覧を開いたとき・起動時にしか動いていなかった穴を直し、5 分ごとの RetentionSweeper につないだ。本人に確かめる点: U933（時計の状態ファイルが欠けていても消す）・U936（起動・復帰の直後は最大 5 分遷移が遅れる）・U938（記録しない会話の間に終わったスヌーズの再通知を出し直すか）・U940（期限の削除の知らせを出すか）。
 - Issue #143 の B06-04 からの引き継ぎ 6 項目を照合した（`docs/b06/b06-04-handover-check.md`）。5 項目は満たしていて、由来の受け渡し（項目 6）は今ある経路だけ。試験を 2 件足し、`docs/b06/README.md` の古い記述（知らせの運搬・公開ゲート）を直した。
 
+## 2026-12-02 の作業（B11 の統合試験と証拠、OAuth の接続の ID の修正）
+
+- ADR 0217（U942〜U950）: 気づき（B11）の統合試験 `tests/integration/b11.test.mjs`（本物の Core に模擬の Google の HTTPS をつないだ 12 ケース × seed 3 個）と模擬の証拠 `evidence-b11-simulated.json`（CI の macOS の shard 4 で作る）。完了判定の文書は `docs/b11/README.md`（完了とはしていない）。X12 を `simulated_partial` にした。
+- 統合試験で見つけた不具合: OAuth で作る接続の ID が `conn-<UUID>` で、契約（UUID v4）と合わず、接続した後のカレンダーの選択と切断が 422 になっていた。`apps/core/src/oauth.ts` で UUID v4 に直した。修正より前に作った接続は経路から選択も切断もできないので、実際に接続を作ったかを本人に確かめる（U942）。
+- 本人に確かめる点: U942・U944（「再接続」の意味）・U945（接続を作り直すと前の候補が resolved になり、同じ重複の気づきが戻らない）・U948（予定の重複の気づきを忘れる入口が無い）・U949（根拠の応答に取り直した時刻が無い）。
+
 ## 作業中の PR
 
 - 本人の決定（2026-11-27、U431）: 忘却の公開ゲートは閉じたままにする。開くのは、記憶を保存する経路と保存してよい種類の設定ができ、U385・U383 を決め、実機（合成データ）で計画から実行まで確かめた後に、改めて本人が決める。
@@ -216,5 +222,5 @@ CI が通ればマージしてよいと本人から許可を受けている。�
 - コミットの前に `pnpm run security:staged`、push の前に `pnpm run security:scan`。
 - 公開物の検査は、`example.com`・`example.org`・`example.net`・`example.invalid` 以外のメールアドレスの形を拒む。試験の送り主は合成の一覧を引数で渡している（`checkHouseholdNoticeSender` の第 2 引数、`createHouseholdMailIntake` の `issuers`）。検査を避ける書き方はしない。
 - マイグレーションを足すときは、`packages/storage/src/migrations.test.ts` の一覧・hash・表の数、`packages/domain/src/backup-plan.ts` の表の分類、`packages/storage/src/policy.ts`、`tests/fixtures/backup-restore-cases.json`、`packages/storage/migrations/README.md` をそろえ、試験の中の DB の版（`store-binding`・`db-worker`・`backup-ops`・`backup-store`・`operation-retention`・`voice-store`・`restore-aftermath-store`・`apps/core` の `backup`・`restore`・`forget-ledger` の試験、`tests/integration/b05-expectations.json`・`b06-expectations.json`・`b07-expectations.json`（b06 は模擬の証拠 `evidence-b06-simulated.json` も作り直す）、`packages/storage/src/household-store.test.ts` の版の試験）を上げる。除外する表なら `backup-store.test.ts` と `apps/core/src/backup.test.ts` の除外の一覧も直す。
-- 次の ADR の番号は 0217（0209 は空き）、次の未決事項の番号は U942（U921〜U924・U903〜U909・U827〜U829・U848〜U859・U750〜U754・U779〜U789・U804〜U809・U411〜U429・U441〜U459・U509〜U519・U535〜U539・U551〜U559・U566〜U579・U598〜U599・U613〜U619・U631〜U639・U644〜U659・U677〜U679・U690〜U699・U706〜U719・U729〜U739 は空き）。記憶の保存の経路は ADR 0191（自動の抽出からの保存は未作成）、記録しない会話の独立した確認は ADR 0192（製品では口を閉じたまま。画面の経路は U503）。
+- 次の ADR の番号は 0218（0209 は空き）、次の未決事項の番号は U957（U951〜U956・U921〜U924・U903〜U909・U827〜U829・U848〜U859・U750〜U754・U779〜U789・U804〜U809・U411〜U429・U441〜U459・U509〜U519・U535〜U539・U551〜U559・U566〜U579・U598〜U599・U613〜U619・U631〜U639・U644〜U659・U677〜U679・U690〜U699・U706〜U719・U729〜U739 は空き）。記憶の保存の経路は ADR 0191（自動の抽出からの保存は未作成）、記録しない会話の独立した確認は ADR 0192（製品では口を閉じたまま。画面の経路は U503）。
 - この環境の既定の Node.js が 22 のときは、24 系を PATH の先頭に置いてから pnpm を使う（`pnpm install` が版の違いで止まる）。clone の履歴が浅いと push の前の検査（`pnpm run security:scan`）が止まるので、`git fetch --unshallow` で全履歴を取ってから検査する。

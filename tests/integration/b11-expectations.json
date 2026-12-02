@@ -1,0 +1,411 @@
+{
+  "description": "B11（気づき、Issue #23・#271・#283、ADR 0217）の模擬の統合試験の手書きの期待値。ADR 0073・0116・0117・0119・0120・0130・0194・0196・0201・0207・0216 の規則から手で導いた値で、実装の関数から作らない。予定は基準の時刻 T0（実時刻の 2 日後の正時）からのずれで置き、A（0〜1 時間）と B（30 分〜2 時間）、D（2 日〜2 日 1 時間）と E（2 日 30 分〜2 日 2 時間）が重なり、C（1 日〜1 日 1 時間）は重ならない。candidates の各行は [由来の予定の組, 種類, 状態, 初回取り込み, 題の封筒があるか, 根拠を取り直す先の数]、deliveries は [組, 再通知か, 状態]、notices は端末の購読が受けた気づきの知らせの数（alert_count）の並び（0 は件数だけの知らせ）。requests は模擬の Google が受けた要求の数（list_sync は同期の走査の予定の一覧、list_intake は予定の重複の取り込みの読み直し、event_get は根拠の取り直しの 1 件の読み取り）。residue は合成の目印のラベルで、stored はデータディレクトリ（DB・WAL・状態ファイル。実行中と停止の後）、logs は Core のログ、responses は一覧の応答。event_id（予定の ID）と account_id（口座の ID）は由来の辺・根拠を取り直す先に平文で保存してよい値（ADR 0201）で、陽性の対照。",
+  "seeds": [11, 1123, 2071],
+  "db_version": "27",
+  "cases": [
+    {
+      "id": "B11-initial-import-listed",
+      "condition": "最初の同期（取得集合の世代 1）で見つけた予定の重複",
+      "faults": [],
+      "expected": {
+        "list": {
+          "status": 200,
+          "kinds": [["schedule_overlap", "new", true]],
+          "counts": {
+            "new": 1,
+            "seen": 0,
+            "acted": 0,
+            "dismissed": 0,
+            "snoozed": 0,
+            "resolved": 0
+          },
+          "zone": "Asia/Tokyo",
+          "title_is_time_only": true
+        },
+        "candidates": [["AB", "schedule_overlap", "new", true, true, 2]],
+        "deliveries": [],
+        "notices": [0],
+        "requests": {
+          "list_sync": 1,
+          "list_intake": 1,
+          "event_get": 2,
+          "gmail": 0,
+          "other": 0
+        },
+        "credential_mismatches": 0,
+        "residue": {
+          "stored": ["account_id", "event_id"],
+          "logs": [],
+          "responses": []
+        }
+      }
+    },
+    {
+      "id": "B11-new-overlap-alerted-once",
+      "condition": "2 回目の同期（世代 2）で見つけた予定の重複・OS 通知は入・購読あり",
+      "faults": [],
+      "expected": {
+        "candidates": [["AB", "schedule_overlap", "new", false, true, 2]],
+        "deliveries": [["AB", false, "delivered"]],
+        "notices": [1],
+        "requests": {
+          "list_sync": 2,
+          "list_intake": 2,
+          "event_get": 0,
+          "gmail": 0,
+          "other": 0
+        },
+        "credential_mismatches": 0,
+        "residue": {
+          "stored": ["account_id", "event_id"],
+          "logs": [],
+          "responses": []
+        }
+      }
+    },
+    {
+      "id": "B11-resync-no-duplicate",
+      "condition": "Core の起動し直しの全量照合による再同期 2 回（1 回目は別の重複 D・E を足す、2 回目は変化なし）",
+      "faults": ["resync_restart"],
+      "expected": {
+        "first_notices": [1],
+        "after_sentinel": {
+          "candidates": [
+            ["AB", "schedule_overlap", "new", false, true, 2],
+            ["DE", "schedule_overlap", "new", false, true, 2]
+          ],
+          "notices": [1]
+        },
+        "unchanged_resync": {
+          "candidates": [
+            ["AB", "schedule_overlap", "new", false, true, 2],
+            ["DE", "schedule_overlap", "new", false, true, 2]
+          ],
+          "notices": []
+        },
+        "deliveries": [
+          ["AB", false, "delivered"],
+          ["DE", false, "delivered"]
+        ],
+        "requests": {
+          "list_sync": 4,
+          "list_intake": 4,
+          "event_get": 0,
+          "gmail": 0,
+          "other": 0
+        },
+        "credential_mismatches": 0,
+        "residue": {
+          "stored": ["account_id", "event_id"],
+          "logs": [],
+          "responses": []
+        }
+      }
+    },
+    {
+      "id": "B11-reconnect-no-duplicate",
+      "condition": "端末の購読の張り直し・同じ口座の再認可・切断して接続を作り直す",
+      "faults": ["stream_reconnect", "oauth_reauthorize", "oauth_recreate"],
+      "expected": {
+        "resubscribed": [],
+        "reauth": {
+          "callback": 200,
+          "connections": [[true, "active"]],
+          "candidates": [["AB", "schedule_overlap", "new", false, true, 2]],
+          "notices": []
+        },
+        "recreate": {
+          "disconnect": 200,
+          "callback": 200,
+          "new_connection_id": true,
+          "candidates": [["AB", "schedule_overlap", "new", false, true, 2]],
+          "notices": []
+        },
+        "old_candidate_evidence": {
+          "status": 409,
+          "code": "conflict",
+          "quotes": null,
+          "unread": null,
+          "excerpt": null
+        },
+        "candidates": [["AB", "schedule_overlap", "resolved", false, true, 2]],
+        "deliveries": [["AB", false, "delivered"]],
+        "requests": {
+          "list_sync": 4,
+          "list_intake": 4,
+          "event_get": 0,
+          "gmail": 0,
+          "other": 0
+        },
+        "credential_mismatches": 0,
+        "residue": {
+          "stored": ["account_id", "event_id"],
+          "logs": [],
+          "responses": []
+        }
+      }
+    },
+    {
+      "id": "B11-evidence-valid",
+      "condition": "根拠を見る: 2 つの予定が今も重なる",
+      "faults": [],
+      "expected": {
+        "evidence": {
+          "status": 200,
+          "code": null,
+          "quotes": ["A", "B"],
+          "unread": false,
+          "excerpt": null
+        },
+        "evidence_response_markers": ["event_id", "summary"],
+        "candidates": [["AB", "schedule_overlap", "new", false, true, 2]],
+        "requests": {
+          "list_sync": 2,
+          "list_intake": 2,
+          "event_get": 2,
+          "gmail": 0,
+          "other": 0
+        },
+        "credential_mismatches": 0,
+        "residue": {
+          "stored": ["account_id", "event_id"],
+          "logs": [],
+          "responses": []
+        }
+      }
+    },
+    {
+      "id": "B11-evidence-deleted",
+      "condition": "根拠を見る: 予定 B が提供元で削除（404）、その後に B が戻った再同期",
+      "faults": ["event_get_404", "event_restored"],
+      "expected": {
+        "evidence": {
+          "status": 409,
+          "code": "conflict",
+          "quotes": null,
+          "unread": null,
+          "excerpt": null
+        },
+        "after_evidence": [
+          ["AB", "schedule_overlap", "resolved", false, true, 2]
+        ],
+        "after_restored_resync": [
+          ["AB", "schedule_overlap", "resolved", false, true, 2]
+        ],
+        "requests": {
+          "list_sync": 3,
+          "list_intake": 3,
+          "event_get": 2,
+          "gmail": 0,
+          "other": 0
+        },
+        "credential_mismatches": 0,
+        "residue": {
+          "stored": ["account_id", "event_id"],
+          "logs": [],
+          "responses": []
+        }
+      }
+    },
+    {
+      "id": "B11-evidence-out-of-scope",
+      "condition": "根拠を見る: 本人がカレンダーの選択を外した（取得範囲外）",
+      "faults": ["calendar_unselected"],
+      "expected": {
+        "evidence": {
+          "status": 409,
+          "code": "conflict",
+          "quotes": null,
+          "unread": null,
+          "excerpt": null
+        },
+        "candidates": [["AB", "schedule_overlap", "resolved", false, true, 2]],
+        "requests": {
+          "list_sync": 2,
+          "list_intake": 2,
+          "event_get": 0,
+          "gmail": 0,
+          "other": 0
+        },
+        "credential_mismatches": 0,
+        "residue": {
+          "stored": ["account_id", "event_id"],
+          "logs": [],
+          "responses": []
+        }
+      }
+    },
+    {
+      "id": "B11-evidence-unconfirmed",
+      "condition": "根拠を見る: 提供元の拒否（予定 B が 403）・記録しない会話の間",
+      "faults": ["event_get_403", "private_conversation"],
+      "expected": {
+        "provider_refused": {
+          "status": 503,
+          "code": "dependency_unavailable",
+          "quotes": null,
+          "unread": null,
+          "excerpt": null
+        },
+        "reads_after_refused": 2,
+        "private": {
+          "enter": 200,
+          "evidence": {
+            "status": 503,
+            "code": "dependency_unavailable",
+            "quotes": null,
+            "unread": null,
+            "excerpt": null
+          },
+          "provider_reads": 0,
+          "leave": 200
+        },
+        "after_private": { "status": 200, "quotes": ["A", "B"] },
+        "candidates": [["AB", "schedule_overlap", "new", false, true, 2]],
+        "requests": {
+          "list_sync": 2,
+          "list_intake": 2,
+          "event_get": 4,
+          "gmail": 0,
+          "other": 0
+        },
+        "credential_mismatches": 0,
+        "residue": {
+          "stored": ["account_id", "event_id"],
+          "logs": [],
+          "responses": []
+        }
+      }
+    },
+    {
+      "id": "B11-snooze-reminder-once",
+      "condition": "本人が 10 分後にスヌーズ → 11 分後の定期の掃除 → 6 分後の定期の掃除 → Core の起動し直しの後の定期の掃除",
+      "faults": ["snooze_elapsed", "restart_after_reminder"],
+      "expected": {
+        "snooze": 200,
+        "after_snooze_end": {
+          "state": "new",
+          "notices": [1, 0, 1],
+          "provider_reads": 2
+        },
+        "next_sweep": { "notices": [1, 0, 1] },
+        "after_restart": { "notices": [] },
+        "candidates": [["AB", "schedule_overlap", "new", false, true, 2]],
+        "deliveries": [
+          ["AB", false, "delivered"],
+          ["AB", true, "delivered"]
+        ],
+        "requests": {
+          "list_sync": 3,
+          "list_intake": 3,
+          "event_get": 2,
+          "gmail": 0,
+          "other": 0
+        },
+        "credential_mismatches": 0,
+        "residue": {
+          "stored": ["account_id", "event_id"],
+          "logs": [],
+          "responses": []
+        }
+      }
+    },
+    {
+      "id": "B11-private-conversation",
+      "condition": "記録しない会話の間に予定の重複が現れる（同期の周期は 250 ミリ秒）、出た後の同期",
+      "faults": ["private_conversation"],
+      "expected": {
+        "during": { "enter": 200, "candidates": [], "intake_reads": 0 },
+        "after": {
+          "leave": 200,
+          "candidates": [["AB", "schedule_overlap", "new", false, true, 2]],
+          "intake_reads": 1
+        },
+        "requests": {
+          "list_intake": 2,
+          "event_get": 0,
+          "gmail": 0,
+          "other": 0
+        },
+        "credential_mismatches": 0,
+        "residue": {
+          "stored": ["account_id", "event_id"],
+          "logs": [],
+          "responses": []
+        }
+      }
+    },
+    {
+      "id": "B11-forget-physical-delete",
+      "condition": "候補の節点の物理削除（保存層の deleteForgetNode。Core を止めて）→ 起動し直し・再同期",
+      "faults": ["forget_node_delete"],
+      "expected": {
+        "title_blob_before": 1,
+        "removed": 1,
+        "left": {
+          "candidates": 0,
+          "locations": 0,
+          "derivations": 2,
+          "deliveries": 0,
+          "sealed_blobs": 0
+        },
+        "evidence_after_forget": {
+          "status": 422,
+          "code": "invalid_input",
+          "quotes": null,
+          "unread": null,
+          "excerpt": null
+        },
+        "after_resync": {
+          "candidates": [["AB", "schedule_overlap", "new", false, true, 2]],
+          "same_key": [true]
+        },
+        "requests": {
+          "list_sync": 3,
+          "list_intake": 3,
+          "event_get": 0,
+          "gmail": 0,
+          "other": 0
+        },
+        "credential_mismatches": 0,
+        "residue": {
+          "stored": ["account_id", "event_id"],
+          "logs": [],
+          "responses": []
+        }
+      }
+    },
+    {
+      "id": "B11-retention-periodic",
+      "condition": "A・B を本人が却下、D・E は活動中のまま → 7 日と 1 分・さらに 90 日の定期の掃除（一覧を開かない）",
+      "faults": ["clock_7_days", "clock_97_days"],
+      "expected": {
+        "dismiss": 200,
+        "after_7_days": [
+          ["AB", "schedule_overlap", "dismissed", false, false, 0],
+          ["DE", "schedule_overlap", "resolved", false, true, 2]
+        ],
+        "after_97_days": {
+          "candidates": [
+            ["DE", "schedule_overlap", "resolved", false, false, 0]
+          ],
+          "ab_rows": { "locations": 0, "derivations": 0, "deliveries": 0 }
+        },
+        "provider_reads_during_sweeps": 0,
+        "requests": {
+          "list_sync": 3,
+          "list_intake": 3,
+          "event_get": 0,
+          "gmail": 0,
+          "other": 0
+        },
+        "credential_mismatches": 0,
+        "residue": {
+          "stored": ["account_id", "event_id"],
+          "logs": [],
+          "responses": []
+        }
+      }
+    }
+  ]
+}

@@ -21,6 +21,7 @@ export {
 } from './adapter/capability.js';
 export {
   collectPages,
+  createGoogleHttpTransport,
   defaultGoogleHttpTransport,
   GoogleApiError,
   GoogleHttpClient,
@@ -29,6 +30,7 @@ export {
   type GoogleApiErrorKind,
   type GoogleHttpClientOptions,
   type GoogleHttpTransport,
+  type GoogleHttpTransportOptions,
   type GoogleHttpTransportRequest,
   type GoogleHttpTransportResponse,
   type GooglePage,

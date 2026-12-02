@@ -117,6 +117,12 @@
 - 本人に確かめる点: U890（モデル）・U892（レシートの読み取りと鍵・単価の系列を共用すること）・U898（Brave・Gemini の利用の条件と予算の枠）。実 API・実請求は未実施（U899。B15 と本人の承認の後）。
 - B04〜B07 の模擬証拠は、この取り込みの後の木で作り直し、`pnpm run evidence:check` が一致している。
 
+## 2026-12-02 の作業（B12-06 の統合試験と証拠、Outlook の根拠の取り直し）
+
+- B12-06（ADR 0215、U910〜U920）: 公開 Web 調査の統合試験 `tests/integration/b12.test.mjs`（本物の Core の調査の実行器・DB worker・予算の門に、模擬の検索・取得・要約の provider をつないだ 18 ケース × seed 3 個）と模擬の証拠 `evidence-b12-simulated.json`。証拠は CI の macOS の shard 2 で作る（重み 245）。完了判定の文書は `docs/b12/README.md`（完了とはしていない）。本人に確かめる点: U910（X18 の B12 の範囲）・U914（途中で落ちた調査の再開の扱い）・U915（抜粋の中の URL らしい文字列）・U920（失敗・保留・0 件の調査を本人が知る経路が無い）。
+- Outlook の根拠の取り直し（ADR 0201 の追記、U925〜U931）: Graph のメールの connector に 1 通を ID で読む `getMessage` を足し、Outlook の気づきの根拠を Gmail と同じ判定で取り直す。Outlook のメールから気づきを作る処理は製品でまだ動いていない（U546）ので口の用意。本人に確かめる点: U926（401 で接続を要再認証にしない）・U928（本文の上限）・U929（削除したメールの気づきが未確認のまま残る）。
+- `pnpm run evidence:check` は B04〜B07・B12 のすべてが一致している。
+
 ## 作業中の PR
 
 - 本人の決定（2026-11-27、U431）: 忘却の公開ゲートは閉じたままにする。開くのは、記憶を保存する経路と保存してよい種類の設定ができ、U385・U383 を決め、実機（合成データ）で計画から実行まで確かめた後に、改めて本人が決める。
@@ -205,5 +211,5 @@ CI が通ればマージしてよいと本人から許可を受けている。�
 - コミットの前に `pnpm run security:staged`、push の前に `pnpm run security:scan`。
 - 公開物の検査は、`example.com`・`example.org`・`example.net`・`example.invalid` 以外のメールアドレスの形を拒む。試験の送り主は合成の一覧を引数で渡している（`checkHouseholdNoticeSender` の第 2 引数、`createHouseholdMailIntake` の `issuers`）。検査を避ける書き方はしない。
 - マイグレーションを足すときは、`packages/storage/src/migrations.test.ts` の一覧・hash・表の数、`packages/domain/src/backup-plan.ts` の表の分類、`packages/storage/src/policy.ts`、`tests/fixtures/backup-restore-cases.json`、`packages/storage/migrations/README.md` をそろえ、試験の中の DB の版（`store-binding`・`db-worker`・`backup-ops`・`backup-store`・`operation-retention`・`voice-store`・`restore-aftermath-store`・`apps/core` の `backup`・`restore`・`forget-ledger` の試験、`tests/integration/b05-expectations.json`・`b06-expectations.json`・`b07-expectations.json`（b06 は模擬の証拠 `evidence-b06-simulated.json` も作り直す）、`packages/storage/src/household-store.test.ts` の版の試験）を上げる。除外する表なら `backup-store.test.ts` と `apps/core/src/backup.test.ts` の除外の一覧も直す。
-- 次の ADR の番号は 0215（0209 は空き）、次の未決事項の番号は U910（U903〜U909・U827〜U829・U848〜U859・U750〜U754・U779〜U789・U804〜U809・U411〜U429・U441〜U459・U509〜U519・U535〜U539・U551〜U559・U566〜U579・U598〜U599・U613〜U619・U631〜U639・U644〜U659・U677〜U679・U690〜U699・U706〜U719・U729〜U739 は空き）。記憶の保存の経路は ADR 0191（自動の抽出からの保存は未作成）、記録しない会話の独立した確認は ADR 0192（製品では口を閉じたまま。画面の経路は U503）。
+- 次の ADR の番号は 0216（0209 は空き）、次の未決事項の番号は U932（U921〜U924・U903〜U909・U827〜U829・U848〜U859・U750〜U754・U779〜U789・U804〜U809・U411〜U429・U441〜U459・U509〜U519・U535〜U539・U551〜U559・U566〜U579・U598〜U599・U613〜U619・U631〜U639・U644〜U659・U677〜U679・U690〜U699・U706〜U719・U729〜U739 は空き）。記憶の保存の経路は ADR 0191（自動の抽出からの保存は未作成）、記録しない会話の独立した確認は ADR 0192（製品では口を閉じたまま。画面の経路は U503）。
 - この環境の既定の Node.js が 22 のときは、24 系を PATH の先頭に置いてから pnpm を使う（`pnpm install` が版の違いで止まる）。clone の履歴が浅いと push の前の検査（`pnpm run security:scan`）が止まるので、`git fetch --unshallow` で全履歴を取ってから検査する。

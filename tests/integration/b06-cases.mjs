@@ -66,6 +66,7 @@ import { createApiContract } from '../../apps/core/dist/api-contract.js';
 import {
   insertDevice,
   pinnedRequest,
+  seedMigratedCoreDatabase,
 } from '../../apps/core/dist/api-test-support.js';
 import { TLS_CERTIFICATE_FILE } from '../../apps/core/dist/tls-identity.js';
 import {
@@ -753,6 +754,8 @@ async function oldBackupRestore(seed, round) {
   const checked = {};
   const base = await mkdtemp(join(tmpdir(), 'buddy-b06-backup-'));
   const dataDir = join(base, 'data');
+  // 移行済みの DB の雛形を写す（ADR 0219。Core の起動の照合・結び付けは新しい DB と同じ）。
+  seedMigratedCoreDatabase(dataDir);
   const backupDir = join(base, 'backups');
   const keptDir = join(base, 'kept-elsewhere');
   const logs = [];
@@ -1115,6 +1118,8 @@ async function privateConversation(seed, round) {
   const checked = {};
   const base = await mkdtemp(join(tmpdir(), 'buddy-b06-private-'));
   const dataDir = join(base, 'data');
+  // 移行済みの DB の雛形を写す（ADR 0219。Core の起動の照合・結び付けは新しい DB と同じ）。
+  seedMigratedCoreDatabase(dataDir);
   const logs = [];
   let handle = null;
   let live = null;
@@ -1358,6 +1363,8 @@ async function privateMemorySave(seed, round) {
   const checked = {};
   const base = await mkdtemp(join(tmpdir(), 'buddy-b06-memory-'));
   const dataDir = join(base, 'data');
+  // 移行済みの DB の雛形を写す（ADR 0219。Core の起動の照合・結び付けは新しい DB と同じ）。
+  seedMigratedCoreDatabase(dataDir);
   const backupDir = join(base, 'backups');
   const logs = [];
   const log = (message) => logs.push(String(message));

@@ -28,6 +28,7 @@ import {
   onCleanup,
   pinnedCheck,
   pinnedRequest,
+  seedMigratedCoreDatabase,
   tempDir,
   withTimeout,
 } from './api-test-support.js';
@@ -110,6 +111,9 @@ export async function startEventCore(
 ): Promise<EventCore> {
   const dataDir =
     options.dataDir ?? join(await tempDir(t, 'buddy-events-'), 'data');
+  // DB がまだ無いデータディレクトリには、移行済みの雛形を写す（ADR 0219。起動し直し・復元では写さない）。
+  // 新しいファイルからの Core の起動を確かめる試験は、startEventCore ではなく startCore を直接使う。
+  seedMigratedCoreDatabase(dataDir);
   const tlsKeyStore = options.tlsKeyStore ?? createMockTlsKeyStore();
   const env: MutableEnvironment = options.env ?? {
     home: true,

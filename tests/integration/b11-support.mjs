@@ -28,6 +28,7 @@ import {
 } from '../../packages/storage/dist/index.js';
 import { loadOrCreateTlsIdentity } from '../../apps/core/dist/tls-identity.js';
 import { DB_FILE } from '../../apps/core/dist/paths.js';
+import { seedMigratedCoreDatabase } from '../../apps/core/dist/api-test-support.js';
 
 // 本人のタイムゾーン（Core は端末の OS のタイムゾーンを要求ごとに読む。ADR 0131）を固定する。実行器のプロセスだけに効く。
 process.env.TZ = 'Asia/Tokyo';
@@ -390,6 +391,8 @@ export async function prepareDataDir() {
   const base = await mkdtemp(join(tmpdir(), 'buddy-b11-'));
   const dataDir = join(base, 'data');
   await mkdir(dataDir, { recursive: true, mode: 0o700 });
+  // 移行済みの DB の雛形を写す（ADR 0219。Core の起動の照合・結び付けは新しい DB と同じ）。
+  seedMigratedCoreDatabase(dataDir);
   return { base, dataDir };
 }
 

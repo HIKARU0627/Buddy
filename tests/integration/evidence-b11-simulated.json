@@ -69,7 +69,7 @@
     },
     {
       "path": "apps/core/src/api-test-support.ts",
-      "sha256": "6d1009bf78d51170a56b1d327bf070e6d7f38a3797809da9c8006fb8ffda2e03"
+      "sha256": "5ea06f033cd9de801eb2b74785be736fa49ebfe6322911910f881cbf32c45cd1"
     },
     {
       "path": "apps/core/src/api-turns.ts",
@@ -201,7 +201,7 @@
     },
     {
       "path": "apps/core/src/event-test-support.ts",
-      "sha256": "89d438951f2f34bb839b2d3be8fc84ac8217e7c9989c3c8ef4ccaf301bffe43a"
+      "sha256": "659b6d4fe13c2bbed6f374fef2646a5653ec7dbb9b9a7ee6ef70902344212626"
     },
     {
       "path": "apps/core/src/forget-ledger.ts",
@@ -1249,7 +1249,7 @@
     },
     {
       "path": "tests/integration/b11-support.mjs",
-      "sha256": "7ea84712942a71669075fe3addc5d29b5b733f09571b347707e90921df483920"
+      "sha256": "a898e89e7e34df355ba49a51ed9ca31472265bb0804f52b04ec6278bcb6a2809"
     },
     {
       "path": "tests/integration/b11-support.test.mjs",
@@ -1272,7 +1272,7 @@
     {
       "case_id": "B11-initial-import-listed",
       "kind": "simulated",
-      "commit": "a2b72371af689054026a6dd1273df65a7945d3c1",
+      "commit": "d24f5bb507db47a4b75006a962e4414ad2b3f30e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1286,7 +1286,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "new",
-      "observed_at": "2026-12-02T05:18:05.232Z",
+      "observed_at": "2026-12-02T06:54:10.207Z",
       "deviation": "模擬の試験。Google Calendar・Gmail の API は 127.0.0.1 の模擬の HTTPS サーバー（模擬の TLS の鍵。Core の中の connector は製品の送信の口のまま接続先と信頼する証明書だけを差し替えた）、OAuth の提供元の口（コードの交換）は合成の値を返す偽物、トークン・口座・予定・題は合成の値。Core は同じプロセスで、再同期は Core の起動し直しの全量照合（記録しない会話のケースだけ 250 ミリ秒の周期）。時計は実時刻に試験が進める差を足した。忘却は保存層の候補の節点の削除を Core を止めて直接呼んだ（製品の忘却の入口は予定の重複の候補に届かない。U948）。実 API・実 OAuth・実機・Electron の OS 通知の見た目・実データは未実施。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1294,7 +1294,7 @@
     {
       "case_id": "B11-new-overlap-alerted-once",
       "kind": "simulated",
-      "commit": "a2b72371af689054026a6dd1273df65a7945d3c1",
+      "commit": "d24f5bb507db47a4b75006a962e4414ad2b3f30e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1308,7 +1308,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "new",
-      "observed_at": "2026-12-02T05:18:05.232Z",
+      "observed_at": "2026-12-02T06:54:10.207Z",
       "deviation": "模擬の試験。Google Calendar・Gmail の API は 127.0.0.1 の模擬の HTTPS サーバー（模擬の TLS の鍵。Core の中の connector は製品の送信の口のまま接続先と信頼する証明書だけを差し替えた）、OAuth の提供元の口（コードの交換）は合成の値を返す偽物、トークン・口座・予定・題は合成の値。Core は同じプロセスで、再同期は Core の起動し直しの全量照合（記録しない会話のケースだけ 250 ミリ秒の周期）。時計は実時刻に試験が進める差を足した。忘却は保存層の候補の節点の削除を Core を止めて直接呼んだ（製品の忘却の入口は予定の重複の候補に届かない。U948）。実 API・実 OAuth・実機・Electron の OS 通知の見た目・実データは未実施。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1316,7 +1316,7 @@
     {
       "case_id": "B11-resync-no-duplicate",
       "kind": "simulated",
-      "commit": "a2b72371af689054026a6dd1273df65a7945d3c1",
+      "commit": "d24f5bb507db47a4b75006a962e4414ad2b3f30e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1330,7 +1330,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "new,new",
-      "observed_at": "2026-12-02T05:18:05.232Z",
+      "observed_at": "2026-12-02T06:54:10.207Z",
       "deviation": "模擬の試験。Google Calendar・Gmail の API は 127.0.0.1 の模擬の HTTPS サーバー（模擬の TLS の鍵。Core の中の connector は製品の送信の口のまま接続先と信頼する証明書だけを差し替えた）、OAuth の提供元の口（コードの交換）は合成の値を返す偽物、トークン・口座・予定・題は合成の値。Core は同じプロセスで、再同期は Core の起動し直しの全量照合（記録しない会話のケースだけ 250 ミリ秒の周期）。時計は実時刻に試験が進める差を足した。忘却は保存層の候補の節点の削除を Core を止めて直接呼んだ（製品の忘却の入口は予定の重複の候補に届かない。U948）。実 API・実 OAuth・実機・Electron の OS 通知の見た目・実データは未実施。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1338,7 +1338,7 @@
     {
       "case_id": "B11-reconnect-no-duplicate",
       "kind": "simulated",
-      "commit": "a2b72371af689054026a6dd1273df65a7945d3c1",
+      "commit": "d24f5bb507db47a4b75006a962e4414ad2b3f30e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1352,7 +1352,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "resolved",
-      "observed_at": "2026-12-02T05:18:05.232Z",
+      "observed_at": "2026-12-02T06:54:10.207Z",
       "deviation": "模擬の試験。Google Calendar・Gmail の API は 127.0.0.1 の模擬の HTTPS サーバー（模擬の TLS の鍵。Core の中の connector は製品の送信の口のまま接続先と信頼する証明書だけを差し替えた）、OAuth の提供元の口（コードの交換）は合成の値を返す偽物、トークン・口座・予定・題は合成の値。Core は同じプロセスで、再同期は Core の起動し直しの全量照合（記録しない会話のケースだけ 250 ミリ秒の周期）。時計は実時刻に試験が進める差を足した。忘却は保存層の候補の節点の削除を Core を止めて直接呼んだ（製品の忘却の入口は予定の重複の候補に届かない。U948）。実 API・実 OAuth・実機・Electron の OS 通知の見た目・実データは未実施。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1360,7 +1360,7 @@
     {
       "case_id": "B11-evidence-valid",
       "kind": "simulated",
-      "commit": "a2b72371af689054026a6dd1273df65a7945d3c1",
+      "commit": "d24f5bb507db47a4b75006a962e4414ad2b3f30e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1374,7 +1374,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "new",
-      "observed_at": "2026-12-02T05:18:05.232Z",
+      "observed_at": "2026-12-02T06:54:10.207Z",
       "deviation": "模擬の試験。Google Calendar・Gmail の API は 127.0.0.1 の模擬の HTTPS サーバー（模擬の TLS の鍵。Core の中の connector は製品の送信の口のまま接続先と信頼する証明書だけを差し替えた）、OAuth の提供元の口（コードの交換）は合成の値を返す偽物、トークン・口座・予定・題は合成の値。Core は同じプロセスで、再同期は Core の起動し直しの全量照合（記録しない会話のケースだけ 250 ミリ秒の周期）。時計は実時刻に試験が進める差を足した。忘却は保存層の候補の節点の削除を Core を止めて直接呼んだ（製品の忘却の入口は予定の重複の候補に届かない。U948）。実 API・実 OAuth・実機・Electron の OS 通知の見た目・実データは未実施。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1382,7 +1382,7 @@
     {
       "case_id": "B11-evidence-deleted",
       "kind": "simulated",
-      "commit": "a2b72371af689054026a6dd1273df65a7945d3c1",
+      "commit": "d24f5bb507db47a4b75006a962e4414ad2b3f30e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1396,7 +1396,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "none",
-      "observed_at": "2026-12-02T05:18:05.232Z",
+      "observed_at": "2026-12-02T06:54:10.207Z",
       "deviation": "模擬の試験。Google Calendar・Gmail の API は 127.0.0.1 の模擬の HTTPS サーバー（模擬の TLS の鍵。Core の中の connector は製品の送信の口のまま接続先と信頼する証明書だけを差し替えた）、OAuth の提供元の口（コードの交換）は合成の値を返す偽物、トークン・口座・予定・題は合成の値。Core は同じプロセスで、再同期は Core の起動し直しの全量照合（記録しない会話のケースだけ 250 ミリ秒の周期）。時計は実時刻に試験が進める差を足した。忘却は保存層の候補の節点の削除を Core を止めて直接呼んだ（製品の忘却の入口は予定の重複の候補に届かない。U948）。実 API・実 OAuth・実機・Electron の OS 通知の見た目・実データは未実施。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1404,7 +1404,7 @@
     {
       "case_id": "B11-evidence-out-of-scope",
       "kind": "simulated",
-      "commit": "a2b72371af689054026a6dd1273df65a7945d3c1",
+      "commit": "d24f5bb507db47a4b75006a962e4414ad2b3f30e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1418,7 +1418,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "resolved",
-      "observed_at": "2026-12-02T05:18:05.232Z",
+      "observed_at": "2026-12-02T06:54:10.207Z",
       "deviation": "模擬の試験。Google Calendar・Gmail の API は 127.0.0.1 の模擬の HTTPS サーバー（模擬の TLS の鍵。Core の中の connector は製品の送信の口のまま接続先と信頼する証明書だけを差し替えた）、OAuth の提供元の口（コードの交換）は合成の値を返す偽物、トークン・口座・予定・題は合成の値。Core は同じプロセスで、再同期は Core の起動し直しの全量照合（記録しない会話のケースだけ 250 ミリ秒の周期）。時計は実時刻に試験が進める差を足した。忘却は保存層の候補の節点の削除を Core を止めて直接呼んだ（製品の忘却の入口は予定の重複の候補に届かない。U948）。実 API・実 OAuth・実機・Electron の OS 通知の見た目・実データは未実施。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1426,7 +1426,7 @@
     {
       "case_id": "B11-evidence-unconfirmed",
       "kind": "simulated",
-      "commit": "a2b72371af689054026a6dd1273df65a7945d3c1",
+      "commit": "d24f5bb507db47a4b75006a962e4414ad2b3f30e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1440,7 +1440,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "new",
-      "observed_at": "2026-12-02T05:18:05.232Z",
+      "observed_at": "2026-12-02T06:54:10.207Z",
       "deviation": "模擬の試験。Google Calendar・Gmail の API は 127.0.0.1 の模擬の HTTPS サーバー（模擬の TLS の鍵。Core の中の connector は製品の送信の口のまま接続先と信頼する証明書だけを差し替えた）、OAuth の提供元の口（コードの交換）は合成の値を返す偽物、トークン・口座・予定・題は合成の値。Core は同じプロセスで、再同期は Core の起動し直しの全量照合（記録しない会話のケースだけ 250 ミリ秒の周期）。時計は実時刻に試験が進める差を足した。忘却は保存層の候補の節点の削除を Core を止めて直接呼んだ（製品の忘却の入口は予定の重複の候補に届かない。U948）。実 API・実 OAuth・実機・Electron の OS 通知の見た目・実データは未実施。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1448,7 +1448,7 @@
     {
       "case_id": "B11-snooze-reminder-once",
       "kind": "simulated",
-      "commit": "a2b72371af689054026a6dd1273df65a7945d3c1",
+      "commit": "d24f5bb507db47a4b75006a962e4414ad2b3f30e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1462,7 +1462,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "new",
-      "observed_at": "2026-12-02T05:18:05.232Z",
+      "observed_at": "2026-12-02T06:54:10.207Z",
       "deviation": "模擬の試験。Google Calendar・Gmail の API は 127.0.0.1 の模擬の HTTPS サーバー（模擬の TLS の鍵。Core の中の connector は製品の送信の口のまま接続先と信頼する証明書だけを差し替えた）、OAuth の提供元の口（コードの交換）は合成の値を返す偽物、トークン・口座・予定・題は合成の値。Core は同じプロセスで、再同期は Core の起動し直しの全量照合（記録しない会話のケースだけ 250 ミリ秒の周期）。時計は実時刻に試験が進める差を足した。忘却は保存層の候補の節点の削除を Core を止めて直接呼んだ（製品の忘却の入口は予定の重複の候補に届かない。U948）。実 API・実 OAuth・実機・Electron の OS 通知の見た目・実データは未実施。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1470,7 +1470,7 @@
     {
       "case_id": "B11-private-conversation",
       "kind": "simulated",
-      "commit": "a2b72371af689054026a6dd1273df65a7945d3c1",
+      "commit": "d24f5bb507db47a4b75006a962e4414ad2b3f30e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1484,7 +1484,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "new",
-      "observed_at": "2026-12-02T05:18:05.232Z",
+      "observed_at": "2026-12-02T06:54:10.207Z",
       "deviation": "模擬の試験。Google Calendar・Gmail の API は 127.0.0.1 の模擬の HTTPS サーバー（模擬の TLS の鍵。Core の中の connector は製品の送信の口のまま接続先と信頼する証明書だけを差し替えた）、OAuth の提供元の口（コードの交換）は合成の値を返す偽物、トークン・口座・予定・題は合成の値。Core は同じプロセスで、再同期は Core の起動し直しの全量照合（記録しない会話のケースだけ 250 ミリ秒の周期）。時計は実時刻に試験が進める差を足した。忘却は保存層の候補の節点の削除を Core を止めて直接呼んだ（製品の忘却の入口は予定の重複の候補に届かない。U948）。実 API・実 OAuth・実機・Electron の OS 通知の見た目・実データは未実施。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1492,7 +1492,7 @@
     {
       "case_id": "B11-forget-physical-delete",
       "kind": "simulated",
-      "commit": "a2b72371af689054026a6dd1273df65a7945d3c1",
+      "commit": "d24f5bb507db47a4b75006a962e4414ad2b3f30e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1506,7 +1506,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "new",
-      "observed_at": "2026-12-02T05:18:05.232Z",
+      "observed_at": "2026-12-02T06:54:10.207Z",
       "deviation": "模擬の試験。Google Calendar・Gmail の API は 127.0.0.1 の模擬の HTTPS サーバー（模擬の TLS の鍵。Core の中の connector は製品の送信の口のまま接続先と信頼する証明書だけを差し替えた）、OAuth の提供元の口（コードの交換）は合成の値を返す偽物、トークン・口座・予定・題は合成の値。Core は同じプロセスで、再同期は Core の起動し直しの全量照合（記録しない会話のケースだけ 250 ミリ秒の周期）。時計は実時刻に試験が進める差を足した。忘却は保存層の候補の節点の削除を Core を止めて直接呼んだ（製品の忘却の入口は予定の重複の候補に届かない。U948）。実 API・実 OAuth・実機・Electron の OS 通知の見た目・実データは未実施。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1514,7 +1514,7 @@
     {
       "case_id": "B11-retention-periodic",
       "kind": "simulated",
-      "commit": "a2b72371af689054026a6dd1273df65a7945d3c1",
+      "commit": "d24f5bb507db47a4b75006a962e4414ad2b3f30e",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1528,7 +1528,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "resolved",
-      "observed_at": "2026-12-02T05:18:05.232Z",
+      "observed_at": "2026-12-02T06:54:10.207Z",
       "deviation": "模擬の試験。Google Calendar・Gmail の API は 127.0.0.1 の模擬の HTTPS サーバー（模擬の TLS の鍵。Core の中の connector は製品の送信の口のまま接続先と信頼する証明書だけを差し替えた）、OAuth の提供元の口（コードの交換）は合成の値を返す偽物、トークン・口座・予定・題は合成の値。Core は同じプロセスで、再同期は Core の起動し直しの全量照合（記録しない会話のケースだけ 250 ミリ秒の周期）。時計は実時刻に試験が進める差を足した。忘却は保存層の候補の節点の削除を Core を止めて直接呼んだ（製品の忘却の入口は予定の重複の候補に届かない。U948）。実 API・実 OAuth・実機・Electron の OS 通知の見た目・実データは未実施。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"

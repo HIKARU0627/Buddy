@@ -13,6 +13,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   rmSync,
 } from 'node:fs';
 import { copyFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
@@ -184,6 +185,35 @@ export function copyMigrationsOnlyDatabase(path: string): string {
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
   copyFileSync(migrationsOnlyTemplate, path, constants.COPYFILE_EXCL);
   return path;
+}
+
+// Core を新しいデータディレクトリで起動する試験の準備（ADR 0219）。データディレクトリに DB がまだ無ければ、
+// 全マイグレーションだけを適用した雛形を DB の名前で写し、true を返す。Core の起動の経路は変えない: 起動は写した DB に
+// 対しても、書込み接続の PRAGMA の読み戻し・マイグレーションの照合（適用済みの版と hash）・健全性・鍵の照合値・
+// store_generation の結び付けをすべて行う。雛形には store_generation・鍵の照合値・行が無いので、結び付けは新しい DB と
+// 同じ扱い（世代は新規作成・照合値は保存・時計の状態は初回）になる。新しいファイルへの全マイグレーションの書込みと
+// 同期（1 回で 30 回あまり・約 2.8 MB）だけを省く。
+// 次のときは写さずに false を返し、Core に今までどおり扱わせる:
+// - DB の名前で始まるファイル（DB・-wal・-shm・復元の差し替えで退避した旧 DB）がある（再起動・復元の試験）。
+// - 復元の差し替えの記録がある（DB が無いまま新しい DB を作らないことを確かめる試験）。
+// マイグレーション自体・新しいファイルからの起動を確かめる試験は、これを使わない。
+// 名前は paths.ts の DB_FILE・restore-install.ts の RESTORE_INSTALL_JOURNAL と同じ（api-test-support.test.ts で照合する）。
+// ここでそれらを import しないのは、統合試験の模擬証拠の source_sha256 の対象（この道具が読み込むファイル）に、
+// 復元・ロック・制御チャネルなど起動の試験と関係のないファイルを増やさないため。
+export const CORE_DB_FILE = 'buddy.sqlite';
+export const CORE_RESTORE_INSTALL_JOURNAL = 'restore-install.json';
+
+export function seedMigratedCoreDatabase(dataDir: string): boolean {
+  const names = existsSync(dataDir) ? readdirSync(dataDir) : [];
+  if (
+    names.some(
+      (name) =>
+        name.startsWith(CORE_DB_FILE) || name === CORE_RESTORE_INSTALL_JOURNAL,
+    )
+  )
+    return false;
+  copyMigrationsOnlyDatabase(join(dataDir, CORE_DB_FILE));
+  return true;
 }
 
 export async function startTestStore(

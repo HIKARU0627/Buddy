@@ -25,6 +25,7 @@ import {
   onCleanup,
   pinnedCheck,
   pinnedRequest,
+  seedMigratedCoreDatabase,
   tempDir,
   withTimeout,
 } from './api-test-support.js';
@@ -136,6 +137,8 @@ async function startHub(
   const clock = options.clock ?? { now: Date.now() };
   const logs = options.logs ?? [];
   const machine = options.machine ?? { same: true };
+  // DB がまだ無ければ移行済みの雛形を写す（ADR 0219。起動し直しでは写さない）。
+  seedMigratedCoreDatabase(dataDir);
   const handle = await startCore({
     dataDir,
     keyStore: keyStore(),

@@ -12,12 +12,21 @@ import {
   randomBytes,
   randomUUID,
 } from 'node:crypto';
+import {
+  constants,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+} from 'node:fs';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type test from 'node:test';
-import { startCore } from '@buddy/core';
+import { DB_FILE, startCore } from '@buddy/core';
 import type {
   CoreBudgetOptions,
   CoreHandle,
@@ -25,7 +34,12 @@ import type {
 } from '@buddy/core';
 import { createMockKeyStore, createMockTlsKeyStore } from '@buddy/platform';
 import type { MockTlsKeyStore, TailscaleStatusSource } from '@buddy/platform';
-import { sealOperationIntent } from '@buddy/storage';
+import {
+  applyMigrations,
+  openWriteConnection,
+  sealOperationIntent,
+  storagePlatform,
+} from '@buddy/storage';
 import type {
   CreateOperationCommand,
   DataKeyMaterial,
@@ -192,6 +206,51 @@ export interface TestHub {
   readonly port: number;
 }
 
+// 全マイグレーションだけを適用した DB の雛形（プロセスで 1 つ）。Core の試験の道具（apps/core の
+// seedMigratedCoreDatabase、ADR 0219）と同じ扱いで、別のワークスペースの src を読み込まないためにここに置く。
+// 新しいファイルへの全マイグレーションは 1 回で同期（fsync）を 30 回あまり行い、同期の遅い Windows の CI では
+// 起動ごとに 1 秒ほどになる（Issue #348、ADR 0206）。Core の起動は写した DB にも、マイグレーションの照合・健全性・
+// 鍵の照合値・store_generation の結び付けをすべて行う（雛形には世代・照合値・行が無いので、新しい DB と同じ扱い）。
+let migrationsOnlyTemplate: string | null = null;
+
+// データディレクトリに DB がまだ無ければ雛形を写す。DB の名前で始まるファイル（DB・-wal・-shm・復元で退避した旧 DB）や
+// 復元の差し替えの記録（Core の restore-install.json）があれば写さない（起動し直し・復元は Core に今までどおり扱わせる）。
+function seedHubDatabase(dataDir: string): void {
+  const names = existsSync(dataDir) ? readdirSync(dataDir) : [];
+  if (
+    names.some(
+      (name) => name.startsWith(DB_FILE) || name === 'restore-install.json',
+    )
+  )
+    return;
+  if (migrationsOnlyTemplate === null) {
+    const dir = mkdtempSync(join(tmpdir(), 'buddy-hub-migrations-'));
+    process.once('exit', () => rmSync(dir, { recursive: true, force: true }));
+    const template = join(dir, DB_FILE);
+    const db = openWriteConnection(template, { platform: storagePlatform() });
+    try {
+      applyMigrations(db);
+      // WAL に残った分を本体へ書き戻す（本体のファイルだけを写すため）。
+      const [checkpoint] = db.pragma('wal_checkpoint(TRUNCATE)') as {
+        busy: number;
+      }[];
+      if (checkpoint?.busy !== 0)
+        throw new Error(
+          '試験の DB の雛形の WAL を本体へ書き戻せませんでした。',
+        );
+    } finally {
+      db.close();
+    }
+    migrationsOnlyTemplate = template;
+  }
+  mkdirSync(dataDir, { recursive: true, mode: 0o700 });
+  copyFileSync(
+    migrationsOnlyTemplate,
+    join(dataDir, DB_FILE),
+    constants.COPYFILE_EXCL,
+  );
+}
+
 // 中枢を起動する。ロック状態・自宅判定は注入せず、Core の既定（Buddy-Lock-State の申告・同じマシンの免除）を使う。
 export async function startHub(
   t: test.TestContext,
@@ -216,6 +275,7 @@ export async function startHub(
   },
 ): Promise<TestHub> {
   const tlsKeyStore = options.tlsKeyStore ?? createMockTlsKeyStore();
+  seedHubDatabase(options.dataDir);
   const handle = await startCore({
     dataDir: options.dataDir,
     keyStore: createMockKeyStore({ stored: DATA_KEY.toString('base64') }),

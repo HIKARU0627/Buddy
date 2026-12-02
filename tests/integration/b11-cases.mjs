@@ -230,7 +230,12 @@ async function evidenceOf(w, id) {
   };
 }
 
-const withoutText = ({ text: _text, ...rest }) => rest;
+// 応答の本文（引用を含む）を除いた観測（期待値に引用の文字列を入れない）。
+const withoutText = (evidence) => {
+  const rest = { ...evidence };
+  delete rest.text;
+  return rest;
+};
 
 // 定期の掃除（ADR 0216）を 1 回進める: 時計を進めて定期の確認を呼び、掃除と追いの処理（時間による遷移）の終わりを待つ。
 async function periodicSweep(w, advanceMs) {

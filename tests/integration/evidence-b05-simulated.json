@@ -169,7 +169,7 @@
     },
     {
       "path": "apps/core/src/core.ts",
-      "sha256": "60928f89007f404348dfc3bbff5d797fbd3bc6b298ae688e565410e095f7f17a"
+      "sha256": "954e1dba44ca400da1f3d2f361948e2c0f4147950cd2af47a268dbd6bdefaf24"
     },
     {
       "path": "apps/core/src/data-dir.ts",
@@ -325,7 +325,15 @@
     },
     {
       "path": "apps/core/src/research-executor.ts",
-      "sha256": "82283aa4bed3c3eea563ad25e106fc431ec594fcd65563c31dfd7da27e95ab58"
+      "sha256": "f631da62e3d25b366297184e1f5476ed5bf6df01901bee0270bc012cffc54b4d"
+    },
+    {
+      "path": "apps/core/src/research-ports.ts",
+      "sha256": "9528d32f30a4f5f62e3c1bfb62419f3a96309498ac2e483c5885d6a959698e1c"
+    },
+    {
+      "path": "apps/core/src/research-summary.ts",
+      "sha256": "0d0a2c665189d0023066a5de6a547df69d9c5feda34582bb9d87d8b629c9697b"
     },
     {
       "path": "apps/core/src/restore-install.ts",
@@ -394,6 +402,18 @@
     {
       "path": "apps/core/src/voice-test-support.ts",
       "sha256": "baee67a04ca97c9c2da5a79db7e78ae351cad1700083caa267e0e6b47144367a"
+    },
+    {
+      "path": "apps/core/src/web-page-fetch.ts",
+      "sha256": "87d2ec88eb55b323cdb84f9254282ec0ec4d278a4c50b669b3b9505a8242b451"
+    },
+    {
+      "path": "apps/core/src/web-page-text.ts",
+      "sha256": "f818e4d8eba4fef270fae71d86d2c27e534ceb23dc2531170b4c631d1c1a3f11"
+    },
+    {
+      "path": "apps/core/src/web-search.ts",
+      "sha256": "21214ebceb14036e3d3bc62afbf3b8fdfbebe1e12acc1c51785648dbe5f143c7"
     },
     {
       "path": "apps/desktop/src/main/contract.ts",
@@ -1300,7 +1320,7 @@
     {
       "case_id": "X13-os-lock-stops-everything",
       "kind": "simulated",
-      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
+      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1314,7 +1334,7 @@
       "provider_state_changes": 1,
       "approvals": 0,
       "final_state": "live:close_confirmed|reservation:settled|renderer:closed",
-      "observed_at": "2026-12-01T23:45:41.119Z",
+      "observed_at": "2026-12-02T00:40:36.482Z",
       "deviation": "模擬の音声（合成の PCM）・台本の模擬 Live・手で進める時計と故障の注入による試験。実機・実 API・実請求は未実施（#132・#133）。マイク・WebRTC・Electron・HTTP と WSS の経路は通さない。時間の値（voice_stop_ms など）は手で進める時計の模擬で、T04 の実測ではない。",
       "voice_stop_ms": 1,
       "outcome": "matched_expectation"
@@ -1322,7 +1342,7 @@
     {
       "case_id": "X13-io-epoch-sync-before-restart",
       "kind": "simulated",
-      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
+      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1336,7 +1356,7 @@
       "provider_state_changes": 1,
       "approvals": 0,
       "final_state": "live:close_confirmed+open|reservation:settled+reserved|renderer:live",
-      "observed_at": "2026-12-01T23:45:41.119Z",
+      "observed_at": "2026-12-02T00:40:36.482Z",
       "deviation": "模擬の音声（合成の PCM）・台本の模擬 Live・手で進める時計と故障の注入による試験。実機・実 API・実請求は未実施（#132・#133）。マイク・WebRTC・Electron・HTTP と WSS の経路は通さない。時間の値（voice_stop_ms など）は手で進める時計の模擬で、T04 の実測ではない。 既知の未了の記録: 端末が進めた io_epoch を中枢へ報告する経路は未実装（契約台帳 U70・U91）のため、端末だけが止まって再開すると中枢はリースを unknown_io_epoch で拒否し、会話は始まらない（拒否は安全側）。再開できることの確認は、試験が中枢へも停止・再開を送って世代をそろえた場合だけ。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1344,7 +1364,7 @@
     {
       "case_id": "QA43-three-stops-are-distinct",
       "kind": "simulated",
-      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
+      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1358,7 +1378,7 @@
       "provider_state_changes": 2,
       "approvals": 0,
       "final_state": "live:close_confirmed+close_confirmed|reservation:settled+settled|renderer:closed",
-      "observed_at": "2026-12-01T23:45:41.119Z",
+      "observed_at": "2026-12-02T00:40:36.482Z",
       "deviation": "模擬の音声（合成の PCM）・台本の模擬 Live・手で進める時計と故障の注入による試験。実機・実 API・実請求は未実施（#132・#133）。マイク・WebRTC・Electron・HTTP と WSS の経路は通さない。時間の値（voice_stop_ms など）は手で進める時計の模擬で、T04 の実測ではない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1366,7 +1386,7 @@
     {
       "case_id": "X14-global-stop-reaches-the-other-device",
       "kind": "simulated",
-      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
+      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1380,7 +1400,7 @@
       "provider_state_changes": 1,
       "approvals": 0,
       "final_state": "live:close_confirmed|reservation:settled|renderer:closed",
-      "observed_at": "2026-12-01T23:45:41.119Z",
+      "observed_at": "2026-12-02T00:40:36.482Z",
       "deviation": "模擬の音声（合成の PCM）・台本の模擬 Live・手で進める時計と故障の注入による試験。実機・実 API・実請求は未実施（#132・#133）。マイク・WebRTC・Electron・HTTP と WSS の経路は通さない。時間の値（voice_stop_ms など）は手で進める時計の模擬で、T04 の実測ではない。 既知の未了の記録: 中枢から届く停止のイベント（suspend_io）を端末が止めに使う経路は未実装（ADR 0050 の「残ること」）。端末は次のハートビートでリースの更新が拒否されて止まる（理由は core_lease_lost）。",
       "voice_stop_ms": 1500,
       "outcome": "matched_expectation"
@@ -1388,7 +1408,7 @@
     {
       "case_id": "X25-sideband-lost-closes-and-settles",
       "kind": "simulated",
-      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
+      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1402,7 +1422,7 @@
       "provider_state_changes": 1,
       "approvals": 0,
       "final_state": "live:close_confirmed|reservation:settled|renderer:closed",
-      "observed_at": "2026-12-01T23:45:41.119Z",
+      "observed_at": "2026-12-02T00:40:36.482Z",
       "deviation": "模擬の音声（合成の PCM）・台本の模擬 Live・手で進める時計と故障の注入による試験。実機・実 API・実請求は未実施（#132・#133）。マイク・WebRTC・Electron・HTTP と WSS の経路は通さない。時間の値（voice_stop_ms など）は手で進める時計の模擬で、T04 の実測ではない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1410,7 +1430,7 @@
     {
       "case_id": "QA24-close-unconfirmed-holds-reservation",
       "kind": "simulated",
-      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
+      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1424,7 +1444,7 @@
       "provider_state_changes": 1,
       "approvals": 0,
       "final_state": "live:close_confirmed|reservation:settled|renderer:closed",
-      "observed_at": "2026-12-01T23:45:41.119Z",
+      "observed_at": "2026-12-02T00:40:36.482Z",
       "deviation": "模擬の音声（合成の PCM）・台本の模擬 Live・手で進める時計と故障の注入による試験。実機・実 API・実請求は未実施（#132・#133）。マイク・WebRTC・Electron・HTTP と WSS の経路は通さない。時間の値（voice_stop_ms など）は手で進める時計の模擬で、T04 の実測ではない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1432,7 +1452,7 @@
     {
       "case_id": "X30-ack-deadline-boundary",
       "kind": "simulated",
-      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
+      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1446,7 +1466,7 @@
       "provider_state_changes": 1,
       "approvals": 0,
       "final_state": "live:close_confirmed|reservation:settled|renderer:closed",
-      "observed_at": "2026-12-01T23:45:41.119Z",
+      "observed_at": "2026-12-02T00:40:36.482Z",
       "deviation": "模擬の音声（合成の PCM）・台本の模擬 Live・手で進める時計と故障の注入による試験。実機・実 API・実請求は未実施（#132・#133）。マイク・WebRTC・Electron・HTTP と WSS の経路は通さない。時間の値（voice_stop_ms など）は手で進める時計の模擬で、T04 の実測ではない。",
       "voice_stop_ms": 1,
       "outcome": "matched_expectation"
@@ -1454,7 +1474,7 @@
     {
       "case_id": "X30-hung-renderer-is-killed",
       "kind": "simulated",
-      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
+      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1468,7 +1488,7 @@
       "provider_state_changes": 1,
       "approvals": 0,
       "final_state": "live:close_confirmed|reservation:settled|renderer:live",
-      "observed_at": "2026-12-01T23:45:41.119Z",
+      "observed_at": "2026-12-02T00:40:36.482Z",
       "deviation": "模擬の音声（合成の PCM）・台本の模擬 Live・手で進める時計と故障の注入による試験。実機・実 API・実請求は未実施（#132・#133）。マイク・WebRTC・Electron・HTTP と WSS の経路は通さない。時間の値（voice_stop_ms など）は手で進める時計の模擬で、T04 の実測ではない。",
       "voice_stop_ms": 301,
       "outcome": "matched_expectation"
@@ -1476,7 +1496,7 @@
     {
       "case_id": "X30-stop-playback-without-ack-escalates",
       "kind": "simulated",
-      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
+      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1490,7 +1510,7 @@
       "provider_state_changes": 1,
       "approvals": 0,
       "final_state": "live:close_confirmed|reservation:settled|renderer:closed",
-      "observed_at": "2026-12-01T23:45:41.119Z",
+      "observed_at": "2026-12-02T00:40:36.482Z",
       "deviation": "模擬の音声（合成の PCM）・台本の模擬 Live・手で進める時計と故障の注入による試験。実機・実 API・実請求は未実施（#132・#133）。マイク・WebRTC・Electron・HTTP と WSS の経路は通さない。時間の値（voice_stop_ms など）は手で進める時計の模擬で、T04 の実測ではない。",
       "voice_stop_ms": 1,
       "outcome": "matched_expectation"
@@ -1498,7 +1518,7 @@
     {
       "case_id": "X58-session-control-phrases-reach-the-device",
       "kind": "simulated",
-      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
+      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1512,7 +1532,7 @@
       "provider_state_changes": 1,
       "approvals": 0,
       "final_state": "live:close_confirmed|reservation:settled|renderer:closed",
-      "observed_at": "2026-12-01T23:45:41.119Z",
+      "observed_at": "2026-12-02T00:40:36.482Z",
       "deviation": "模擬の音声（合成の PCM）・台本の模擬 Live・手で進める時計と故障の注入による試験。実機・実 API・実請求は未実施（#132・#133）。マイク・WebRTC・Electron・HTTP と WSS の経路は通さない。時間の値（voice_stop_ms など）は手で進める時計の模擬で、T04 の実測ではない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1520,7 +1540,7 @@
     {
       "case_id": "X58-request-right-after-a-control-phrase",
       "kind": "simulated",
-      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
+      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1534,7 +1554,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "live:open|reservation:reserved|renderer:live",
-      "observed_at": "2026-12-01T23:45:41.119Z",
+      "observed_at": "2026-12-02T00:40:36.482Z",
       "deviation": "模擬の音声（合成の PCM）・台本の模擬 Live・手で進める時計と故障の注入による試験。実機・実 API・実請求は未実施（#132・#133）。マイク・WebRTC・Electron・HTTP と WSS の経路は通さない。時間の値（voice_stop_ms など）は手で進める時計の模擬で、T04 の実測ではない。 既知の制約の記録: 会話の操作に使った発話の直後（委譲の窓 2 秒以内）の依頼は、対象が複数と判定されて聞き返しになる（依頼は実行されない。契約台帳 U151、本人の判断待ち）。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1542,7 +1562,7 @@
     {
       "case_id": "X58-reply-in-text-switches-the-device",
       "kind": "simulated",
-      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
+      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1556,7 +1576,7 @@
       "provider_state_changes": 1,
       "approvals": 0,
       "final_state": "live:close_confirmed+open|reservation:settled+reserved|renderer:live",
-      "observed_at": "2026-12-01T23:45:41.119Z",
+      "observed_at": "2026-12-02T00:40:36.482Z",
       "deviation": "模擬の音声（合成の PCM）・台本の模擬 Live・手で進める時計と故障の注入による試験。実機・実 API・実請求は未実施（#132・#133）。マイク・WebRTC・Electron・HTTP と WSS の経路は通さない。時間の値（voice_stop_ms など）は手で進める時計の模擬で、T04 の実測ではない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1564,7 +1584,7 @@
     {
       "case_id": "X49-text-request-stays-text",
       "kind": "simulated",
-      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
+      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1578,7 +1598,7 @@
       "provider_state_changes": 1,
       "approvals": 0,
       "final_state": "live:close_confirmed|reservation:settled|renderer:closed",
-      "observed_at": "2026-12-01T23:45:41.119Z",
+      "observed_at": "2026-12-02T00:40:36.482Z",
       "deviation": "模擬の音声（合成の PCM）・台本の模擬 Live・手で進める時計と故障の注入による試験。実機・実 API・実請求は未実施（#132・#133）。マイク・WebRTC・Electron・HTTP と WSS の経路は通さない。時間の値（voice_stop_ms など）は手で進める時計の模擬で、T04 の実測ではない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1586,7 +1606,7 @@
     {
       "case_id": "QA41-live-input-four-operations-need-full-text",
       "kind": "simulated",
-      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
+      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1600,7 +1620,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "live:open|reservation:reserved|renderer:live",
-      "observed_at": "2026-12-01T23:45:41.119Z",
+      "observed_at": "2026-12-02T00:40:36.482Z",
       "deviation": "模擬の音声（合成の PCM）・台本の模擬 Live・手で進める時計と故障の注入による試験。実機・実 API・実請求は未実施（#132・#133）。マイク・WebRTC・Electron・HTTP と WSS の経路は通さない。時間の値（voice_stop_ms など）は手で進める時計の模擬で、T04 の実測ではない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1608,7 +1628,7 @@
     {
       "case_id": "X51-input-is-confirmed-before-it-is-interpreted",
       "kind": "simulated",
-      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
+      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1622,7 +1642,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "live:open|reservation:reserved|renderer:live",
-      "observed_at": "2026-12-01T23:45:41.119Z",
+      "observed_at": "2026-12-02T00:40:36.482Z",
       "deviation": "模擬の音声（合成の PCM）・台本の模擬 Live・手で進める時計と故障の注入による試験。実機・実 API・実請求は未実施（#132・#133）。マイク・WebRTC・Electron・HTTP と WSS の経路は通さない。時間の値（voice_stop_ms など）は手で進める時計の模擬で、T04 の実測ではない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1630,7 +1650,7 @@
     {
       "case_id": "X27-held-change-is-superseded-or-cancelled",
       "kind": "simulated",
-      "commit": "7c110f9cff6f26437624edd727099c80daea24a5",
+      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1644,7 +1664,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "live:open|reservation:reserved|renderer:live",
-      "observed_at": "2026-12-01T23:45:41.119Z",
+      "observed_at": "2026-12-02T00:40:36.482Z",
       "deviation": "模擬の音声（合成の PCM）・台本の模擬 Live・手で進める時計と故障の注入による試験。実機・実 API・実請求は未実施（#132・#133）。マイク・WebRTC・Electron・HTTP と WSS の経路は通さない。時間の値（voice_stop_ms など）は手で進める時計の模擬で、T04 の実測ではない。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"

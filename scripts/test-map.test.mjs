@@ -1054,6 +1054,13 @@ test('B12 のケース・seed・観測値・順序・対応表の範囲が証拠
           ].includes(label),
           `${run.case_id}: ${label}`,
         );
+      // 保持の期限で消した後（ADR 0216）は、停止したデータディレクトリに検索語・抜粋も残らない。
+      if ('stored_after_purge' in run.observed.checked)
+        assert.deepEqual(
+          run.observed.checked.stored_after_purge,
+          [],
+          run.case_id,
+        );
     }
   }
   assert(orders.size > 1);
@@ -1136,6 +1143,8 @@ test('B12 の証拠の対象は実行器が読み込むファイルだけで、B
     'apps/core/src/web-page-text.ts',
     'apps/core/src/model-https.ts',
     'apps/core/src/budget-gate.ts',
+    'apps/core/src/retention-sweeper.ts',
+    'apps/core/src/lock.ts',
     'packages/domain/src/web-research-limits.ts',
     'packages/domain/src/web-query-screening.ts',
     'packages/storage/src/research-store.ts',

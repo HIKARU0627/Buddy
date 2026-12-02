@@ -732,7 +732,7 @@ test('if a private conversation starts while reading, the read result is dropped
   });
 });
 
-test('during a private conversation, without a noted place, or for an Outlook place nothing is read and the evidence stays unconfirmed', async () => {
+test('during a private conversation or without a noted place nothing is read and the evidence stays unconfirmed; an Outlook place on a Google connection is out of scope', async () => {
   await withWorld(async (w, source) => {
     w.privateNow = true;
     assert.deepEqual(await fetchOf(w, source, OVERLAP), {
@@ -751,7 +751,8 @@ test('during a private conversation, without a noted place, or for an Outlook pl
       observation: 'temporarily_unavailable',
     });
     assert.deepEqual(w.reads, []);
-    // Outlook の位置は取り直す口が無い（U682）。
+    // Outlook の位置（U682。取り直しは candidate-evidence-outlook.test.ts）が、今は Google の接続を指す: 別の提供元は
+    // 取得範囲外で、何も読まない。
     const outlook = read(w.db, MAIL);
     assert.deepEqual(
       await source.fetchEvidence(
@@ -759,7 +760,7 @@ test('during a private conversation, without a noted place, or for an Outlook pl
         outlook.origins,
         [{ ...MAIL_LOCATION, provider: 'microsoft' }],
       ),
-      { observation: 'temporarily_unavailable' },
+      { observation: 'out_of_scope' },
     );
     assert.deepEqual(w.reads, []);
   });

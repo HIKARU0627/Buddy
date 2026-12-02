@@ -125,7 +125,7 @@
     },
     {
       "path": "apps/core/src/candidate-evidence.ts",
-      "sha256": "967c35fe40b4dcadd2d47d44225d9b0aba69a46a641b4e364f7fceaacd28d23f"
+      "sha256": "21368e836d56f83b89528d6514e091b8c1ef87c1aa0ce14c8e0a4b5b95ad6d77"
     },
     {
       "path": "apps/core/src/candidate-intake.ts",
@@ -169,7 +169,7 @@
     },
     {
       "path": "apps/core/src/core.ts",
-      "sha256": "954e1dba44ca400da1f3d2f361948e2c0f4147950cd2af47a268dbd6bdefaf24"
+      "sha256": "d47224d19605f57ef273e9e4089f2a36b0206c85ef8e5876d351a31f5f29968b"
     },
     {
       "path": "apps/core/src/data-dir.ts",
@@ -209,7 +209,7 @@
     },
     {
       "path": "apps/core/src/graph-sync-executor.ts",
-      "sha256": "8efbfacf99b9d1339e7f0dde27bf4ec9298d3b0e9bb6683e3488ff8163c99083"
+      "sha256": "955b43e44d21eafcbf37078bc688f976e077ec60f7a3ba1cdbb259c3ed8d75eb"
     },
     {
       "path": "apps/core/src/household-bills.ts",
@@ -505,7 +505,7 @@
     },
     {
       "path": "packages/connectors/src/adapter/graph-mail-connector.ts",
-      "sha256": "d6693dc98f751cda0647c50a942fa7d5bd0f1c77aa1bbe2e6603931115f4cc94"
+      "sha256": "91e1c1ce972b20c0875698f4fee158309306b778d0c3dde6cc22fda19c9febfd"
     },
     {
       "path": "packages/connectors/src/adapter/graph-transport.ts",
@@ -525,7 +525,7 @@
     },
     {
       "path": "packages/connectors/src/index.ts",
-      "sha256": "43f4cd4f146b490163a4139155df99439f3c81b83a6ea5e36aefbaa0d0d8696b"
+      "sha256": "608d97aa98d1ee1c92f0d52492a2308893d525bfe060a37529b0d38c46bf3bf0"
     },
     {
       "path": "packages/contracts/package.json",
@@ -1264,7 +1264,7 @@
     {
       "case_id": "X16-retention-deadline-and-resummary",
       "kind": "simulated",
-      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
+      "commit": "193bc13abfb3061ecf108f3be5a599dbae0409d0",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1278,7 +1278,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "turns=T_S2;summaries=",
-      "observed_at": "2026-12-02T00:41:05.163Z",
+      "observed_at": "2026-12-02T01:18:42.535Z",
       "deviation": "模擬の試験。合成のデータ鍵・台帳の鍵・バックアップの鍵（模擬の KeyStore）、一時ディレクトリの DB と DB worker、同じプロセスの Core（HTTPS は 127.0.0.1）、模擬の Live の provider を使った。忘却の公開ゲートは製品では閉じたままで、試験の組み立てで開いた関数を渡した。実機の Mac mini での実際のバックアップと鍵の復元・同期フォルダー・SSD の痕跡・実 API・実請求は未実施（B15）。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1286,7 +1286,7 @@
     {
       "case_id": "X16-clock-rollback-no-extension",
       "kind": "simulated",
-      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
+      "commit": "193bc13abfb3061ecf108f3be5a599dbae0409d0",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1300,7 +1300,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "turns=none",
-      "observed_at": "2026-12-02T00:41:05.163Z",
+      "observed_at": "2026-12-02T01:18:42.535Z",
       "deviation": "模擬の試験。合成のデータ鍵・台帳の鍵・バックアップの鍵（模擬の KeyStore）、一時ディレクトリの DB と DB worker、同じプロセスの Core（HTTPS は 127.0.0.1）、模擬の Live の provider を使った。忘却の公開ゲートは製品では閉じたままで、試験の組み立てで開いた関数を渡した。実機の Mac mini での実際のバックアップと鍵の復元・同期フォルダー・SSD の痕跡・実 API・実請求は未実施（B15）。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1308,7 +1308,7 @@
     {
       "case_id": "X44-memory-review-deadline",
       "kind": "simulated",
-      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
+      "commit": "193bc13abfb3061ecf108f3be5a599dbae0409d0",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1322,7 +1322,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "memories=M_CONTINUE:active",
-      "observed_at": "2026-12-02T00:41:05.163Z",
+      "observed_at": "2026-12-02T01:18:42.535Z",
       "deviation": "模擬の試験。合成のデータ鍵・台帳の鍵・バックアップの鍵（模擬の KeyStore）、一時ディレクトリの DB と DB worker、同じプロセスの Core（HTTPS は 127.0.0.1）、模擬の Live の provider を使った。忘却の公開ゲートは製品では閉じたままで、試験の組み立てで開いた関数を渡した。実機の Mac mini での実際のバックアップと鍵の復元・同期フォルダー・SSD の痕跡・実 API・実請求は未実施（B15）。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1330,7 +1330,7 @@
     {
       "case_id": "X15-forget-and-late-result-order",
       "kind": "simulated",
-      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
+      "commit": "193bc13abfb3061ecf108f3be5a599dbae0409d0",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1344,7 +1344,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "memories=L2,M_OTHER;generation=1",
-      "observed_at": "2026-12-02T00:41:05.163Z",
+      "observed_at": "2026-12-02T01:18:42.535Z",
       "deviation": "模擬の試験。合成のデータ鍵・台帳の鍵・バックアップの鍵（模擬の KeyStore）、一時ディレクトリの DB と DB worker、同じプロセスの Core（HTTPS は 127.0.0.1）、模擬の Live の provider を使った。忘却の公開ゲートは製品では閉じたままで、試験の組み立てで開いた関数を渡した。実機の Mac mini での実際のバックアップと鍵の復元・同期フォルダー・SSD の痕跡・実 API・実請求は未実施（B15）。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1352,7 +1352,7 @@
     {
       "case_id": "X16-old-backup-restore-applies-ledger",
       "kind": "simulated",
-      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
+      "commit": "193bc13abfb3061ecf108f3be5a599dbae0409d0",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1366,7 +1366,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "restored;memories=M_OTHER;generation=1",
-      "observed_at": "2026-12-02T00:41:05.163Z",
+      "observed_at": "2026-12-02T01:18:42.535Z",
       "deviation": "模擬の試験。合成のデータ鍵・台帳の鍵・バックアップの鍵（模擬の KeyStore）、一時ディレクトリの DB と DB worker、同じプロセスの Core（HTTPS は 127.0.0.1）、模擬の Live の provider を使った。忘却の公開ゲートは製品では閉じたままで、試験の組み立てで開いた関数を渡した。実機の Mac mini での実際のバックアップと鍵の復元・同期フォルダー・SSD の痕跡・実 API・実請求は未実施（B15）。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1374,7 +1374,7 @@
     {
       "case_id": "X17-private-conversation-not-saved",
       "kind": "simulated",
-      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
+      "commit": "193bc13abfb3061ecf108f3be5a599dbae0409d0",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1388,7 +1388,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "turns=2;private_turn=200;resent_after_exit=409;live=409",
-      "observed_at": "2026-12-02T00:41:05.163Z",
+      "observed_at": "2026-12-02T01:18:42.535Z",
       "deviation": "模擬の試験。合成のデータ鍵・台帳の鍵・バックアップの鍵（模擬の KeyStore）、一時ディレクトリの DB と DB worker、同じプロセスの Core（HTTPS は 127.0.0.1）、模擬の Live の provider を使った。忘却の公開ゲートは製品では閉じたままで、試験の組み立てで開いた関数を渡した。実機の Mac mini での実際のバックアップと鍵の復元・同期フォルダー・SSD の痕跡・実 API・実請求は未実施（B15）。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"
@@ -1396,7 +1396,7 @@
     {
       "case_id": "X59-private-conversation-no-memory-save",
       "kind": "simulated",
-      "commit": "f1d9ee5590a41b8387ae18909321c62bd7518bcd",
+      "commit": "193bc13abfb3061ecf108f3be5a599dbae0409d0",
       "contract_version": "1.0.0",
       "db_version": "27",
       "environment": {
@@ -1410,7 +1410,7 @@
       "provider_state_changes": 0,
       "approvals": 0,
       "final_state": "memories=1;private_save=200/0;resent_after_exit=409",
-      "observed_at": "2026-12-02T00:41:05.163Z",
+      "observed_at": "2026-12-02T01:18:42.535Z",
       "deviation": "模擬の試験。合成のデータ鍵・台帳の鍵・バックアップの鍵（模擬の KeyStore）、一時ディレクトリの DB と DB worker、同じプロセスの Core（HTTPS は 127.0.0.1）、模擬の Live の provider を使った。忘却の公開ゲートは製品では閉じたままで、試験の組み立てで開いた関数を渡した。実機の Mac mini での実際のバックアップと鍵の復元・同期フォルダー・SSD の痕跡・実 API・実請求は未実施（B15）。",
       "voice_stop_ms": null,
       "outcome": "matched_expectation"

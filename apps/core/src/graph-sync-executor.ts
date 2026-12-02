@@ -113,7 +113,10 @@ function queryFingerprint(parts: {
 }
 
 // メールの版。lastModifiedDateTime を使い、無ければ ID から決まる固定値にする（存在の差分だけは追える）。
-function messageRevision(message: GraphMailMessage): string {
+// 気づきの根拠の取り直し（candidate-evidence.ts、ADR 0201・U682）も同じ版で照合する。
+export function graphMessageRevision(
+  message: Pick<GraphMailMessage, 'immutable_id' | 'last_modified_at'>,
+): string {
   return message.last_modified_at ?? `no-revision:${message.immutable_id}`;
 }
 
@@ -233,7 +236,7 @@ async function stageMail(
             continue;
           staged.push({
             remote_id: message.immutable_id,
-            source_revision: messageRevision(message),
+            source_revision: graphMessageRevision(message),
             change: 'upsert',
           });
         } else {
@@ -244,7 +247,7 @@ async function stageMail(
             inWindow(ctx, receivedMs);
           staged.push({
             remote_id: message.immutable_id,
-            source_revision: messageRevision(message),
+            source_revision: graphMessageRevision(message),
             change: inScope ? 'upsert' : 'out_of_scope',
           });
         }

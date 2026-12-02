@@ -6,6 +6,7 @@ import test from 'node:test';
 import {
   classifyGraphError,
   createGraphMailConnector,
+  GRAPH_MESSAGE_BODY_MAX_CODE_POINTS,
   GRAPH_PERSONAL_TENANT_ID,
   type GraphHttpCall,
   type GraphHttpOutcome,
@@ -1114,6 +1115,237 @@ test(
       status: 401,
       code: 'InvalidAuthenticationToken',
     });
+  },
+);
+
+// 1 通を ID で読む（気づきの根拠の取り直し、ADR 0201・U682）。
+function rawDetail(id: string | undefined, extra = {}) {
+  return {
+    ...(id === undefined ? {} : { id }),
+    receivedDateTime: '2026-11-20T01:00:00Z',
+    lastModifiedDateTime: '2026-11-21T02:00:00Z',
+    parentFolderId: 'folder-inbox',
+    ...extra,
+  };
+}
+
+test(
+  '1 通の読み取り: 照合に要る項目だけを $select で求め、ID を符号化し、Prefer: ImmutableId を付ける',
+  OPTIONS,
+  async () => {
+    const { connector, calls } = setup([
+      // 求めていない件名・本文が返っても結果に載せない。
+      ok(
+        rawDetail('AAMk/imm+1=', {
+          subject: '（合成）件名',
+          body: { contentType: 'text', content: '（合成）本文' },
+        }),
+      ),
+    ]);
+    assert.deepEqual(await connector.getMessage('AAMk/imm+1='), {
+      kind: 'ok',
+      value: {
+        immutable_id: 'AAMk/imm+1=',
+        folder_id: 'folder-inbox',
+        received_at: '2026-11-20T01:00:00Z',
+        last_modified_at: '2026-11-21T02:00:00Z',
+        subject: null,
+        body: null,
+      },
+    });
+    assert.equal(calls.length, 1);
+    assert.equal(
+      calls[0]!.url,
+      'https://graph.microsoft.com/v1.0/me/messages/AAMk%2Fimm%2B1%3D?%24select=id%2CreceivedDateTime%2ClastModifiedDateTime%2CparentFolderId',
+    );
+    assert.equal(calls[0]!.method, 'GET');
+    assert.deepEqual(calls[0]!.headers, {
+      Authorization: 'Bearer SECRET_TOKEN_DO_NOT_LEAK',
+      Prefer: 'IdType="ImmutableId"',
+    });
+    assert.equal(calls[0]!.timeoutMs, 15_000);
+  },
+);
+
+test(
+  '1 通の読み取り: 件名・本文は求めたときだけ読み、本文は上限のコードポイントまでで切る',
+  OPTIONS,
+  async () => {
+    const subject = setup([ok(rawDetail('m-1', { subject: '（合成）件名' }))]);
+    assert.deepEqual(
+      await subject.connector.getMessage('m-1', { subject: true }),
+      {
+        kind: 'ok',
+        value: {
+          immutable_id: 'm-1',
+          folder_id: 'folder-inbox',
+          received_at: '2026-11-20T01:00:00Z',
+          last_modified_at: '2026-11-21T02:00:00Z',
+          subject: '（合成）件名',
+          body: null,
+        },
+      },
+    );
+    assert.equal(
+      param(subject.calls[0]!, '$select'),
+      'id,receivedDateTime,lastModifiedDateTime,parentFolderId,subject',
+    );
+    // 「𠮷」はサロゲートペア（UTF-16 で 2 単位、コードポイントで 1）。本文は 5 コードポイント。
+    const content = 'あ𠮷いうえ';
+    const body = setup([
+      ok(rawDetail('m-1', { body: { contentType: 'HTML', content } })),
+      ok(rawDetail('m-1', { body: { contentType: 'text', content } })),
+      ok(rawDetail('m-1', { body: { contentType: 'rtf', content } })),
+      ok(rawDetail('m-1')),
+    ]);
+    // 上限ちょうど（5）は切らない。
+    assert.deepEqual(
+      await body.connector.getMessage('m-1', { body: { maxCodePoints: 5 } }),
+      {
+        kind: 'ok',
+        value: {
+          immutable_id: 'm-1',
+          folder_id: 'folder-inbox',
+          received_at: '2026-11-20T01:00:00Z',
+          last_modified_at: '2026-11-21T02:00:00Z',
+          subject: null,
+          body: { content_type: 'html', content, truncated: false },
+        },
+      },
+    );
+    assert.equal(
+      param(body.calls[0]!, '$select'),
+      'id,receivedDateTime,lastModifiedDateTime,parentFolderId,body',
+    );
+    // 上限より 1 長いと先頭の 4 コードポイントだけを返す（サロゲートペアを割らない）。
+    const cut = await body.connector.getMessage('m-1', {
+      body: { maxCodePoints: 4 },
+    });
+    assert(cut.kind === 'ok');
+    assert.deepEqual(cut.value.body, {
+      content_type: 'text',
+      content: 'あ𠮷いう',
+      truncated: true,
+    });
+    // 知らない種別は null。
+    const other = await body.connector.getMessage('m-1', {
+      body: { maxCodePoints: 2 },
+    });
+    assert(other.kind === 'ok');
+    assert.deepEqual(other.value.body, {
+      content_type: null,
+      content: 'あ𠮷',
+      truncated: true,
+    });
+    // 本文の無い応答は null（空の本文と区別する）。
+    const none = await body.connector.getMessage('m-1', {
+      body: { maxCodePoints: 10 },
+    });
+    assert(none.kind === 'ok');
+    assert.equal(none.value.body, null);
+  },
+);
+
+test(
+  '1 通の読み取り: 失敗は既存の読み取りと同じ結果型（404・410・401・403・429・5xx・時間切れ・形の違い）',
+  OPTIONS,
+  async () => {
+    const { connector } = setup([
+      status(404, {
+        error: { code: 'ErrorItemNotFound', message: '（合成）' },
+      }),
+      status(410, { error: { code: 'ErrorItemNotFound' } }),
+      status(401, { error: { code: 'InvalidAuthenticationToken' } }),
+      status(403, { error: { code: 'ErrorAccessDenied' } }),
+      status(429, null, { 'Retry-After': '3' }),
+      status(503, null),
+      { kind: 'no_response', reason: 'timeout' },
+      { kind: 'not_sent' },
+      ok(rawDetail(undefined)),
+      ok(rawDetail('')),
+      ok([]),
+      ok(rawDetail('m-1', { body: 'plain' })),
+      ok(rawDetail('m-1', { body: { contentType: 'text' } })),
+    ]);
+    const results = [];
+    for (let i = 0; i < 11; i += 1)
+      results.push(await connector.getMessage('m-1'));
+    results.push(
+      await connector.getMessage('m-1', { body: { maxCodePoints: 10 } }),
+    );
+    results.push(
+      await connector.getMessage('m-1', { body: { maxCodePoints: 10 } }),
+    );
+    assert.deepEqual(results, [
+      {
+        kind: 'rejected',
+        status: 404,
+        reason: 'unknown',
+        code: 'ErrorItemNotFound',
+      },
+      {
+        kind: 'rejected',
+        status: 410,
+        reason: 'unknown',
+        code: 'ErrorItemNotFound',
+      },
+      {
+        kind: 'authentication_expired',
+        status: 401,
+        code: 'InvalidAuthenticationToken',
+      },
+      {
+        kind: 'rejected',
+        status: 403,
+        reason: 'insufficient_permission',
+        code: 'ErrorAccessDenied',
+      },
+      { kind: 'rate_limited', status: 429, retry_after_ms: 3000 },
+      { kind: 'unavailable', reason: 'server_error' },
+      { kind: 'unavailable', reason: 'timeout' },
+      { kind: 'unavailable', reason: 'not_sent' },
+      { kind: 'unavailable', reason: 'invalid_response' },
+      { kind: 'unavailable', reason: 'invalid_response' },
+      { kind: 'unavailable', reason: 'invalid_response' },
+      { kind: 'unavailable', reason: 'invalid_response' },
+      { kind: 'unavailable', reason: 'invalid_response' },
+    ]);
+  },
+);
+
+test(
+  '1 通の読み取り: 時間切れの signal で中止したら timeout、引数の誤りは送らずに例外',
+  OPTIONS,
+  async () => {
+    const controller = new AbortController();
+    const { connector, calls } = setup(
+      [
+        (call) => {
+          // 注入した signal が transport に渡ること。
+          assert.equal(call.signal, controller.signal);
+          return { kind: 'no_response', reason: 'timeout' };
+        },
+      ],
+      { timeoutSignal: controller.signal, timeoutMs: 50 },
+    );
+    controller.abort();
+    assert.deepEqual(await connector.getMessage('m-1'), {
+      kind: 'unavailable',
+      reason: 'timeout',
+    });
+    assert.equal(calls[0]!.timeoutMs, 50);
+    for (const bad of [
+      () => connector.getMessage(''),
+      () => connector.getMessage('m-1', { body: { maxCodePoints: 0 } }),
+      () => connector.getMessage('m-1', { body: { maxCodePoints: 1.5 } }),
+      () =>
+        connector.getMessage('m-1', {
+          body: { maxCodePoints: GRAPH_MESSAGE_BODY_MAX_CODE_POINTS + 1 },
+        }),
+    ])
+      await assert.rejects(bad(), TypeError);
+    assert.equal(calls.length, 1);
+    assert.equal(GRAPH_MESSAGE_BODY_MAX_CODE_POINTS, 100_000);
   },
 );
 

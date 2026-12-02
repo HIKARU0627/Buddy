@@ -81,6 +81,9 @@ export function marker(label) {
 // どちらも同じプロセスの中では呼ぶたびに必ず進める（同じ時刻を返さないので、出典の取得の時刻の順が決まる）。
 // 子プロセスにも同じ epoch を渡すので、再起動の後の時刻は前の Core の時刻より後になる。
 // core は Date を、budget はミリ秒の数を返す（startCore の now と budget.now の型）。
+// 保持の期限のケース（ADR 0216）は、試験が進める差（advance）を Core の時刻と単調な時計（掃除の job の復帰の検知）の
+// 両方に足す（b11-support.mjs と同じ考え。時刻を進めたことを眠っていた間の飛びに見せない）。予算の門の時計には足さない
+// （予算月を動かさない）。差を進めないケースは従来と同じ時刻になる。
 function increasing(source) {
   let last = 0;
   return () => {
@@ -90,9 +93,19 @@ function increasing(source) {
   };
 }
 export function clocks(epoch) {
-  const core = increasing(() => Date.now());
+  let offset = 0;
+  const core = increasing(() => Date.now() + offset);
+  let lastMono = 0;
   return {
+    advance(ms) {
+      offset += ms;
+    },
     core: () => new Date(core()),
+    monotonic: () => {
+      const value = Math.max(lastMono + 0.001, performance.now() + offset);
+      lastMono = value;
+      return value;
+    },
     budget: increasing(() => CLOCK_BASE + (Date.now() - epoch)),
   };
 }
@@ -390,8 +403,17 @@ export function webClient({ port, ca, hosts }) {
 // --- Core の組み立て ---
 
 // 子プロセスと試験のプロセスで同じ組み立てを使う（web は startWeb の戻り値か、子へ渡した値から作った同じ形）。
-export function coreOptions({ dataDir, web, clock, log, keyStore, https }) {
-  // clock は clocks(epoch) の戻り値。
+export function coreOptions({
+  dataDir,
+  web,
+  clock,
+  log,
+  keyStore,
+  https,
+  sweepByTest = false,
+}) {
+  // clock は clocks(epoch) の戻り値。sweepByTest のときは、定期の掃除を試験が tick() で回す（実時間の 5 分を待たない。
+  // 保持の期限のケース）。それ以外のケースは掃除の job の既定のまま（実行の間に定期の掃除の時刻は来ない）。
   const tls = { ca: web.ca, checkServerIdentity: () => undefined };
   const agent = new Agent({ ca: web.ca, checkServerIdentity: () => undefined });
   return {
@@ -402,6 +424,14 @@ export function coreOptions({ dataDir, web, clock, log, keyStore, https }) {
     now: clock.core,
     log,
     budget: { tickIntervalMs: 0, now: clock.budget },
+    ...(sweepByTest
+      ? {
+          retention: {
+            monotonic: clock.monotonic,
+            sweepIntervalMs: 2_147_000_000,
+          },
+        }
+      : {}),
     ...(https === undefined
       ? {}
       : {

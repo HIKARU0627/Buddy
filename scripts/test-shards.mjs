@@ -31,6 +31,18 @@ export async function readWeights() {
   return raw;
 }
 
+// shard の中で、固定した重い統合試験（pinned）と残りを分ける。pinned は本物の Core を何度も起動する統合試験で、同じ
+// shard の中で並行に動くと CPU を取り合い、親の時間切れ（B04 の 300 秒）を越える（ADR 0218 の追補。macOS の CI で、
+// B04 が単独なら 107 秒、B13 と並行すると 283〜301 秒）。残りを先に並行で、pinned を後に 1 つずつ実行する。
+// 順序は渡されたままにする。
+export function splitSerial(files, weights) {
+  const pinned = new Set(Object.keys(weights.pinned ?? {}));
+  return {
+    parallel: files.filter((file) => !pinned.has(file)),
+    serial: files.filter((file) => pinned.has(file)),
+  };
+}
+
 // weights: { default_weight, reserved: { "<shard>": 重み }, pinned: { path: shard の番号 }, files: { path: 重み } }。
 // pinned のファイルは、その番号の shard に先に入れる（番号が総数を超えるときは固定しない）。
 // 残りは重いファイルから順に、そのときいちばん負荷の小さい shard へ入れる（同じなら番号の小さい方）。

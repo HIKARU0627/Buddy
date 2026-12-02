@@ -10,6 +10,7 @@ import {
   PUBLIC_ADDRESS,
   budgetConfig,
   clocks,
+  coreOptions,
   filesUnder,
   marker,
   residueLabels,
@@ -70,6 +71,32 @@ test('時計は呼ぶたびに進み、予算の時計は合成の起点（単�
   const y = clock.budget();
   assert.ok(y > x);
   assert.ok(x >= CLOCK_BASE && x < CLOCK_BASE + 60_000);
+});
+
+test('時計を進めると Core の時刻と単調な時計は同じ差だけ進み、予算の時計は進まない', () => {
+  const clock = clocks(Date.now());
+  const week = 7 * 24 * 60 * 60_000;
+  const core = clock.core().getTime();
+  const mono = clock.monotonic();
+  const budget = clock.budget();
+  clock.advance(week);
+  const coreAfter = clock.core().getTime();
+  const monoAfter = clock.monotonic();
+  const budgetAfter = clock.budget();
+  // 進めた差（7 日）と、呼ぶ間の実時間（1 分より短い）。
+  assert.ok(coreAfter - core >= week && coreAfter - core < week + 60_000);
+  assert.ok(monoAfter - mono >= week && monoAfter - mono < week + 60_000);
+  assert.ok(budgetAfter > budget && budgetAfter - budget < 60_000);
+});
+
+test('定期の掃除を試験が回すときだけ、掃除の job の間隔と単調な時計を渡す', () => {
+  const clock = clocks(Date.now());
+  const web = webClient({ port: 1, ca: 'synthetic', hosts: {} });
+  const base = { dataDir: 'synthetic', web, clock, log: () => undefined };
+  assert.equal(coreOptions(base).retention, undefined);
+  const swept = coreOptions({ ...base, sweepByTest: true }).retention;
+  assert.equal(swept.monotonic, clock.monotonic);
+  assert.ok(swept.sweepIntervalMs > 7 * 24 * 60 * 60_000);
 });
 
 test('名前解決の表は登録したアドレスだけを返し、接続しようとしたアドレスを記録する', async () => {

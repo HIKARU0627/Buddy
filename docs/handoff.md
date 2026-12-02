@@ -141,6 +141,11 @@
 - 統合試験で見つけた不具合: 判定表は時間窓（10 分・20 件）が埋まると保留にして保存層へ送らないため、別々のメールの大量反復が安全停止にならず知らせも出なかった。時間窓の理由だけで保留になり、窓を除けば資格がある操作だけを保存層へ送り、保存層の最終ガードが数え直して断り安全停止を記録するようにした（U959）。
 - 本人に確かめる点: U959・U960（停止の前に承認して未実行の操作は解除しても再開せず、Core の起動し直しで動く）・U961（保留にした候補を判定し直す契機が無い）・U963・U966・U967。
 
+## 2026-12-02 の作業（B12 の回復のケース、shard の中の重い統合試験の順次実行）
+
+- B12 の統合試験に 4 ケースを足した（ADR 0215 の追補。22 ケース × seed 3 個）: 保持の 7 日を過ぎた調査の定期の掃除での削除（ADR 0216）、Core が途中で止まった調査（孤児）の次の起動での取消（U919、ADR 0141）、同じ要求の送り直しでの孤児の引き取り、同じデータディレクトリでの 2 つ目の Core の起動の拒否（U918）。製品のコードは変えていない。本人に確かめる点: U972（延長の会話では、調査を消した後も完了の気づきの抄録が発言の期限まで残りうる。設計からの推論で未観測）。
+- PR #379 の CI で、B13 を B04 と同じ macOS の shard 3 に置くと並行に動いて B04 が親の時間切れ（300 秒）を越えたので、shard の実行器（`scripts/run-tests.mjs`）が重みの `pinned` の統合試験を残りの後に 1 つずつ実行するようにした（ADR 0218 の追補）。B13 の試験の提供元の口の時間切れも 30 秒に延ばした。
+
 ## 作業中の PR
 
 - 本人の決定（2026-11-27、U431）: 忘却の公開ゲートは閉じたままにする。開くのは、記憶を保存する経路と保存してよい種類の設定ができ、U385・U383 を決め、実機（合成データ）で計画から実行まで確かめた後に、改めて本人が決める。
@@ -229,5 +234,5 @@ CI が通ればマージしてよいと本人から許可を受けている。�
 - コミットの前に `pnpm run security:staged`、push の前に `pnpm run security:scan`。
 - 公開物の検査は、`example.com`・`example.org`・`example.net`・`example.invalid` 以外のメールアドレスの形を拒む。試験の送り主は合成の一覧を引数で渡している（`checkHouseholdNoticeSender` の第 2 引数、`createHouseholdMailIntake` の `issuers`）。検査を避ける書き方はしない。
 - マイグレーションを足すときは、`packages/storage/src/migrations.test.ts` の一覧・hash・表の数、`packages/domain/src/backup-plan.ts` の表の分類、`packages/storage/src/policy.ts`、`tests/fixtures/backup-restore-cases.json`、`packages/storage/migrations/README.md` をそろえ、試験の中の DB の版（`store-binding`・`db-worker`・`backup-ops`・`backup-store`・`operation-retention`・`voice-store`・`restore-aftermath-store`・`apps/core` の `backup`・`restore`・`forget-ledger` の試験、`tests/integration/b05-expectations.json`・`b06-expectations.json`・`b07-expectations.json`（b06 は模擬の証拠 `evidence-b06-simulated.json` も作り直す）、`packages/storage/src/household-store.test.ts` の版の試験）を上げる。除外する表なら `backup-store.test.ts` と `apps/core/src/backup.test.ts` の除外の一覧も直す。
-- 次の ADR の番号は 0219（0209 は空き）、次の未決事項の番号は U972（U951〜U956・U921〜U924・U903〜U909・U827〜U829・U848〜U859・U750〜U754・U779〜U789・U804〜U809・U411〜U429・U441〜U459・U509〜U519・U535〜U539・U551〜U559・U566〜U579・U598〜U599・U613〜U619・U631〜U639・U644〜U659・U677〜U679・U690〜U699・U706〜U719・U729〜U739 は空き）。記憶の保存の経路は ADR 0191（自動の抽出からの保存は未作成）、記録しない会話の独立した確認は ADR 0192（製品では口を閉じたまま。画面の経路は U503）。
+- 次の ADR の番号は 0219（0209 は空き）、次の未決事項の番号は U973（U951〜U956・U921〜U924・U903〜U909・U827〜U829・U848〜U859・U750〜U754・U779〜U789・U804〜U809・U411〜U429・U441〜U459・U509〜U519・U535〜U539・U551〜U559・U566〜U579・U598〜U599・U613〜U619・U631〜U639・U644〜U659・U677〜U679・U690〜U699・U706〜U719・U729〜U739 は空き）。記憶の保存の経路は ADR 0191（自動の抽出からの保存は未作成）、記録しない会話の独立した確認は ADR 0192（製品では口を閉じたまま。画面の経路は U503）。
 - この環境の既定の Node.js が 22 のときは、24 系を PATH の先頭に置いてから pnpm を使う（`pnpm install` が版の違いで止まる）。clone の履歴が浅いと push の前の検査（`pnpm run security:scan`）が止まるので、`git fetch --unshallow` で全履歴を取ってから検査する。

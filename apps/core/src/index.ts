@@ -79,7 +79,7 @@ export type {
   ResearchSummarizeOutcome,
   ResearchSummarizePort,
 } from './research-executor.js';
-// B12-04: 公開 Web 調査のページの取得と本文の取り出し（ADR 0208）。製品の Core の起動にはまだつながない（ADR 0141）。
+// B12-04: 公開 Web 調査のページの取得と本文の取り出し（ADR 0208）。製品の起動へは research-ports.ts（ADR 0214）。
 export {
   WEB_FETCH_USER_AGENT,
   blockedAddress,
@@ -97,7 +97,7 @@ export type {
   WebPageFetcherOptions,
   WebPageOutcome,
 } from './web-page-fetch.js';
-// B12-03: 公開 Web 調査の検索の実アダプター（Brave、予算の門の検索の枠。ADR 0210）。製品の起動にはまだつながない。
+// B12-03: 公開 Web 調査の検索の実アダプター（Brave、予算の門の検索の枠。ADR 0210）。製品の起動へは research-ports.ts（ADR 0214）。
 export {
   WEB_SEARCH_API_KEY_ENV,
   createResearchSearchPort,
@@ -115,6 +115,26 @@ export type {
   WebSearchTransport,
   WebSearcher,
 } from './web-search.js';
+// B12: 公開 Web 調査の要約の口（Gemini、予算の門の LLM の枠）と、検索・取得・要約の口の組み立て（ADR 0214）。
+export {
+  RESEARCH_SUMMARY_INSTRUCTIONS,
+  createResearchSummarizePort,
+  createResearchSummarizer,
+  readResearchSummaryReply,
+  researchSummarizeSetup,
+  researchSummaryProfile,
+} from './research-summary.js';
+export type {
+  ResearchSummarizer,
+  ResearchSummaryBudget,
+  ResearchSummaryHttpTransport,
+  ResearchSummaryReport,
+} from './research-summary.js';
+export { researchPortsSetup } from './research-ports.js';
+export type {
+  ResearchPorts,
+  ResearchProviderOptions,
+} from './research-ports.js';
 // B08-06: 同期の周期起動（設計 11 §1、ADR 0137）。起動時の回復と全量照合、60 秒ポーリング＋ジッター。
 export { createSyncScheduler } from './sync-scheduler.js';
 export type {

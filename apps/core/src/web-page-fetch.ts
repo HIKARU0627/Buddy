@@ -17,7 +17,7 @@
 //   本文の取り出しは web-page-text.ts。
 // - URL・本文・題は返すだけで、保存もログもしない（ADR 0126）。保存するのは実行器が作る出典（抜粋・hash）だけ。
 // - 掃除のゲート（ADR 0053）は呼ぶ側の実行器が通す（retention-entries.test.ts では wiring）。
-// - 製品の Core の起動にはまだつながない（ADR 0141: 検索の口 B12-03 と要約の口がそろうまで口を渡さない）。
+// - 製品の Core の起動へは research-ports.ts が、検索・要約の口とそろったときだけ渡す（ADR 0214。U773 の解消）。
 
 import { randomUUID } from 'node:crypto';
 import { lookup as dnsLookup } from 'node:dns/promises';

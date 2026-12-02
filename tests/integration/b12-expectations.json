@@ -1,5 +1,5 @@
 {
-  "description": "B12-06（Issue #27）の模擬の統合試験の手書きの期待値。設計 05・10 §5 と ADR 0077・0126〜0129・0135・0141・0190・0208・0210・0214 の規則から手で導いた値で、実装の関数から作らない。予算は合成の通貨 XTS（要約の M = 入力 81,920 + 出力 8,192 = 90,112・実費 = 3,000 + 200 + 100 = 3,300、検索の M = 2 × 1.5 = 3・実費 2）。research.searches は [結果, ヒット数, 失敗の原因]、pages は [結果, 応答の状態, リダイレクトの数]、sources は [題, 出典の要約, URL]。requests.pages は模擬の Web が受けたページの要求のラベル（受けた順）。residue は合成の目印のラベルで、stored はデータディレクトリ（DB・WAL・状態ファイル。実行中と停止の後）、logs は Core のログ（子プロセスの Core を含む）、model_request は要約の要求の本文で見つかったもの。query（検索語）と body_head（抜粋に入る本文の先頭）は保存してよい値（ADR 0126・0127）で、陽性の対照。",
+  "description": "B12-06（Issue #27）の模擬の統合試験の手書きの期待値。設計 05・10 §5 と ADR 0012・0032・0040・0077・0126〜0129・0135・0141・0190・0208・0210・0214・0216 の規則から手で導いた値で、実装の関数から作らない。予算は合成の通貨 XTS（要約の M = 入力 81,920 + 出力 8,192 = 90,112・実費 = 3,000 + 200 + 100 = 3,300、検索の M = 2 × 1.5 = 3・実費 2）。research.searches は [結果, ヒット数, 失敗の原因]、pages は [結果, 応答の状態, リダイレクトの数]、sources は [題, 出典の要約, URL]。requests.pages は模擬の Web が受けたページの要求のラベル（受けた順）。residue は合成の目印のラベルで、stored はデータディレクトリ（DB・WAL・状態ファイル。実行中と停止の後）、logs は Core のログ（子プロセスの Core を含む）、model_request は要約の要求の本文で見つかったもの。query（検索語）と body_head（抜粋に入る本文の先頭）は保存してよい値（ADR 0126・0127）で、陽性の対照。stored_after_purge は保持の期限で消した後の停止したデータディレクトリだけを探した結果。保持の期限のケースの時刻は試験が進めた差で、7 日の境目そのもの（1 ms 単位）は単体の試験（ADR 0216）が持つ。",
   "seeds": [12, 1206, 2027],
   "db_version": "27",
   "cases": [
@@ -972,6 +972,257 @@
         },
         "second_start": { "notified": true, "research_done": 1 },
         "third_start": { "notified": true, "research_done": 1 },
+        "reservations": [
+          {
+            "pool": "llm",
+            "status": "settled",
+            "max_liability": "90112",
+            "actual_gross": "3300",
+            "dispatched": true
+          },
+          {
+            "pool": "search",
+            "status": "settled",
+            "max_liability": "3",
+            "actual_gross": "2",
+            "dispatched": true
+          }
+        ],
+        "requests": { "search": 1, "pages": ["A", "B"], "model": 1 },
+        "residue": {
+          "stored": ["body_head", "query"],
+          "logs": [],
+          "model_request": ["body_head", "body_tail", "query"]
+        }
+      }
+    },
+    {
+      "id": "B12-retention-purge-after-seven-days",
+      "condition": "完了した調査を、終わってから 7 日の 5 分前と 7 日と 5 分の定期の掃除で観測する（保持の期限での削除。依頼の発言とそれを由来に持つ完了の気づきも同じ掃除で消える。ADR 0032・0040・0141・0216）",
+      "faults": ["clock_advanced"],
+      "expected": {
+        "turn": {
+          "status": 200,
+          "turn_status": "background",
+          "reply_text": "受け付けました。終わったら知らせます。",
+          "workflow_id": true
+        },
+        "finished": "completed",
+        "list_before": {
+          "status": 200,
+          "items": [["research_done", "new", "調査の完了"]]
+        },
+        "evidence_before": { "status": 503, "code": "dependency_unavailable" },
+        "before_deadline": {
+          "rows": { "jobs": 1, "sources": 2, "attempts": 1, "screenings": 1 },
+          "state": "completed",
+          "user_turns": 1,
+          "research_done": 1
+        },
+        "after_deadline": {
+          "rows": { "jobs": 0, "sources": 0, "attempts": 0, "screenings": 0 },
+          "research": null,
+          "workflow_state": "done",
+          "user_turns": 0,
+          "research_done": 0
+        },
+        "list_after": { "status": 200, "items": [] },
+        "evidence_after": { "status": 422, "code": "invalid_input" },
+        "reservations": [
+          {
+            "pool": "llm",
+            "status": "settled",
+            "max_liability": "90112",
+            "actual_gross": "3300",
+            "dispatched": true
+          },
+          {
+            "pool": "search",
+            "status": "settled",
+            "max_liability": "3",
+            "actual_gross": "2",
+            "dispatched": true
+          }
+        ],
+        "requests_after_run": { "search": 1, "pages": ["A", "B"], "model": 1 },
+        "requests": { "search": 1, "pages": ["A", "B"], "model": 1 },
+        "residue": {
+          "stored": ["body_head", "query"],
+          "logs": [],
+          "model_request": ["body_head", "body_tail", "query"]
+        },
+        "stored_after_purge": []
+      }
+    },
+    {
+      "id": "B12-orphan-canceled-on-restart",
+      "condition": "受付の後に発言の記録が失敗した調査（孤児）を実行せず、次の起動の回復で取り消し、7 日の後の定期の掃除で消す（ADR 0141、U919）",
+      "faults": ["turn_record_failed", "core_restart", "clock_advanced"],
+      "expected": {
+        "turn": {
+          "status": 503,
+          "code": "dependency_unavailable",
+          "workflow_id": null
+        },
+        "orphan": [
+          {
+            "state": "accepted",
+            "stop_kind": null,
+            "stop_reason": null,
+            "workflow_state": null
+          }
+        ],
+        "requests_before_restart": { "search": 0, "pages": [], "model": 0 },
+        "after_restart": {
+          "jobs": [
+            {
+              "state": "canceled",
+              "stop_kind": "canceled",
+              "stop_reason": "superseded",
+              "workflow_state": null
+            }
+          ],
+          "research_done": 0,
+          "requests": { "search": 0, "pages": [], "model": 0 }
+        },
+        "after_retention": {
+          "jobs": 0,
+          "sources": 0,
+          "attempts": 0,
+          "screenings": 0
+        },
+        "research_done": 0,
+        "reservations": [],
+        "requests": { "search": 0, "pages": [], "model": 0 },
+        "residue": { "stored": ["query"], "logs": [], "model_request": [] },
+        "stored_after_purge": []
+      }
+    },
+    {
+      "id": "B12-orphan-adopted-by-resend",
+      "condition": "受付の後に発言の記録が失敗した調査を、同じ起動の間の同じ要求の再送が引き取り、1 回だけ実行する。次の起動で取り消さない（ADR 0141）",
+      "faults": ["turn_record_failed", "core_restart"],
+      "expected": {
+        "first": {
+          "status": 503,
+          "code": "dependency_unavailable",
+          "workflow_id": null
+        },
+        "orphan": [
+          {
+            "state": "accepted",
+            "stop_kind": null,
+            "stop_reason": null,
+            "workflow_state": null
+          }
+        ],
+        "requests_before_resend": { "search": 0, "pages": [], "model": 0 },
+        "resend": {
+          "status": 200,
+          "turn_status": "background",
+          "reply_text": "受け付けました。終わったら知らせます。",
+          "workflow_id": true,
+          "same_job": true
+        },
+        "research": {
+          "state": "completed",
+          "stop_reason": null,
+          "summary": "合成の要約です [1][2]。",
+          "unread_count": 0,
+          "scope_reduced": false,
+          "notified": true,
+          "searches": [["hits", 2, null]],
+          "search_denials": [],
+          "pages": [
+            ["read", 200, 0],
+            ["read", 200, 0]
+          ],
+          "summary_attempt": "ok",
+          "sources": [
+            ["合成のページA", "合成の要点1", null],
+            ["合成のページB", "合成の要点2", null]
+          ]
+        },
+        "after_restart": {
+          "jobs": [
+            {
+              "state": "completed",
+              "stop_kind": null,
+              "stop_reason": null,
+              "workflow_state": "done"
+            }
+          ],
+          "research_done": 1
+        },
+        "reservations": [
+          {
+            "pool": "llm",
+            "status": "settled",
+            "max_liability": "90112",
+            "actual_gross": "3300",
+            "dispatched": true
+          },
+          {
+            "pool": "search",
+            "status": "settled",
+            "max_liability": "3",
+            "actual_gross": "2",
+            "dispatched": true
+          }
+        ],
+        "requests": { "search": 1, "pages": ["A", "B"], "model": 1 },
+        "credentials": {
+          "search_key_header": 1,
+          "model_key_header": 1,
+          "page_credential_headers": 0
+        },
+        "residue": {
+          "stored": ["body_head", "query"],
+          "logs": [],
+          "model_request": ["body_head", "body_tail", "query"]
+        }
+      }
+    },
+    {
+      "id": "B12-data-dir-lock-second-core-refused",
+      "condition": "要約を待つ間に同じデータディレクトリで 2 つ目の Core を起動すると断られ、1 つ目が止まった後は起動できて二度実行しない（U918、ADR 0012）",
+      "faults": ["second_core_same_data_dir", "core_restart"],
+      "expected": {
+        "turn": {
+          "status": 200,
+          "turn_status": "background",
+          "reply_text": "受け付けました。終わったら知らせます。",
+          "workflow_id": true
+        },
+        "second_start": {
+          "started": false,
+          "name": "CoreStartError",
+          "code": "already_running",
+          "reasons": ["already_running"]
+        },
+        "lock_held_by_first": true,
+        "requests_while_held": { "search": 1, "pages": ["A", "B"], "model": 1 },
+        "research": {
+          "state": "completed",
+          "stop_reason": null,
+          "summary": "合成の要約です [1][2]。",
+          "unread_count": 0,
+          "scope_reduced": false,
+          "notified": true,
+          "searches": [["hits", 2, null]],
+          "search_denials": [],
+          "pages": [
+            ["read", 200, 0],
+            ["read", 200, 0]
+          ],
+          "summary_attempt": "ok",
+          "sources": [
+            ["合成のページA", "合成の要点1", null],
+            ["合成のページB", "合成の要点2", null]
+          ]
+        },
+        "research_done": 1,
+        "after_first_stopped": { "state": "completed", "research_done": 1 },
         "reservations": [
           {
             "pool": "llm",

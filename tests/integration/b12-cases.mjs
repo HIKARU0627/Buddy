@@ -23,6 +23,7 @@ import {
   pinnedRequest,
 } from '../../apps/core/dist/api-test-support.js';
 import { TLS_CERTIFICATE_FILE } from '../../apps/core/dist/tls-identity.js';
+import { LOCK_FILE } from '../../apps/core/dist/paths.js';
 import {
   DATA_KEY_B64,
   MODEL_KEY,
@@ -43,6 +44,7 @@ import {
   residueLabels,
   searchHits,
   startWeb,
+  withDb,
 } from './b12-support.mjs';
 
 // 再起動のケースの子プロセスの入口（受付の文・断りの文の期待値は b12-expectations.json に手で書いた）。
@@ -108,7 +110,13 @@ const publicHosts = (pages) =>
 
 // --- 世界（模擬の Web・データディレクトリ・Core） ---
 
-async function openWorld({ limits = {}, script, hosts, keyStore } = {}) {
+async function openWorld({
+  limits = {},
+  script,
+  hosts,
+  keyStore,
+  sweepByTest = false,
+} = {}) {
   const web = await startWeb(script, hosts);
   const { base, dataDir } = await prepareDataDir(limits);
   const epoch = Date.now();
@@ -120,21 +128,30 @@ async function openWorld({ limits = {}, script, hosts, keyStore } = {}) {
     base,
     dataDir,
     epoch,
+    clock,
     logs,
     handle: null,
     session: null,
+    // 同じデータディレクトリの Core の組み立て（同じ口・同じ時計。二重起動のケースは 2 つ目にも使う）。
+    options({ https = true } = {}) {
+      return coreOptions({
+        dataDir,
+        web,
+        clock,
+        log: (message) => logs.push(String(message)),
+        keyStore: keyStore ?? createMockKeyStore({ stored: DATA_KEY_B64 }),
+        https: https ? { tlsKeyStore } : undefined,
+        sweepByTest,
+      });
+    },
     async start({ https = true } = {}) {
-      w.handle = await startCore(
-        coreOptions({
-          dataDir,
-          web,
-          clock,
-          log: (message) => logs.push(String(message)),
-          keyStore: keyStore ?? createMockKeyStore({ stored: DATA_KEY_B64 }),
-          https: https ? { tlsKeyStore } : undefined,
-        }),
-      );
+      w.handle = await startCore(w.options({ https }));
       if (!https) return w.handle;
+      await w.connect();
+      return w.handle;
+    },
+    // 端末として接続する（端末の登録と bootstrap）。
+    async connect() {
       const target = {
         host: w.handle.https.host,
         port: w.handle.https.port,
@@ -160,7 +177,23 @@ async function openWorld({ limits = {}, script, hosts, keyStore } = {}) {
         headers,
         scope: String(boot.json?.['command_scope_id']),
       };
-      return w.handle;
+    },
+    // 接続し直す（bootstrap を取り直して新しい接続範囲を使う。接続範囲の期限は発行から 1 日）。
+    async rebootstrap() {
+      const boot = await pinnedRequest(w.session.target, {
+        method: 'GET',
+        path: '/v1/bootstrap',
+        headers: w.session.headers,
+      });
+      assert.equal(boot.status, 200, boot.text);
+      w.session.scope = String(boot.json?.['command_scope_id']);
+    },
+    async get(path) {
+      return pinnedRequest(w.session.target, {
+        method: 'GET',
+        path,
+        headers: w.session.headers,
+      });
     },
     async post(path, body, extra = {}) {
       return pinnedRequest(w.session.target, {
@@ -1009,6 +1042,408 @@ async function renotifyAfterRestart() {
   }
 }
 
+// --- 保持の期限・孤児・二重起動（ADR 0141・0216、U918・U919） ---
+
+const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
+
+// 定期の掃除（ADR 0216）を 1 回進める: 起動の直後の掃除（と、その後始末）が済むのを待ってから時計を進めて定期の確認を
+// 呼び、掃除と追いの処理の終わりを待つ（B11 と同じ回し方）。先に待たないと、起動の直後の掃除が走っている間の定期の確認は
+// その掃除を返すだけで、進めた時刻の掃除が始まらない。定期の確認は前の掃除の完了から間隔（5 分）が過ぎたときだけ掃除する。
+async function periodicSweep(w, advanceMs) {
+  await w.handle.retention.idle();
+  await w.handle.retention.drain();
+  w.clock.advance(advanceMs);
+  w.handle.retention.tick();
+  await w.handle.retention.idle();
+  await w.handle.retention.drain();
+}
+
+// 調査の保存の行の数（SQL で直接読む）。workflowId を渡せばその調査だけ、渡さなければすべて。
+function researchRowsOf(w, workflowId = null) {
+  const where = workflowId === null ? '' : ' WHERE workflow_id = ?';
+  const args = workflowId === null ? [] : [workflowId];
+  const count = (table) =>
+    withDb(w.dataDir, (db) =>
+      Number(
+        db.prepare(`SELECT count(*) AS n FROM ${table}${where}`).get(...args).n,
+      ),
+    );
+  return {
+    jobs: count('research_jobs'),
+    sources: count('research_sources'),
+    attempts: count('research_attempts'),
+    screenings: count('research_screenings'),
+  };
+}
+
+// 調査の行と、対応する依頼（workflows）の状態。受付の順。
+const jobsWithWorkflow = (w) =>
+  withDb(w.dataDir, (db) =>
+    db
+      .prepare(
+        `SELECT j.workflow_id, j.state, j.stop_kind, j.stop_reason, wf.state AS workflow_state
+         FROM research_jobs j LEFT JOIN workflows wf ON wf.workflow_id = j.workflow_id
+         ORDER BY j.accepted_at, j.workflow_id`,
+      )
+      .all()
+      .map((row) => ({
+        workflow_id: row.workflow_id,
+        state: row.state,
+        stop_kind: row.stop_kind,
+        stop_reason: row.stop_reason,
+        workflow_state: row.workflow_state ?? null,
+      })),
+  );
+const withoutId = (rows) =>
+  rows.map((row) => {
+    const rest = { ...row };
+    delete rest.workflow_id;
+    return rest;
+  });
+
+// 本人の発言の行の数。
+const userTurns = (w) =>
+  countOf(w.dataDir, "SELECT count(*) FROM turns WHERE role = 'user'");
+
+const workflowStateOf = (w, workflowId) =>
+  withDb(
+    w.dataDir,
+    (db) =>
+      db
+        .prepare('SELECT state FROM workflows WHERE workflow_id = ?')
+        .get(workflowId)?.state ?? null,
+  );
+
+// 気づきの一覧（GET /v1/candidates）の種類・状態・題。
+async function candidateListOf(w) {
+  const listed = await w.get('/v1/candidates');
+  const items = listed.json?.['candidates'] ?? [];
+  return {
+    status: listed.status,
+    items: items.map((item) => [item.kind, item.state, item.title]),
+    ids: items.map((item) => String(item.candidate_id)),
+  };
+}
+
+// 根拠の取り直し（「根拠を見る」）の応答の状態と理由。
+async function evidenceStatusOf(w, candidateId) {
+  const response = await w.post(`/v1/candidates/${candidateId}/evidence`, {
+    request_id: randomUUID(),
+    command_scope_id: w.session.scope,
+  });
+  return {
+    status: response.status,
+    code: response.status === 200 ? null : (response.json?.['code'] ?? null),
+  };
+}
+
+// データディレクトリ（DB・WAL・状態ファイル）だけを、今の内容で探す（足し合わせない）。
+const storedNow = (w, m) => residueLabels(filesUnder(w.dataDir, 'data'), m);
+
+// データ鍵を読めなくできる KeyStore（合成の失敗。値は同じ合成の鍵）。
+function switchableKeyStore() {
+  const inner = createMockKeyStore({ stored: DATA_KEY_B64 });
+  const state = { failing: false };
+  const keyStore = new Proxy(inner, {
+    get(target, property) {
+      if (property === 'loadDataKey' && state.failing)
+        return () => Promise.reject(new Error('b12 synthetic key failure'));
+      const value = Reflect.get(target, property);
+      return typeof value === 'function' ? value.bind(target) : value;
+    },
+  });
+  return { keyStore, state };
+}
+
+// 19. 保持を過ぎた調査の削除（ADR 0141・0216）: 完了した調査は、終わってから 7 日の 5 分前の定期の掃除では残り、
+//     7 日と 5 分の定期の掃除で出典・試行・検査の記録と一緒に消える。依頼の発言（通常の会話は作成から 7 日）も同じ掃除で
+//     消え、発言を由来に持つ完了の気づき（派生物の期限は由来の期限のうち最も早いもの。ADR 0032・0040）も一覧から消える。
+//     依頼（workflows。本文の無い状態の行）は done のまま残る。消えた気づきの根拠を見ると、存在しない候補として 422
+//     （契約に 404 は無い）。掃除・一覧・根拠は外部へ要求しない。データディレクトリから検索語と抜粋の目印が消える
+//     （削除の後始末）。
+async function retentionPurge() {
+  const m = needlesFor();
+  const pages = twoPages(m);
+  const w = await openWorld({
+    hosts: publicHosts(pages),
+    sweepByTest: true,
+    script: {
+      search: () => hitsOf(m, pages),
+      page: pageOf(pages, m),
+      model: citedReply,
+    },
+  });
+  try {
+    await w.start();
+    const turn = await w.turn(`${queryOf(m)}について調べて`);
+    await w.drain();
+    const finished = (await researchOf(w, turn.workflow_id))?.state ?? null;
+    const listedBefore = await candidateListOf(w);
+    const evidenceBefore = await evidenceStatusOf(w, listedBefore.ids[0]);
+    let residue = residueOf(w, m);
+    const requestsAfterRun = requestsOf(w, pages);
+    // 終わってから 7 日の 5 分前（終わってから掃除までの実時間の経過は 5 分より十分に短い）。
+    await periodicSweep(w, 7 * DAY - 5 * MINUTE);
+    const beforeDeadline = {
+      rows: researchRowsOf(w, turn.workflow_id),
+      state: (await researchOf(w, turn.workflow_id))?.state ?? null,
+      user_turns: userTurns(w),
+      research_done: researchDone(w),
+    };
+    // 終わってから 7 日と 5 分（定期の掃除は前の掃除の完了から 5 分の間隔が過ぎたときだけ回る）。
+    await periodicSweep(w, 10 * MINUTE);
+    const afterDeadline = {
+      rows: researchRowsOf(w, turn.workflow_id),
+      research: await researchOf(w, turn.workflow_id),
+      workflow_state: workflowStateOf(w, turn.workflow_id),
+      user_turns: userTurns(w),
+      research_done: researchDone(w),
+    };
+    residue = residueOf(w, m, residue.stored);
+    // 接続範囲は発行から 1 日で切れているので、端末として接続し直してから一覧と根拠を見る。
+    await w.rebootstrap();
+    const listedAfter = await candidateListOf(w);
+    // 消える前に一覧で見た気づきの根拠を見る。
+    const evidenceAfter = await evidenceStatusOf(w, listedBefore.ids[0]);
+    const dbVersion = String(w.handle.store.schemaVersion);
+    await w.stop();
+    return {
+      checked: {
+        turn: { ...turn, workflow_id: turn.workflow_id !== null },
+        finished,
+        list_before: { status: listedBefore.status, items: listedBefore.items },
+        evidence_before: evidenceBefore,
+        before_deadline: beforeDeadline,
+        after_deadline: afterDeadline,
+        list_after: { status: listedAfter.status, items: listedAfter.items },
+        evidence_after: evidenceAfter,
+        reservations: reservationsOf(w.dataDir),
+        requests_after_run: requestsAfterRun,
+        requests: requestsOf(w, pages),
+        residue,
+        stored_after_purge: storedNow(w, m),
+      },
+      db_version: dbVersion,
+      // 証拠の final_state（完了の後、保持の期限で消えた）。
+      final_state: `${finished} → ${afterDeadline.research === null ? 'purged' : 'kept'}`,
+    };
+  } finally {
+    await w.close();
+  }
+}
+
+// 孤児を作る: 受付の後に発言の記録が失敗する（データ鍵を読めない。中枢側の保留で 503）。受付は記録より先に別の
+// transaction で保存される（ADR 0135）ので、依頼の無い調査（孤児）が残る。実行器は依頼の記録を少し待ってから実行しない。
+async function orphanOf(w, m, requestId, keys) {
+  keys.state.failing = true;
+  const response = await w.post('/v1/stream/turns', {
+    request_id: requestId,
+    command_scope_id: w.session.scope,
+    text: `${queryOf(m)}について調べて`,
+    input_kind: 'text',
+    expected_canvas_revision: '0',
+  });
+  keys.state.failing = false;
+  await w.drain();
+  return {
+    status: response.status,
+    code: response.json?.['code'] ?? null,
+    workflow_id: response.json?.['workflow_id'] ?? null,
+  };
+}
+
+// 20. 孤児の取消（ADR 0141、U919）: 依頼の記録が無い調査は実行せず、次の起動の回復で取消（superseded）にする。外部への
+//     要求・予約・完了の気づきは無い。取り消した孤児も終わりから 7 日の定期の掃除で消える。
+async function orphanCanceled() {
+  const m = needlesFor();
+  const pages = twoPages(m);
+  const keys = switchableKeyStore();
+  const w = await openWorld({
+    hosts: publicHosts(pages),
+    keyStore: keys.keyStore,
+    sweepByTest: true,
+    script: {
+      search: () => hitsOf(m, pages),
+      page: pageOf(pages, m),
+      model: citedReply,
+    },
+  });
+  try {
+    await w.start();
+    const turn = await orphanOf(w, m, randomUUID(), keys);
+    const orphan = withoutId(jobsWithWorkflow(w));
+    const requestsBefore = requestsOf(w, pages);
+    let residue = residueOf(w, m);
+    await w.stop();
+    await w.start({ https: false });
+    await w.drain();
+    const afterRestart = {
+      jobs: withoutId(jobsWithWorkflow(w)),
+      research_done: researchDone(w),
+      requests: requestsOf(w, pages),
+    };
+    // 取り消した時刻から 7 日と 1 分。
+    await periodicSweep(w, 7 * DAY + MINUTE);
+    const afterRetention = researchRowsOf(w);
+    residue = residueOf(w, m, residue.stored);
+    const dbVersion = String(w.handle.store.schemaVersion);
+    await w.stop();
+    return {
+      checked: {
+        turn,
+        orphan,
+        requests_before_restart: requestsBefore,
+        after_restart: afterRestart,
+        after_retention: afterRetention,
+        research_done: researchDone(w),
+        reservations: reservationsOf(w.dataDir),
+        requests: requestsOf(w, pages),
+        residue,
+        stored_after_purge: storedNow(w, m),
+      },
+      db_version: dbVersion,
+      // 証拠の final_state（孤児の取消の後、保持の期限で消えた）。
+      final_state: `${afterRestart.jobs[0]?.state ?? 'missing'} → ${afterRetention.jobs === 0 ? 'purged' : 'kept'}`,
+    };
+  } finally {
+    await w.close();
+  }
+}
+
+// 21. 孤児の引き取り（ADR 0141 の受付の冪等）: 記録に失敗した発言を、同じ起動の間に同じ要求として送り直すと、受付は
+//     最初の調査の ID を返し、依頼を記録して 1 回だけ実行する。次の起動の回復は取り消さない。
+async function orphanAdoptedByResend() {
+  const m = needlesFor();
+  const pages = twoPages(m);
+  const keys = switchableKeyStore();
+  const w = await openWorld({
+    hosts: publicHosts(pages),
+    keyStore: keys.keyStore,
+    script: {
+      search: () => hitsOf(m, pages),
+      page: pageOf(pages, m),
+      model: citedReply,
+    },
+  });
+  try {
+    await w.start();
+    const requestId = randomUUID();
+    const first = await orphanOf(w, m, requestId, keys);
+    const orphanRows = jobsWithWorkflow(w);
+    const requestsBefore = requestsOf(w, pages);
+    const again = await w.turn(`${queryOf(m)}について調べて`, requestId);
+    await w.drain();
+    const research = await researchOf(w, again.workflow_id);
+    let residue = residueOf(w, m);
+    await w.stop();
+    await w.start({ https: false });
+    await w.drain();
+    const afterRestart = {
+      jobs: withoutId(jobsWithWorkflow(w)),
+      research_done: researchDone(w),
+    };
+    residue = residueOf(w, m, residue.stored);
+    const dbVersion = String(w.handle.store.schemaVersion);
+    await w.stop();
+    residue = residueOf(w, m, residue.stored);
+    return {
+      checked: {
+        first,
+        orphan: withoutId(orphanRows),
+        requests_before_resend: requestsBefore,
+        resend: {
+          ...again,
+          workflow_id: again.workflow_id !== null,
+          same_job:
+            orphanRows.length === 1 &&
+            again.workflow_id === orphanRows[0].workflow_id,
+        },
+        research,
+        after_restart: afterRestart,
+        reservations: reservationsOf(w.dataDir),
+        requests: requestsOf(w, pages),
+        credentials: credentialsOf(w),
+        residue,
+      },
+      db_version: dbVersion,
+    };
+  } finally {
+    await w.close();
+  }
+}
+
+// 22. データディレクトリの排他（U918、ADR 0012）: 調査の要約を待つ間に、同じデータディレクトリで 2 つ目の Core を
+//     起動すると already_running で断られ、ロックは 1 つ目のまま。2 つ目は回復も実行もしない（外部への要求は増えない）。
+//     1 つ目が止まった後は起動でき、終わった調査を二度実行しない。
+async function dataDirLock() {
+  const m = needlesFor();
+  const pages = twoPages(m);
+  const w = await openWorld({
+    hosts: publicHosts(pages),
+    script: {
+      search: () => hitsOf(m, pages),
+      page: pageOf(pages, m),
+      model: () => ({ hold: true }),
+    },
+  });
+  try {
+    await w.start();
+    const turn = await w.turn(`${queryOf(m)}について調べて`);
+    await w.web.waitFor(() => w.web.count('model') === 1);
+    const first = w.handle;
+    let second;
+    try {
+      const extra = await startCore(w.options({ https: false }));
+      second = { started: true };
+      await extra.stop('test');
+    } catch (error) {
+      second = {
+        started: false,
+        name: error?.name ?? null,
+        code: error?.code ?? null,
+        reasons: error?.reasons ?? null,
+      };
+    }
+    const lock = JSON.parse(await readFile(join(w.dataDir, LOCK_FILE), 'utf8'));
+    const requestsWhileHeld = requestsOf(w, pages);
+    w.web.release(
+      citedReply(w.web.receipts.find((receipt) => receipt.kind === 'model')),
+    );
+    await w.drain();
+    const research = await researchOf(w, turn.workflow_id);
+    const researchDoneFirst = researchDone(w);
+    let residue = residueOf(w, m);
+    await w.stop();
+    await w.start({ https: false });
+    await w.drain();
+    const afterTakeover = {
+      state: (await researchOf(w, turn.workflow_id))?.state ?? null,
+      research_done: researchDone(w),
+    };
+    const dbVersion = String(w.handle.store.schemaVersion);
+    await w.stop();
+    residue = residueOf(w, m, residue.stored);
+    return {
+      checked: {
+        turn: { ...turn, workflow_id: turn.workflow_id !== null },
+        second_start: second,
+        lock_held_by_first: lock.core_instance_id === first.coreInstanceId,
+        requests_while_held: requestsWhileHeld,
+        research,
+        research_done: researchDoneFirst,
+        after_first_stopped: afterTakeover,
+        reservations: reservationsOf(w.dataDir),
+        requests: requestsOf(w, pages),
+        residue,
+      },
+      db_version: dbVersion,
+    };
+  } finally {
+    await w.close();
+  }
+}
+
 const CASES = {
   'B12-cited-summary': citedSummary,
   'B12-zero-hits': zeroHits,
@@ -1028,6 +1463,10 @@ const CASES = {
   'B12-crash-before-first-page': crashBeforeFirstPage,
   'B12-crash-after-first-page': crashAfterFirstPage,
   'B12-renotify-after-restart': renotifyAfterRestart,
+  'B12-retention-purge-after-seven-days': retentionPurge,
+  'B12-orphan-canceled-on-restart': orphanCanceled,
+  'B12-orphan-adopted-by-resend': orphanAdoptedByResend,
+  'B12-data-dir-lock-second-core-refused': dataDirLock,
 };
 
 export const caseIds = () => Object.keys(CASES);
@@ -1044,6 +1483,7 @@ export async function runCase(spec) {
     db_version: result.db_version,
     provider_requests: requests.search + requests.pages.length + requests.model,
     final_state:
+      result.final_state ??
       result.checked.research?.state ??
       result.checked.first_start?.research?.state ??
       'not_accepted',

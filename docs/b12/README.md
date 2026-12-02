@@ -42,7 +42,7 @@ pnpm run build
 node --test tests/integration/b12.test.mjs
 ```
 
-`pnpm test` / `pnpm run check` は実行器を自動で含みます。18 ケースを seed `12, 1206, 2027` で並べ替えて 3 回、計 54 回実行します。Linux・Node.js 24 で 217〜242 秒（1 回の Core の起動に 1〜2 秒かかり、その大半は予算の設定の Schema の検査です。U917）。
+`pnpm test` / `pnpm run check` は実行器を自動で含みます。18 ケースを seed `12, 1206, 2027` で並べ替えて 3 回、計 54 回実行します。Linux・Node.js 24 で 195〜242 秒（1 回の Core の起動に 1〜2 秒かかり、その大半は予算の設定の Schema の検査です。U917）。
 
 - 期待値は [b12-expectations.json](../../tests/integration/b12-expectations.json) に手書きします。予算は合成の通貨 XTS（検索 1 回 2 単位・安全係数 1.5、Gemini は入力・出力とも 1 token 1 単位）で、M と実費は手計算の値です。個人の金額・単価・為替・実データ・内部の URL は入れていません。鍵・検索語・本文・目印は合成の値で、ホスト名は予約名です。
 - 実行器は [b12.test.mjs](../../tests/integration/b12.test.mjs)（入口）・[b12-cases.mjs](../../tests/integration/b12-cases.mjs)（ケース）・[b12-support.mjs](../../tests/integration/b12-support.mjs)（模擬の Web・時計・予算の設定・Core の組み立て・目印の探し方）・[b12-child.mjs](../../tests/integration/b12-child.mjs)（再起動のケースの子プロセス）です。失敗や未登録のケースを無視しません。
